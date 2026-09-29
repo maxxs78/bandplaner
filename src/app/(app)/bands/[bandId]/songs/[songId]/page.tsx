@@ -222,6 +222,7 @@ export default async function SongDetailPage({
         <h2 className="font-semibold text-foreground">{td("bandInfo")}</h2>
         <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
           <Info label={td("key")} value={song.key} noValue={td("noValue")} />
+          <Info label={td("playedKey")} value={song.playedKey} noValue={td("noValue")} />
           <Info label={td("tempo")} value={song.bpm ? `${song.bpm} BPM` : null} noValue={td("noValue")} />
           <Info label={td("timeSignature")} value={song.timeSignature} noValue={td("noValue")} />
           <Info label={td("duration")} value={formatDuration(song.durationSec)} noValue={td("noValue")} />
@@ -305,6 +306,7 @@ export default async function SongDetailPage({
             playerEnabled={features.mediaPlayer}
             keyDetectionEnabled={features.keyDetection}
             songKey={song.key}
+            playedKey={song.playedKey}
             songBpm={song.bpm}
             songTimeSignature={song.timeSignature}
             songCountInBeats={song.countInBeats}

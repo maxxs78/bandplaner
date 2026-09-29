@@ -36,6 +36,7 @@ export function SongForm({
   defaultValues?: {
     title?: string;
     key?: string;
+    playedKey?: string;
     bpm?: string;
     timeSignature?: string;
     durationSec?: string;
@@ -345,10 +346,19 @@ export function SongForm({
         <Input id="title" name="title" required defaultValue={defaultValues?.title} ref={titleRef} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Label htmlFor="key">{tf("key")}</Label>
           <Input id="key" name="key" placeholder={tf("keyPlaceholder")} defaultValue={defaultValues?.key} />
+        </div>
+        <div>
+          <Label htmlFor="playedKey">{tf("playedKey")}</Label>
+          <Input
+            id="playedKey"
+            name="playedKey"
+            placeholder={tf("playedKeyPlaceholder")}
+            defaultValue={defaultValues?.playedKey}
+          />
         </div>
         <div>
           <Label htmlFor="bpm">{tf("tempo")}</Label>
@@ -359,6 +369,7 @@ export function SongForm({
           <Input id="timeSignature" name="timeSignature" placeholder="4/4" defaultValue={defaultValues?.timeSignature} />
         </div>
       </div>
+      <p className="-mt-2 text-xs text-muted">{tf("playedKeyHint")}</p>
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div>

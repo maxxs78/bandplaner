@@ -49,3 +49,19 @@ export function keysMatch(a: string | null | undefined, b: string | null | undef
   if (!pa || !pb) return false;
   return pa.rootSemitone === pb.rootSemitone && pa.isMinor === pb.isMinor;
 }
+
+/**
+ * Halbtonabstand, um "from" in "to" zu transponieren - für die automatische
+ * Tonhöhenvoreinstellung im Übungsmodus, wenn eine abweichende Spieltonart
+ * hinterlegt ist. Ergebnis liegt im kürzesten Weg zwischen -5 und +6 (nicht
+ * über die volle Oktave), da eine Band einen Song üblicherweise um wenige
+ * Halbtöne rauf/runter transponiert statt um fast eine Oktave. Gibt null
+ * zurück, wenn sich eine der beiden Angaben nicht parsen lässt.
+ */
+export function keySemitoneDiff(from: string, to: string): number | null {
+  const pa = parseKey(from);
+  const pb = parseKey(to);
+  if (!pa || !pb) return null;
+  const diff = ((pb.rootSemitone - pa.rootSemitone) % 12 + 12) % 12;
+  return diff > 6 ? diff - 12 : diff;
+}

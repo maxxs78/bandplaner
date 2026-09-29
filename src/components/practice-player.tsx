@@ -17,7 +17,7 @@ import {
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { transposeKey, keysMatch } from "@/lib/music-key";
+import { transposeKey, keysMatch, keySemitoneDiff } from "@/lib/music-key";
 import { detectKey, type DetectedKey } from "@/lib/key-detection";
 import { updateSongKeyAction, updateSongBpmAction } from "@/app/(app)/bands/[bandId]/songs/actions";
 
@@ -85,6 +85,7 @@ function beatsPerBarFrom(timeSignature?: string | null) {
 export function PracticePlayer({
   src,
   songKey,
+  playedKey,
   songBpm,
   bandId,
   songId,
@@ -102,6 +103,9 @@ export function PracticePlayer({
   src: string;
   /** Bandweit hinterlegte Tonart des Songs (freies Kurzschreibweise-Format, z. B. "Am"). */
   songKey?: string | null;
+  /** Abweichende Tonart, in der die Band den Song tatsächlich spielt (Song.playedKey) -
+   * wird beim Öffnen automatisch als Tonhöhenversatz voreingestellt. */
+  playedKey?: string | null;
   /** Bandweit hinterlegtes Grundtempo des Songs. */
   songBpm?: number | null;
   bandId: string;
@@ -489,6 +493,20 @@ export function PracticePlayer({
     const node = soundTouchRef.current as { pitchSemitones?: AudioParam } | null;
     if (node?.pitchSemitones) node.pitchSemitones.value = value;
   }, []);
+
+  // Beim Öffnen des Übungsmodus die hinterlegte Spieltonart (Song.playedKey)
+  // automatisch als Tonhöhenversatz voreinstellen, statt sie manuell einstellen
+  // zu müssen. Läuft bewusst nur einmal beim Bereitwerden des Players, nicht bei
+  // jeder Änderung von songKey/playedKey (z. B. nach dem Übernehmen einer im
+  // Übungsmodus erkannten Tonart).
+  useEffect(() => {
+    if (status !== "ready" || !songKey || !playedKey) return;
+    const diff = keySemitoneDiff(songKey, playedKey);
+    if (!diff) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- einmalige Voreinstellung beim Bereitwerden, keine laufende Synchronisierung
+    applySemitones(Math.max(-MAX_SEMITONES, Math.min(MAX_SEMITONES, diff)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status]);
 
   const applyLoop = useCallback(
     (start: number | null, end: number | null) => {
@@ -909,6 +927,10 @@ export function PracticePlayer({
           />
         </label>
       </div>
+
+      {playedKey && !keysMatch(songKey, playedKey) && (
+        <p className="text-xs text-muted">{t("playedKeyApplied", { key: playedKey })}</p>
+      )}
 
       {detectedBaseBpm !== null && bpmDiffers && !bpmAdopted && !bpmBannerDismissed && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-2 text-sm">

@@ -87,7 +87,14 @@ export default async function SongsPage({
           title: song.title,
           coverUrl: song.coverUrl,
           subtitle:
-            [song.artist, song.key, song.bpm ? `${song.bpm} BPM` : null, song.genre]
+            [
+              song.artist,
+              song.playedKey && song.playedKey !== song.key
+                ? t("keyWithPlayedKey", { key: song.key ?? "?", playedKey: song.playedKey })
+                : song.key,
+              song.bpm ? `${song.bpm} BPM` : null,
+              song.genre,
+            ]
               .filter(Boolean)
               .join(" · ") || t("noFurtherInfo"),
           statusLabel: t(`statusLabels.${song.status}`),

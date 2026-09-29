@@ -111,6 +111,7 @@ export function getSongSchema(t: (key: string) => string) {
   return z.object({
     title: z.string().min(1, t("titleRequired")),
     key: z.string().optional(),
+    playedKey: z.string().optional(),
     bpm: z.coerce.number().int().positive().optional().or(z.literal("")),
     timeSignature: z.string().optional(),
     durationSec: z.coerce.number().int().positive().optional().or(z.literal("")),

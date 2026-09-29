@@ -73,6 +73,7 @@ async function parseSongForm(formData: FormData) {
   return getSongSchema(t).safeParse({
     title: formData.get("title"),
     key: formData.get("key") || undefined,
+    playedKey: formData.get("playedKey") || undefined,
     bpm: formData.get("bpm") || "",
     timeSignature: formData.get("timeSignature") || undefined,
     durationSec: totalSec > 0 ? totalSec : "",
@@ -159,6 +160,7 @@ export async function createSongAction(
       bandId,
       title: d.title,
       key: d.key || null,
+      playedKey: d.playedKey || null,
       bpm: d.bpm === "" ? null : d.bpm,
       timeSignature: d.timeSignature || null,
       durationSec: d.durationSec === "" ? null : d.durationSec,
@@ -278,6 +280,7 @@ export async function updateSongAction(
     data: {
       title: d.title,
       key: d.key || null,
+      playedKey: d.playedKey || null,
       bpm: d.bpm === "" ? null : d.bpm,
       timeSignature: d.timeSignature || null,
       durationSec: d.durationSec === "" ? null : d.durationSec,

@@ -53,6 +53,7 @@ export default async function EditSongPage({
           defaultValues={{
             title: song.title,
             key: song.key ?? "",
+            playedKey: song.playedKey ?? "",
             bpm: song.bpm?.toString() ?? "",
             timeSignature: song.timeSignature ?? "",
             durationSec: song.durationSec?.toString() ?? "",

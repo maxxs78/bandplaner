@@ -16,6 +16,7 @@ export function SongAudioPlayer({
   src,
   filename,
   songKey,
+  playedKey,
   songBpm,
   bandId,
   songId,
@@ -32,6 +33,7 @@ export function SongAudioPlayer({
   src: string;
   filename: string;
   songKey?: string | null;
+  playedKey?: string | null;
   songBpm?: number | null;
   bandId: string;
   songId: string;
@@ -53,6 +55,7 @@ export function SongAudioPlayer({
       <PracticePlayer
         src={src}
         songKey={songKey}
+        playedKey={playedKey}
         songBpm={songBpm}
         bandId={bandId}
         songId={songId}

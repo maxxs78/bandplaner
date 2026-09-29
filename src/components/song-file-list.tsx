@@ -46,6 +46,7 @@ export function SongFileList({
   playerEnabled,
   keyDetectionEnabled,
   songKey,
+  playedKey,
   songBpm,
   songTimeSignature,
   songCountInBeats,
@@ -61,6 +62,7 @@ export function SongFileList({
   playerEnabled: boolean;
   keyDetectionEnabled?: boolean;
   songKey?: string | null;
+  playedKey?: string | null;
   songBpm?: number | null;
   songTimeSignature?: string | null;
   songCountInBeats?: number | null;
@@ -134,6 +136,7 @@ export function SongFileList({
                 src={`/api/song-files/${file.id}`}
                 filename={file.filename}
                 songKey={songKey}
+                playedKey={playedKey}
                 songBpm={songBpm}
                 bandId={bandId}
                 songId={songId}

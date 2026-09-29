@@ -512,6 +512,10 @@ model Song {
   id            String     @id @default(cuid())
   title         String
   key           String?
+  /// Abweichende Tonart, in der die Band den Song tatsächlich spielt (z. B.
+  /// capo/transponiert) - weicht optional von der Originaltonart (key) ab.
+  /// Wird im Übungsmodus-Player beim Öffnen automatisch als Tonhöhenversatz angewendet.
+  playedKey     String?
   bpm           Int?
   timeSignature String?
   durationSec   Int?
