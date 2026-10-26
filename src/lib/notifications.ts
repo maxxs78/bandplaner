@@ -48,6 +48,7 @@ async function dispatch(options: {
         locationsEnabled: true,
         rehearsalTrackingEnabled: true,
         chatEnabled: true,
+        datePollsEnabled: true,
       },
     });
     if (!band || !getEnabledFeatures(band).communication) return;

@@ -60,6 +60,7 @@ export interface BackupBand {
   locationsEnabled: boolean;
   rehearsalTrackingEnabled: boolean;
   chatEnabled: boolean;
+  datePollsEnabled: boolean;
 }
 
 export interface BackupMembership {
@@ -74,6 +75,7 @@ export interface BackupMembership {
   notifyOnSongProposal: boolean;
   notifyOnNewFile: boolean;
   notifyOnFinanceAllocation: boolean;
+  notifyOnNewPoll: boolean;
 }
 
 export interface BackupBandFinanceAdmin {
@@ -414,6 +416,36 @@ export interface BackupDirectMessage {
   recipientId: string;
 }
 
+export interface BackupDatePoll {
+  id: string;
+  title: string;
+  type: string;
+  location: string | null;
+  description: string | null;
+  status: string;
+  createdAt: string;
+  closedAt: string | null;
+  locationId: string | null;
+  createdById: string | null;
+  eventId: string | null;
+}
+
+export interface BackupDatePollOption {
+  id: string;
+  pollId: string;
+  startsAt: string;
+  endsAt: string;
+  order: number;
+}
+
+export interface BackupDatePollVote {
+  id: string;
+  optionId: string;
+  userId: string;
+  status: string;
+  updatedAt: string;
+}
+
 export interface BackupManifest {
   backupFormatVersion: number;
   appVersion: string;
@@ -456,6 +488,10 @@ export interface BackupManifest {
   chatMessages: BackupChatMessage[];
   chatReadMarkers: BackupChatReadMarker[];
   directMessages: BackupDirectMessage[];
+  /** Fehlt in Backups, die vor der Terminfindung erstellt wurden - beim Import als leer behandeln. */
+  datePolls?: BackupDatePoll[];
+  datePollOptions?: BackupDatePollOption[];
+  datePollVotes?: BackupDatePollVote[];
 }
 
 export type BandBackupImportResult = {

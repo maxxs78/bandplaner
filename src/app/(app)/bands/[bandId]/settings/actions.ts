@@ -28,6 +28,7 @@ export async function updateBandFeaturesAction(
   const locationsEnabled = formData.get("locationsEnabled") === "on";
   const rehearsalTrackingEnabled = formData.get("rehearsalTrackingEnabled") === "on";
   const chatEnabled = formData.get("chatEnabled") === "on";
+  const datePollsEnabled = formData.get("datePollsEnabled") === "on";
   const wasFinanceEnabled = membership.band.financeEnabled;
   const settlementModeRaw = formData.get("financeSettlementMode");
   const financeSettlementMode = settlementModeRaw === "BAND_BALANCE" ? "BAND_BALANCE" : "NO_BALANCE";
@@ -54,6 +55,7 @@ export async function updateBandFeaturesAction(
       locationsEnabled,
       rehearsalTrackingEnabled,
       chatEnabled,
+      datePollsEnabled,
     },
   });
 

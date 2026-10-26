@@ -1,11 +1,12 @@
 "use server";
 
-import { getTranslations, getFormatter } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
 import { getEventSchema } from "@/lib/validation";
 import { getEnabledFeatures } from "@/lib/features";
 import { notifyBand } from "@/lib/notifications";
+import { createEventRow, formatEventDate, loadLineupTemplate, notifyNewEvent } from "@/lib/event-creation";
 import { uploadBandFileAction } from "../files/actions";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -13,10 +14,6 @@ import { randomUUID } from "crypto";
 import type { EventType, GigStatus, Role } from "@/generated/prisma/client";
 
 export type FormState = { error?: string } | undefined;
-
-function formatEventDate(format: Awaited<ReturnType<typeof getFormatter>>, date: Date) {
-  return format.dateTime(date, { dateStyle: "full", timeStyle: "short" });
-}
 
 type LocationResolution = { location: string | null; locationId: string | null; label: string | null };
 
@@ -127,17 +124,16 @@ export async function createEventAction(
 
   // Vorlage fuer die Besetzung: nur einmal vorab gelesen, damit alle Termine
   // einer wiederkehrenden Serie denselben Ausgangsstand erhalten.
-  const lineupTemplate =
-    data.type === "GIG"
-      ? await prisma.bandLineupRole.findMany({ where: { bandId }, orderBy: { order: "asc" } })
-      : [];
+  const lineupTemplate = await loadLineupTemplate(bandId, data.type);
 
   const firstEvent = await prisma.$transaction(async (tx) => {
     let first: { id: string } | null = null;
     for (const occ of occurrences) {
-      const created = await tx.event.create({
-        data: {
+      const created = await createEventRow(
+        tx,
+        {
           bandId,
+          createdById: user.id,
           title: data.title,
           type: data.type as EventType,
           startsAt: occ.startsAt,
@@ -146,49 +142,28 @@ export async function createEventAction(
           locationId: locationResult.locationId,
           description: data.description || null,
           seriesId,
-          createdById: user.id,
           arrivalAt: data.arrivalAt ? new Date(data.arrivalAt) : null,
           soundcheckAt: data.soundcheckAt ? new Date(data.soundcheckAt) : null,
           technicalRequirements: data.technicalRequirements || null,
-          gigStatus: data.type === "GIG" ? ((data.gigStatus as GigStatus | undefined) ?? "INQUIRY") : null,
+          gigStatus: (data.gigStatus as GigStatus | undefined) ?? null,
+          participantIds,
         },
-      });
-      if (participantIds.length > 0) {
-        await tx.eventParticipant.createMany({
-          data: participantIds.map((userId) => ({ eventId: created.id, userId })),
-        });
-      }
-      if (lineupTemplate.length > 0) {
-        await tx.eventLineupEntry.createMany({
-          data: lineupTemplate.map((role) => ({
-            eventId: created.id,
-            role: role.name,
-            order: role.order,
-            assignedToId: role.defaultAssigneeId,
-          })),
-        });
-      }
+        lineupTemplate
+      );
       if (!first) first = created;
     }
     return first!;
   });
 
-  await notifyBand({
+  await notifyNewEvent({
     bandId,
-    event: "NEW_EVENT",
-    excludeUserId: user.id,
-    namespace: "calendar.actions",
-    buildMessage: (t, format) => ({
-      subject: t("notifyNewEventSubject", { title: data.title }),
-      body: t("notifyNewEventBody", {
-        name: user.name ?? "",
-        title: data.title,
-        date: formatEventDate(format, start),
-        locationSuffix: locationResult.label ? t("locationSuffix", { location: locationResult.label }) : "",
-        seriesNote: occurrences.length > 1 ? t("weeklySeriesNote", { count: occurrences.length }) : "",
-      }),
-    }),
-    path: `/bands/${bandId}/calendar/${firstEvent.id}`,
+    eventId: firstEvent.id,
+    actorId: user.id,
+    actorName: user.name ?? "",
+    title: data.title,
+    startsAt: start,
+    locationLabel: locationResult.label,
+    occurrenceCount: occurrences.length,
   });
 
   revalidatePath(`/bands/${bandId}/calendar`);

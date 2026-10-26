@@ -13,6 +13,7 @@ export function BandNav({
   showLocations = false,
   showChat = false,
   hasUnreadChat = false,
+  hasPendingPoll = false,
 }: {
   bandId: string;
   showEquipment?: boolean;
@@ -20,6 +21,8 @@ export function BandNav({
   showLocations?: boolean;
   showChat?: boolean;
   hasUnreadChat?: boolean;
+  /** Offene Terminumfrage, bei der noch Antworten der Person fehlen - Hinweispunkt am Kalender-Tab. */
+  hasPendingPoll?: boolean;
 }) {
   const pathname = usePathname();
   const t = useTranslations("bandNav");
@@ -64,7 +67,7 @@ export function BandNav({
           >
             <span className="relative inline-flex">
               <tab.icon className="h-4 w-4" />
-              {tab.href === "/chat" && hasUnreadChat && (
+              {((tab.href === "/chat" && hasUnreadChat) || (tab.href === "/calendar" && hasPendingPoll)) && (
                 <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-primary" />
               )}
             </span>

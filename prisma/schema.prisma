@@ -129,6 +129,9 @@ model User {
   chatReadMarkers        ChatReadMarker[]
   directMessagesSent     DirectMessage[]  @relation("DirectMessageSender")
   directMessagesReceived DirectMessage[]  @relation("DirectMessageRecipient")
+
+  datePollsCreated DatePoll[]     @relation("DatePollCreatedBy")
+  datePollVotes    DatePollVote[]
 }
 
 /// Self-Service-Passwort-Reset per E-Mail-Link (siehe src/lib/password-reset.ts).
@@ -220,6 +223,11 @@ model Band {
   /// Chat - siehe ChatMessage/DirectMessage. "Advanced Feature", daher Standard aus.
   chatEnabled Boolean @default(false)
 
+  /// Terminumfragen (Terminfindung): Terminoptionen vorschlagen, per Ja/Vielleicht/Nein
+  /// abstimmen lassen und die gewaehlte Option in einen Termin umwandeln. "Advanced
+  /// Feature", daher Standard aus - siehe DatePoll.
+  datePollsEnabled Boolean @default(false)
+
   memberships     Membership[]
   events          Event[]
   songs           Song[]
@@ -236,6 +244,7 @@ model Band {
   chatMessages    ChatMessage[]
   chatReadMarkers ChatReadMarker[]
   directMessages  DirectMessage[]
+  datePolls       DatePoll[]
 }
 
 /// Finanzberechtigte Person einer Band - bewusst losgeloest von Role (Admin/Mitglied),
@@ -353,6 +362,7 @@ model Membership {
   notifyOnSongProposal      Boolean @default(true)
   notifyOnNewFile           Boolean @default(true)
   notifyOnFinanceAllocation Boolean @default(true)
+  notifyOnNewPoll           Boolean @default(true)
 
   @@unique([userId, bandId])
 }
@@ -427,6 +437,7 @@ model Event {
   setlistEventSnapshots       SetlistEventSnapshot[]
   packlistEventSnapshots      PacklistEventSnapshot[]
   lineup                      EventLineupEntry[]
+  datePoll                    DatePoll?
   rehearsalSongs              RehearsalSong[]
 }
 
@@ -1048,8 +1059,9 @@ model Location {
   band   Band   @relation(fields: [bandId], references: [id], onDelete: Cascade)
   bandId String
 
-  files  BandFile[]
-  events Event[]
+  files     BandFile[]
+  events    Event[]
+  datePolls DatePoll[]
 }
 
 /// Bandinterner Gruppenchat - Advanced Feature, siehe Band.chatEnabled. Es gibt
@@ -1106,4 +1118,78 @@ model DirectMessage {
 
   @@index([bandId, senderId, recipientId, createdAt])
   @@index([bandId, recipientId, readAt])
+}
+
+enum DatePollStatus {
+  OPEN
+  CLOSED
+}
+
+/// Terminumfrage (Terminfindung) - Advanced Feature, siehe Band.datePollsEnabled.
+/// Mehrere Terminoptionen (DatePollOption) werden vorgeschlagen, alle Mitglieder
+/// stimmen je Option mit Ja/Vielleicht/Nein ab (DatePollVote). Beim Festlegen
+/// entsteht aus der gewaehlten Option ein regulaerer Termin (eventId) und die Stimmen
+/// werden als Verfuegbarkeits-Antworten uebernommen; CLOSED ohne eventId = ohne
+/// Termin abgeschlossen. type/location/description sind die Vorlage fuer diesen
+/// spaeteren Termin.
+model DatePoll {
+  id          String         @id @default(cuid())
+  title       String
+  type        EventType      @default(REHEARSAL)
+  /// Freitext-Ort, analog Event.location - alternativ ueber locationId verknuepfbar.
+  location    String?
+  description String?
+  status      DatePollStatus @default(OPEN)
+  createdAt   DateTime       @default(now())
+  closedAt    DateTime?
+
+  band   Band   @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  bandId String
+
+  place      Location? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  locationId String?
+
+  /// Optional/SetNull: die Umfrage bleibt fuer die Band erhalten, wenn der Account
+  /// der erstellenden Person geloescht wird (siehe deleteAccountAction).
+  createdBy   User?   @relation("DatePollCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdById String?
+
+  /// Der aus dieser Umfrage entstandene Termin; wird der Termin geloescht, bleibt die
+  /// Umfrage als abgeschlossene ohne Termin bestehen.
+  event   Event?  @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  eventId String? @unique
+
+  options DatePollOption[]
+
+  @@index([bandId, status])
+}
+
+model DatePollOption {
+  id       String   @id @default(cuid())
+  startsAt DateTime
+  endsAt   DateTime
+  order    Int
+
+  poll   DatePoll @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  pollId String
+
+  votes DatePollVote[]
+
+  @@index([pollId])
+}
+
+/// Antwort einer Person auf eine Terminoption - nutzt dieselben Werte wie die
+/// Termin-Verfuegbarkeit (AvailabilityStatus), damit sie beim Festlegen 1:1 als
+/// Availability uebernommen werden koennen.
+model DatePollVote {
+  id        String             @id @default(cuid())
+  status    AvailabilityStatus
+  updatedAt DateTime           @updatedAt
+
+  option   DatePollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  optionId String
+  user     User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+
+  @@unique([optionId, userId])
 }

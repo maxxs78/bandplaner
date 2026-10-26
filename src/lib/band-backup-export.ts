@@ -81,6 +81,9 @@ export async function buildBandBackupArchive(
     chatMessages,
     chatReadMarkers,
     directMessages,
+    datePolls,
+    datePollOptions,
+    datePollVotes,
   ] = await Promise.all([
     prisma.membership.findMany({ where: { bandId } }),
     prisma.bandFinanceAdmin.findMany({ where: { bandId } }),
@@ -124,6 +127,9 @@ export async function buildBandBackupArchive(
     prisma.chatMessage.findMany({ where: { bandId } }),
     prisma.chatReadMarker.findMany({ where: { bandId } }),
     prisma.directMessage.findMany({ where: { bandId } }),
+    prisma.datePoll.findMany({ where: { bandId } }),
+    prisma.datePollOption.findMany({ where: { poll: { bandId } }, orderBy: { order: "asc" } }),
+    prisma.datePollVote.findMany({ where: { option: { poll: { bandId } } } }),
   ]);
 
   // Dateien planen (frische Archiv-Namen vergeben) - passiert vor dem Zusammenbau
@@ -164,6 +170,7 @@ export async function buildBandBackupArchive(
       locationsEnabled: band.locationsEnabled,
       rehearsalTrackingEnabled: band.rehearsalTrackingEnabled,
       chatEnabled: band.chatEnabled,
+      datePollsEnabled: band.datePollsEnabled,
     },
     memberships: memberships.map((m) => ({
       id: m.id,
@@ -177,6 +184,7 @@ export async function buildBandBackupArchive(
       notifyOnSongProposal: m.notifyOnSongProposal,
       notifyOnNewFile: m.notifyOnNewFile,
       notifyOnFinanceAllocation: m.notifyOnFinanceAllocation,
+      notifyOnNewPoll: m.notifyOnNewPoll,
     })),
     bandFinanceAdmins: bandFinanceAdmins.map((a) => ({
       id: a.id,
@@ -476,6 +484,33 @@ export async function buildBandBackupArchive(
       readAt: m.readAt?.toISOString() ?? null,
       senderId: m.senderId,
       recipientId: m.recipientId,
+    })),
+    datePolls: datePolls.map((p) => ({
+      id: p.id,
+      title: p.title,
+      type: p.type,
+      location: p.location,
+      description: p.description,
+      status: p.status,
+      createdAt: p.createdAt.toISOString(),
+      closedAt: p.closedAt?.toISOString() ?? null,
+      locationId: p.locationId,
+      createdById: p.createdById,
+      eventId: p.eventId,
+    })),
+    datePollOptions: datePollOptions.map((o) => ({
+      id: o.id,
+      pollId: o.pollId,
+      startsAt: o.startsAt.toISOString(),
+      endsAt: o.endsAt.toISOString(),
+      order: o.order,
+    })),
+    datePollVotes: datePollVotes.map((v) => ({
+      id: v.id,
+      optionId: v.optionId,
+      userId: v.userId,
+      status: v.status,
+      updatedAt: v.updatedAt.toISOString(),
     })),
   };
 

@@ -32,6 +32,7 @@ import type {
   BandFileCategory,
   BandFileVisibility,
   FinanceEntryType,
+  DatePollStatus,
 } from "@/generated/prisma/client";
 
 // --- Zip-Lesehilfen -------------------------------------------------------
@@ -257,6 +258,8 @@ async function createBandFromManifest(
     collect(m.senderId);
     collect(m.recipientId);
   });
+  (manifest.datePolls ?? []).forEach((p) => collect(p.createdById));
+  (manifest.datePollVotes ?? []).forEach((v) => collect(v.userId));
 
   const existingUsers = await tx.user.findMany({
     where: { id: { in: [...referencedUserIds] } },
@@ -292,6 +295,7 @@ async function createBandFromManifest(
       locationsEnabled: band.locationsEnabled,
       rehearsalTrackingEnabled: band.rehearsalTrackingEnabled,
       chatEnabled: band.chatEnabled,
+      datePollsEnabled: band.datePollsEnabled ?? false,
     },
   });
   const bandId = newBand.id;
@@ -320,6 +324,7 @@ async function createBandFromManifest(
         notifyOnSongProposal: m.notifyOnSongProposal,
         notifyOnNewFile: m.notifyOnNewFile,
         notifyOnFinanceAllocation: m.notifyOnFinanceAllocation,
+        notifyOnNewPoll: m.notifyOnNewPoll ?? true,
       },
     });
     inc(rowCounts, "memberships");
@@ -857,6 +862,51 @@ async function createBandFromManifest(
       },
     });
     inc(rowCounts, "directMessages");
+  }
+
+  // 20. Terminumfragen (Ersteller optional wie bei Events; Termin-/Ort-Verknuepfung
+  // nur, wenn die Zeile im Backup mitgeliefert wurde; Stimmen fallen weg, wenn der
+  // Account auf dem Zielserver fehlt). Aeltere Backups kennen diese Felder nicht.
+  const datePollIdMap = new Map<string, string>();
+  for (const p of manifest.datePolls ?? []) {
+    const created = await tx.datePoll.create({
+      data: {
+        bandId,
+        title: p.title,
+        type: p.type as EventType,
+        location: p.location,
+        description: p.description,
+        status: p.status as DatePollStatus,
+        createdAt: new Date(p.createdAt),
+        closedAt: p.closedAt ? new Date(p.closedAt) : null,
+        locationId: p.locationId ? (locationIdMap.get(p.locationId) ?? null) : null,
+        createdById: remapUser(p.createdById),
+        eventId: p.eventId ? (eventIdMap.get(p.eventId) ?? null) : null,
+      },
+    });
+    datePollIdMap.set(p.id, created.id);
+    inc(rowCounts, "datePolls");
+  }
+  const datePollOptionIdMap = new Map<string, string>();
+  for (const o of manifest.datePollOptions ?? []) {
+    const pollId = datePollIdMap.get(o.pollId);
+    if (!pollId) continue;
+    const created = await tx.datePollOption.create({
+      data: { pollId, startsAt: new Date(o.startsAt), endsAt: new Date(o.endsAt), order: o.order },
+    });
+    datePollOptionIdMap.set(o.id, created.id);
+    inc(rowCounts, "datePollOptions");
+  }
+  for (const v of manifest.datePollVotes ?? []) {
+    const optionId = datePollOptionIdMap.get(v.optionId);
+    if (!optionId || !existingUserIds.has(v.userId)) {
+      inc(droppedRows, "datePollVotes");
+      continue;
+    }
+    await tx.datePollVote.create({
+      data: { optionId, userId: v.userId, status: v.status as AvailabilityStatus, updatedAt: new Date(v.updatedAt) },
+    });
+    inc(rowCounts, "datePollVotes");
   }
 
   return { bandId, rowCounts, droppedRows };

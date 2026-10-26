@@ -85,6 +85,7 @@ export default async function ProfilePage({
                     notifyOnSongProposal: m.notifyOnSongProposal,
                     notifyOnNewFile: m.notifyOnNewFile,
                     notifyOnFinanceAllocation: m.notifyOnFinanceAllocation,
+                    notifyOnNewPoll: m.notifyOnNewPoll,
                   }}
                 />
               </Card>

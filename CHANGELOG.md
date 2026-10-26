@@ -4,6 +4,21 @@ All notable changes to Bandplaner are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is
 [semantic](https://semver.org/spec/v2.0.0.html). Dates are ISO 8601.
 
+## [Unreleased]
+
+### Added
+
+- **Date polls** – a new per-band module (off by default; button on the
+  Calendar page). Propose several dates, let everyone answer Yes / Maybe / No
+  for each proposal, and turn the winning proposal into an event with one click:
+  all members become participants and their answers carry over as availability.
+  The results matrix highlights the best proposal (a yes counts double, a maybe
+  once) and marks members whose recorded absences overlap a proposal. A dot on
+  the Calendar tab and a counter on the poll button show polls you have not
+  fully answered yet. Optional e-mail notification "New date poll" (switch in
+  the profile, like the other notifications). Included in the band
+  backup/restore and in the personal data export.
+
 ## [1.5.0] – 2026-09-18
 
 ### Added

@@ -20,6 +20,7 @@ export function FeatureTogglesForm({
   initialLocationsEnabled,
   initialRehearsalTrackingEnabled,
   initialChatEnabled,
+  initialDatePollsEnabled,
 }: {
   action: (prevState: FormState, formData: FormData) => Promise<FormState>;
   initialEquipmentEnabled: boolean;
@@ -32,6 +33,7 @@ export function FeatureTogglesForm({
   initialLocationsEnabled: boolean;
   initialRehearsalTrackingEnabled: boolean;
   initialChatEnabled: boolean;
+  initialDatePollsEnabled: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [equipmentEnabled, setEquipmentEnabled] = useState(initialEquipmentEnabled);
@@ -44,6 +46,7 @@ export function FeatureTogglesForm({
   const [locationsEnabled, setLocationsEnabled] = useState(initialLocationsEnabled);
   const [rehearsalTrackingEnabled, setRehearsalTrackingEnabled] = useState(initialRehearsalTrackingEnabled);
   const [chatEnabled, setChatEnabled] = useState(initialChatEnabled);
+  const [datePollsEnabled, setDatePollsEnabled] = useState(initialDatePollsEnabled);
   const t = useTranslations("bandSettings");
 
   const settlementModes = [
@@ -160,6 +163,13 @@ export function FeatureTogglesForm({
         description={t("features.chat.description")}
         checked={chatEnabled}
         onChange={setChatEnabled}
+      />
+      <ToggleRow
+        name="datePollsEnabled"
+        label={t("features.datePolls.label")}
+        description={t("features.datePolls.description")}
+        checked={datePollsEnabled}
+        onChange={setDatePollsEnabled}
       />
       <FieldError>{state?.error}</FieldError>
       <Button type="submit" disabled={pending}>

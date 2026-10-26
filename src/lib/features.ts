@@ -11,6 +11,7 @@ export type BandFeatureFlags = Pick<
   | "locationsEnabled"
   | "rehearsalTrackingEnabled"
   | "chatEnabled"
+  | "datePollsEnabled"
 >;
 
 export type EnabledFeatures = {
@@ -23,6 +24,7 @@ export type EnabledFeatures = {
   locations: boolean;
   rehearsalTracking: boolean;
   chat: boolean;
+  datePolls: boolean;
 };
 
 /**
@@ -44,5 +46,6 @@ export function getEnabledFeatures(band: BandFeatureFlags): EnabledFeatures {
     locations: band.locationsEnabled,
     rehearsalTracking: band.rehearsalTrackingEnabled,
     chat: band.chatEnabled,
+    datePolls: band.datePollsEnabled,
   };
 }

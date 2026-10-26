@@ -41,6 +41,8 @@ export async function GET() {
     absences,
     songNotes,
     songVotes,
+    datePollVotes,
+    createdDatePolls,
     proposedSongs,
     setlistNotes,
     setlistEventNotes,
@@ -67,6 +69,7 @@ export async function GET() {
         notifyOnSongProposal: true,
         notifyOnNewFile: true,
         notifyOnFinanceAllocation: true,
+        notifyOnNewPoll: true,
         band: { select: { name: true } },
       },
       orderBy: { createdAt: "asc" },
@@ -118,6 +121,22 @@ export async function GET() {
         createdAt: true,
         song: { select: { title: true, band: { select: { name: true } } } },
       },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.datePollVote.findMany({
+      where: { userId },
+      select: {
+        status: true,
+        updatedAt: true,
+        option: {
+          select: { startsAt: true, endsAt: true, poll: { select: { title: true, band: { select: { name: true } } } } },
+        },
+      },
+      orderBy: { updatedAt: "asc" },
+    }),
+    prisma.datePoll.findMany({
+      where: { createdById: userId },
+      select: { title: true, status: true, createdAt: true, band: { select: { name: true } } },
       orderBy: { createdAt: "asc" },
     }),
     prisma.song.findMany({
@@ -265,6 +284,8 @@ export async function GET() {
       erstellteTermine: createdEvents,
       teilnahmen: eventParticipations,
       verfuegbarkeiten: availabilities,
+      terminumfrageAntworten: datePollVotes,
+      erstellteTerminumfragen: createdDatePolls,
       abwesenheiten: absences,
     },
     songs: {

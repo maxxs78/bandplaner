@@ -11,10 +11,12 @@ import {
   startOfWeek,
 } from "date-fns";
 import { de, enUS } from "date-fns/locale";
-import { ChevronLeft, ChevronRight, Download, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Plus, Vote } from "lucide-react";
 import { getLocale, getTranslations, getFormatter } from "next-intl/server";
 import { requireMembership, canManageContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { getEnabledFeatures } from "@/lib/features";
+import { hasAnsweredAll } from "@/lib/date-polls";
 import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -37,8 +39,19 @@ export default async function CalendarPage({
   searchParams: Promise<{ view?: string; month?: string }>;
 }) {
   const { bandId } = await params;
-  const { membership } = await requireMembership(bandId);
+  const { user, membership } = await requireMembership(bandId);
   const canCreate = canManageContent(membership.role);
+  // Terminumfragen: Einstieg im Kalender, mit Hinweis auf offene Umfragen, bei denen noch Antworten von mir fehlen.
+  const pollsEnabled = getEnabledFeatures(membership.band).datePolls;
+  const openPolls = pollsEnabled
+    ? await prisma.datePoll.findMany({
+        where: { bandId, status: "OPEN" },
+        select: { options: { select: { votes: { where: { userId: user.id }, select: { userId: true } } } } },
+      })
+    : [];
+  const polls = pollsEnabled
+    ? { pending: openPolls.filter((p) => !hasAnsweredAll(p.options, user.id)).length, open: openPolls.length }
+    : null;
   const sp = await searchParams;
   const view = sp.view === "month" ? "month" : "list";
   const t = await getTranslations("calendar");
@@ -99,7 +112,7 @@ export default async function CalendarPage({
 
     return (
       <div>
-        <CalendarHeader bandId={bandId} view={view} canCreate={canCreate} t={t} />
+        <CalendarHeader bandId={bandId} view={view} canCreate={canCreate} t={t} polls={polls} />
         <div className="mt-4 flex items-center justify-between">
           <Link href={`/bands/${bandId}/calendar?view=month&month=${prevMonth}`}>
             <Button variant="secondary" size="sm">
@@ -208,7 +221,7 @@ export default async function CalendarPage({
 
   return (
     <div>
-      <CalendarHeader bandId={bandId} view={view} canCreate={canCreate} t={t} />
+      <CalendarHeader bandId={bandId} view={view} canCreate={canCreate} t={t} polls={polls} />
 
       <div className="mt-6 space-y-6">
         <section>
@@ -243,11 +256,14 @@ function CalendarHeader({
   view,
   canCreate,
   t,
+  polls,
 }: {
   bandId: string;
   view: string;
   canCreate: boolean;
   t: (key: string) => string;
+  /** null = Terminumfragen-Modul aus; sonst Anzahl offener Umfragen und davon noch unbeantwortete. */
+  polls: { pending: number; open: number } | null;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -280,6 +296,19 @@ function CalendarHeader({
             {t("icsFeed")}
           </Button>
         </a>
+        {polls && (
+          <Link href={`/bands/${bandId}/calendar/polls`}>
+            <Button variant="secondary" size="sm">
+              <Vote className="h-4 w-4" />
+              {t("polls")}
+              {polls.pending > 0 && (
+                <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+                  {polls.pending}
+                </span>
+              )}
+            </Button>
+          </Link>
+        )}
         {canCreate && (
           <Link href={`/bands/${bandId}/calendar/new`}>
             <Button size="sm">

@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { requireMembership, canManageBand, canManageContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
+import { hasAnsweredAll } from "@/lib/date-polls";
 import { BandNav } from "@/components/band-nav";
 import { BandSwitcher } from "@/components/band-switcher";
 import { Avatar } from "@/components/avatar";
@@ -48,6 +49,16 @@ export default async function BandLayout({
     hasUnreadChat = hasUnreadGroupChat || unreadDmCount > 0;
   }
 
+  // Unbeantwortete Terminumfragen -> Hinweispunkt am Kalender-Tab (analog Chat-Ungelesen-Punkt).
+  let hasPendingPoll = false;
+  if (features.datePolls) {
+    const openPolls = await prisma.datePoll.findMany({
+      where: { bandId, status: "OPEN" },
+      select: { options: { select: { votes: { where: { userId: user.id }, select: { userId: true } } } } },
+    });
+    hasPendingPoll = openPolls.some((p) => !hasAnsweredAll(p.options, user.id));
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -89,6 +100,7 @@ export default async function BandLayout({
           showLocations={features.locations}
           showChat={features.chat}
           hasUnreadChat={hasUnreadChat}
+          hasPendingPoll={hasPendingPoll}
         />
       </div>
 
