@@ -8,6 +8,13 @@ export async function requireUser() {
   if (!session?.user) {
     redirect("/login");
   }
+  // Die Sitzung (JWT) kann ein Konto referenzieren, das es nicht mehr gibt -
+  // etwa nach einem Server-Restore oder wenn das Konto geloescht wurde. Dann
+  // zur Anmeldung statt spaeter an einem findUniqueOrThrow mit 500 zu scheitern.
+  const exists = await prisma.user.findUnique({ where: { id: session.user.id }, select: { id: true } });
+  if (!exists) {
+    redirect("/login");
+  }
   return session.user;
 }
 

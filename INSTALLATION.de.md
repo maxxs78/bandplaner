@@ -120,7 +120,7 @@ Der Player streamt Dateien über HTTP-Range-Requests, damit im Titel gesprungen 
 Beim `docker compose up -d` passiert:
 
 1. Das Image wird aus der GitHub Container Registry geladen (einige hundert MB, meist unter einer Minute). *(Selbst-Bauen-Variante: hier wird stattdessen lokal gebaut – bei schwacher CPU 10–20 Minuten wegen der nativen Kompilierung von `better-sqlite3`.)*
-2. Container startet als `root`, `docker-entrypoint.sh` repariert die Besitzrechte der Volumes.
+2. Container startet als `root`, `docker-entrypoint.sh` repariert die Besitzrechte der Volumes. Wurde im Admin-Bereich (*Server-Administration → Backups*) eine Server-Wiederherstellung vorgemerkt, wird sie jetzt eingespielt – nach einer Sicherung des aktuellen Stands nach `storage/backups/pre-restore-<zeit>.zip`.
 3. `npx prisma migrate deploy` wendet ausstehende Datenbank-Migrationen an (auch bei jedem späteren Neustart – das ist ungefährlich, bei bereits aktueller DB passiert nichts).
 4. Der eigentliche Next.js-Server startet als unprivilegierter Benutzer `nextjs`, lauscht auf Port 3000.
 
@@ -158,6 +158,8 @@ docker run --rm -v bandplaner_data:/data -v bandplaner_storage:/storage -v bandp
   sh -c "cd / && tar xzf /backup/bandplaner-backup-JJJJMMTT.tar.gz"
 docker compose up -d
 ```
+
+**Backups aus der App heraus:** Server-Admins können unter *Server-Administration → Backups* (Schild-Symbol in der Kopfzeile) auch ein vollständiges Server-Backup erstellen und herunterladen, gespeicherte Backups löschen, einzelne Bands wiederherstellen oder eine komplette Server-Wiederherstellung vormerken. Diese wird beim nächsten Neustart des Containers (`docker compose restart`) eingespielt, noch vor den Migrationen. Die Backups liegen in `storage/backups` im Volume `bandplaner_storage` – sie belegen dort Speicherplatz; nicht mehr benötigte bitte löschen und eine Kopie an anderer Stelle aufbewahren (herunterladen oder das Volume in die reguläre Sicherung aufnehmen). Die `.env` ist **nicht** Teil dieser Backups: sie (vor allem `AUTH_SECRET`) separat aufbewahren, sonst werden bestehende Anmeldungen nach einem Umzug auf einen neuen Server ungültig.
 
 ---
 

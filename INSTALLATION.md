@@ -120,7 +120,7 @@ The player streams files via HTTP range requests so you can seek within a track.
 On `docker compose up -d` the following happens:
 
 1. The image is pulled from the GitHub Container Registry (a few hundred MB, usually under a minute). *(Build-it-yourself variant: it builds locally here instead – 10–20 minutes on a weak CPU due to the native compilation of `better-sqlite3`.)*
-2. The container starts as `root`; `docker-entrypoint.sh` repairs ownership of the volumes.
+2. The container starts as `root`; `docker-entrypoint.sh` repairs ownership of the volumes. If a server restore was scheduled in the admin area (*Server administration → Backups*), it is applied now – after a safety backup of the current state to `storage/backups/pre-restore-<time>.zip`.
 3. `npx prisma migrate deploy` applies pending database migrations (also on every later restart – harmless, nothing happens if the DB is already up to date).
 4. The actual Next.js server starts as the unprivileged user `nextjs`, listening on port 3000.
 
@@ -158,6 +158,8 @@ docker run --rm -v bandplaner_data:/data -v bandplaner_storage:/storage -v bandp
   sh -c "cd / && tar xzf /backup/bandplaner-backup-YYYYMMDD.tar.gz"
 docker compose up -d
 ```
+
+**Backups from within the app:** server admins can also create a full server backup under *Server administration → Backups* (shield icon in the header) and download it, delete stored backups, restore single bands, or schedule a full server restore. A server restore is applied at the next container restart (`docker compose restart`), before the migrations run. These backups are stored in `storage/backups` inside the `bandplaner_storage` volume – they use disk space there, delete the ones you no longer need, and keep a copy somewhere else (download them, or include the volume in your regular backup). The `.env` file is **not** part of these backups: keep it (above all `AUTH_SECRET`) separately, otherwise existing logins become invalid after a move to a new server.
 
 ---
 

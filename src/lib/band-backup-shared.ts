@@ -23,7 +23,8 @@ export class BandBackupImportError extends Error {
       | "INVALID_ENTRY"
       | "TOO_LARGE"
       | "SIZE_MISMATCH"
-      | "FILE_MOVE_FAILED",
+      | "FILE_MOVE_FAILED"
+      | "NO_ADMIN",
     message: string
   ) {
     super(message);

@@ -219,7 +219,8 @@ function inc(counts: Record<string, number>, key: string) {
 async function createBandFromManifest(
   tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0],
   manifest: BackupManifest,
-  importingUserId: string
+  importingUserId: string,
+  options: ImportOptions
 ): Promise<{ bandId: string; rowCounts: Record<string, number>; droppedRows: Record<string, number> }> {
   const rowCounts: Record<string, number> = {};
   const droppedRows: Record<string, number> = {};
@@ -310,7 +311,7 @@ async function createBandFromManifest(
       inc(droppedRows, "memberships");
       continue;
     }
-    const isImporter = m.userId === importingUserId;
+    const isImporter = options.addImporterAsAdmin && m.userId === importingUserId;
     await tx.membership.create({
       data: {
         userId: m.userId,
@@ -330,9 +331,22 @@ async function createBandFromManifest(
     inc(rowCounts, "memberships");
     if (isImporter) importerHandled = true;
   }
-  if (!importerHandled) {
+  if (options.addImporterAsAdmin && !importerHandled) {
     await tx.membership.create({ data: { userId: importingUserId, bandId, role: "ADMIN" } });
     inc(rowCounts, "memberships");
+  }
+  if (!options.addImporterAsAdmin) {
+    // Wiederherstellung durch die Server-Administration: die importierende
+    // Person wird bewusst nicht Mitglied (Bandinhalte bleiben ihr verborgen).
+    // Dann muss aber mindestens eine urspruengliche Admin-Person noch existieren,
+    // sonst waere die Band unverwaltbar - Abbruch rollt die Transaktion zurueck.
+    const admins = await tx.membership.count({ where: { bandId, role: "ADMIN" } });
+    if (admins === 0) {
+      throw new BandBackupImportError(
+        "NO_ADMIN",
+        "Keine der Administratorpersonen aus dem Backup hat noch ein Konto auf diesem Server."
+      );
+    }
   }
 
   // 3. BandFinanceAdmin
@@ -943,9 +957,19 @@ async function moveStagedFileIntoPlace(archivePath: string, stagedAbsPath: strin
  * - SQLite-Transaktionen koennen keine Dateisystem-Operationen umfassen,
  * daher ist das die Rollback-Strategie statt einer einzigen atomaren Operation.
  */
+export type ImportOptions = {
+  /**
+   * true (Standard, Wiederherstellen ueber "Neue Band"): die importierende
+   * Person wird Admin der neuen Band. false (Server-Administration): nur die
+   * urspruenglichen Mitglieder werden uebernommen.
+   */
+  addImporterAsAdmin: boolean;
+};
+
 export async function importBandBackupArchive(
   zipFilePath: string,
-  importingUserId: string
+  importingUserId: string,
+  options: ImportOptions = { addImporterAsAdmin: true }
 ): Promise<BandBackupImportResult> {
   const importId = randomUUID();
   const stagingDir = path.join(BACKUP_STAGING_ROOT, importId, "staged");
@@ -954,7 +978,7 @@ export async function importBandBackupArchive(
     const manifest = await readAndValidateManifest(zipFilePath);
     const { filesCopied, totalBytes } = await stageBackupFiles(zipFilePath, manifest, stagingDir);
 
-    const txResult = await prisma.$transaction((tx) => createBandFromManifest(tx, manifest, importingUserId), {
+    const txResult = await prisma.$transaction((tx) => createBandFromManifest(tx, manifest, importingUserId, options), {
       timeout: 300_000,
     });
 

@@ -1446,6 +1446,128 @@
       "serverAdmin": "Administrateur du serveur",
       "canCreateBands": "Peut créer des groupes",
       "canCreateBandsInactive": "S’applique uniquement avec « Personnes sélectionnées »."
+    },
+    "tabs": {
+      "settings": "Paramètres et comptes",
+      "bands": "Groupes",
+      "backups": "Sauvegardes"
+    },
+    "bands": {
+      "title": "Groupes ({count})",
+      "hint": "Vue d’ensemble de tous les groupes de ce serveur. Tu ne vois volontairement pas leur contenu ici – seulement si tu es toi-même membre.",
+      "empty": "Il n’y a encore aucun groupe sur ce serveur.",
+      "meta": "{members, plural, one {# membre} other {# membres}} · créé le {date} · fichiers {size}",
+      "admins": "Administrateurs du groupe",
+      "noAdmins": "Aucun administrateur.",
+      "backup": "Sauvegarde",
+      "message": {
+        "open": "Message",
+        "hint": "Le message est envoyé par e-mail à tous les administrateurs de ce groupe. Les réponses arrivent à ton adresse e-mail.",
+        "subject": "Objet",
+        "body": "Message",
+        "send": "Envoyer",
+        "sending": "Envoi…",
+        "cancel": "Annuler",
+        "close": "Fermer",
+        "required": "Merci de saisir un objet et un message.",
+        "tooLong": "L’objet ou le message est trop long.",
+        "bandNotFound": "Groupe introuvable.",
+        "noAdmins": "Ce groupe n’a pas d’administrateur.",
+        "mailNotConfigured": "L’envoi d’e-mails n’est pas configuré sur ce serveur (paramètres SMTP manquants).",
+        "sendFailed": "L’e-mail n’a pas pu être envoyé.",
+        "sent": "Message envoyé à {count, plural, one {# administrateur} other {# administrateurs}}.",
+        "footer": "Envoyé par {name} (administration du serveur) aux administrateurs du groupe « {band} »."
+      },
+      "delete": {
+        "open": "Supprimer",
+        "title": "Supprimer définitivement le groupe « {name} »",
+        "warning": "Tous les événements, morceaux, setlists, fichiers, finances et discussions de ce groupe seront supprimés de façon irréversible. Une sauvegarde complète est enregistrée automatiquement sous « Sauvegardes » avant la suppression.",
+        "step1": "1. Facultatif : télécharger une sauvegarde",
+        "step1Hint": "En plus de la sauvegarde automatique sur le serveur, tu peux en garder une copie locale.",
+        "downloadBackup": "Télécharger la sauvegarde",
+        "step2": "2. Saisis le nom du groupe pour confirmer : {name}",
+        "step3": "3. Ton mot de passe",
+        "understood": "J’ai compris que le groupe et tout son contenu seront supprimés.",
+        "confirm": "Supprimer définitivement",
+        "deleting": "Sauvegarde puis suppression…",
+        "cancel": "Annuler",
+        "bandNotFound": "Groupe introuvable.",
+        "nameMismatch": "Le nom saisi ne correspond pas au nom du groupe.",
+        "wrongPassword": "Le mot de passe est incorrect.",
+        "backupFailed": "La sauvegarde automatique a échoué – le groupe n’a pas été supprimé.",
+        "deleted": "Le groupe « {name} » a été supprimé. Sauvegarde : {backup}"
+      }
+    },
+    "backups": {
+      "pending": {
+        "title": "Restauration du serveur planifiée",
+        "details": "Sauvegarde {source} (créée le {date}), planifiée par {by}.",
+        "restartHint": "Elle sera appliquée au prochain redémarrage du serveur (redémarrer le conteneur) et remplacera alors toutes les données. L’état actuel est d’abord sauvegardé automatiquement.",
+        "cancel": "Annuler la planification"
+      },
+      "lastRestore": {
+        "ok": "Restauration du serveur terminée",
+        "error": "Échec de la restauration du serveur",
+        "details": "Sauvegarde {source}, terminée le {date}.",
+        "safety": "L’état précédent a été sauvegardé sous {name}.",
+        "dismiss": "Masquer"
+      },
+      "serverBackup": {
+        "title": "Sauvegarde du serveur",
+        "hint": "Enregistre tous les groupes, comptes et fichiers du serveur dans un fichier zip sous « Sauvegardes enregistrées ». Le fichier .env (AUTH_SECRET, accès SMTP) n’est pas inclus – conserve-le séparément.",
+        "create": "Créer une sauvegarde du serveur",
+        "creating": "Création…",
+        "created": "La sauvegarde {name} a été créée.",
+        "failed": "La sauvegarde du serveur n’a pas pu être créée."
+      },
+      "upload": {
+        "fileLabel": "Téléverser une sauvegarde du serveur (.zip)",
+        "submit": "Téléverser",
+        "uploading": "Téléversement et vérification…",
+        "done": "La sauvegarde {name} a été vérifiée et enregistrée. Pour l’appliquer, choisis « Restaurer le serveur » ci-dessous.",
+        "failed": "La sauvegarde n’a pas pu être téléversée."
+      },
+      "bandRestore": {
+        "title": "Restaurer un groupe",
+        "hint": "Restaure une sauvegarde de groupe en tant que nouveau groupe – avec les membres et rôles d’origine, dans la mesure où leurs comptes existent encore. Tu n’en deviens pas membre.",
+        "fileLabel": "Sauvegarde du groupe (.zip)",
+        "submit": "Restaurer",
+        "uploading": "Import…",
+        "done": "Le groupe « {name} » a été restauré.",
+        "failed": "La sauvegarde du groupe n’a pas pu être restaurée."
+      },
+      "stored": {
+        "title": "Sauvegardes enregistrées ({count})",
+        "hint": "Sauvegardes sur le serveur : sauvegardes automatiques avant la suppression d’un groupe ou avant une restauration, ainsi que les sauvegardes du serveur créées ou téléversées. Elles occupent de l’espace – supprime celles dont tu n’as plus besoin.",
+        "empty": "Aucune sauvegarde enregistrée.",
+        "kinds": {
+          "band": "Groupe",
+          "server": "Serveur",
+          "pre-restore": "Avant restauration"
+        },
+        "download": "Télécharger",
+        "restoreBand": "Restaurer comme groupe",
+        "restoreBandConfirm": "Restaurer cette sauvegarde comme nouveau groupe ? Les groupes existants restent inchangés.",
+        "restoreServer": "Restaurer le serveur",
+        "delete": "Supprimer",
+        "deleteConfirm": "Supprimer définitivement la sauvegarde {name} ?",
+        "working": "Patiente…",
+        "cancel": "Annuler",
+        "deleted": "La sauvegarde {name} a été supprimée.",
+        "notFound": "Sauvegarde introuvable."
+      },
+      "serverRestore": {
+        "title": "Restaurer tout le serveur à partir de cette sauvegarde",
+        "warning": "Au prochain redémarrage, TOUS les groupes, comptes et fichiers seront remplacés par l’état de cette sauvegarde. Tout ce qui a été créé depuis sera perdu. L’état actuel est d’abord sauvegardé automatiquement. Tu devras te reconnecter ensuite.",
+        "password": "Ton mot de passe",
+        "understood": "J’ai compris que toutes les données actuelles seront remplacées.",
+        "confirm": "Planifier pour le prochain redémarrage",
+        "scheduling": "Vérification…",
+        "cancel": "Annuler",
+        "wrongPassword": "Le mot de passe est incorrect.",
+        "failed": "La restauration n’a pas pu être planifiée.",
+        "scheduled": "Planifiée. Redémarre maintenant le serveur (conteneur) pour appliquer la sauvegarde."
+      }
     }
   }
 }

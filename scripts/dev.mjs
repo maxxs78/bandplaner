@@ -18,7 +18,7 @@
 // den Watcher zu einem sofortigen Re-Abgleich der bereits erfassten Pfade
 // anstößt, sobald sein Scan dort angekommen ist.
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,6 +49,16 @@ function warmRoutes(pass) {
     `[warm-routes] Durchlauf ${pass}/${warmupDelaysMs.length}: ${files.length} Routen-Dateien neu geschrieben.`
   );
 }
+
+// Ein im Admin-Bereich vorgemerktes Server-Restore vor dem Start einspielen
+// (wie docker-entrypoint.sh im Container) - ohne Vormerkung passiert nichts.
+spawnSync(process.execPath, [path.join(projectRoot, "scripts", "apply-pending-restore.mjs")], {
+  cwd: projectRoot,
+  stdio: "inherit",
+  // Ein haengendes Restore (z. B. gesperrte Dateien auf einem Netzlaufwerk)
+  // soll "npm run dev" nicht endlos blockieren.
+  timeout: 10 * 60 * 1000,
+});
 
 const isWin = process.platform === "win32";
 const child = isWin

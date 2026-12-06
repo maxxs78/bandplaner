@@ -1501,6 +1501,128 @@
       "serverAdmin": "Server-Admin",
       "canCreateBands": "Darf Bands anlegen",
       "canCreateBandsInactive": "Wirkt nur bei „Ausgewählte Personen“."
+    },
+    "tabs": {
+      "settings": "Einstellungen & Konten",
+      "bands": "Bands",
+      "backups": "Backups"
+    },
+    "bands": {
+      "title": "Bands ({count})",
+      "hint": "Übersicht aller Bands auf diesem Server. Inhalte der Bands siehst du hier bewusst nicht – nur, wenn du selbst Mitglied bist.",
+      "empty": "Auf diesem Server gibt es noch keine Bands.",
+      "meta": "{members, plural, one {# Mitglied} other {# Mitglieder}} · angelegt {date} · Dateien {size}",
+      "admins": "Band-Admins",
+      "noAdmins": "Keine Band-Admins vorhanden.",
+      "backup": "Backup",
+      "message": {
+        "open": "Nachricht",
+        "hint": "Die Nachricht geht per E-Mail an alle Admins dieser Band. Antworten landen bei deiner E-Mail-Adresse.",
+        "subject": "Betreff",
+        "body": "Nachricht",
+        "send": "Senden",
+        "sending": "Wird gesendet…",
+        "cancel": "Abbrechen",
+        "close": "Schließen",
+        "required": "Bitte Betreff und Nachricht ausfüllen.",
+        "tooLong": "Betreff oder Nachricht ist zu lang.",
+        "bandNotFound": "Band nicht gefunden.",
+        "noAdmins": "Diese Band hat keine Admins.",
+        "mailNotConfigured": "E-Mail-Versand ist auf diesem Server nicht eingerichtet (SMTP-Einstellungen fehlen).",
+        "sendFailed": "Die E-Mail konnte nicht versendet werden.",
+        "sent": "Nachricht an {count, plural, one {# Admin} other {# Admins}} gesendet.",
+        "footer": "Gesendet von {name} (Server-Administration) an die Admins der Band „{band}“."
+      },
+      "delete": {
+        "open": "Löschen",
+        "title": "Band „{name}“ endgültig löschen",
+        "warning": "Alle Termine, Songs, Setlisten, Dateien, Finanzen und Chats dieser Band werden unwiderruflich gelöscht. Vor dem Löschen wird automatisch ein vollständiges Backup unter „Backups“ abgelegt.",
+        "step1": "1. Optional: Backup herunterladen",
+        "step1Hint": "Zusätzlich zur automatischen Sicherung auf dem Server kannst du dir das Backup lokal speichern.",
+        "downloadBackup": "Backup herunterladen",
+        "step2": "2. Zur Bestätigung den Bandnamen eingeben: {name}",
+        "step3": "3. Dein Passwort",
+        "understood": "Ich habe verstanden, dass die Band mit allen Inhalten gelöscht wird.",
+        "confirm": "Band endgültig löschen",
+        "deleting": "Backup wird erstellt und Band gelöscht…",
+        "cancel": "Abbrechen",
+        "bandNotFound": "Band nicht gefunden.",
+        "nameMismatch": "Der eingegebene Name stimmt nicht mit dem Bandnamen überein.",
+        "wrongPassword": "Das Passwort ist falsch.",
+        "backupFailed": "Das automatische Backup ist fehlgeschlagen – die Band wurde nicht gelöscht.",
+        "deleted": "Band „{name}“ wurde gelöscht. Sicherung: {backup}"
+      }
+    },
+    "backups": {
+      "pending": {
+        "title": "Server-Wiederherstellung ist vorgemerkt",
+        "details": "Backup {source} (erstellt {date}), vorgemerkt von {by}.",
+        "restartHint": "Es wird beim nächsten Neustart des Servers (Container neu starten) eingespielt und ersetzt dann alle Daten. Vorher wird der aktuelle Stand automatisch gesichert.",
+        "cancel": "Vormerkung aufheben"
+      },
+      "lastRestore": {
+        "ok": "Server-Wiederherstellung abgeschlossen",
+        "error": "Server-Wiederherstellung fehlgeschlagen",
+        "details": "Backup {source}, beendet {date}.",
+        "safety": "Der vorherige Stand wurde gesichert als {name}.",
+        "dismiss": "Ausblenden"
+      },
+      "serverBackup": {
+        "title": "Server-Backup",
+        "hint": "Sichert alle Bands, Konten und Dateien des Servers in eine Zip-Datei unter „Gespeicherte Backups“. Nicht enthalten ist die .env (AUTH_SECRET, SMTP-Zugangsdaten) – die bitte separat aufbewahren.",
+        "create": "Server-Backup erstellen",
+        "creating": "Backup wird erstellt…",
+        "created": "Server-Backup {name} wurde erstellt.",
+        "failed": "Das Server-Backup konnte nicht erstellt werden."
+      },
+      "upload": {
+        "fileLabel": "Server-Backup hochladen (.zip)",
+        "submit": "Hochladen",
+        "uploading": "Wird hochgeladen und geprüft…",
+        "done": "Backup {name} wurde geprüft und abgelegt. Zum Einspielen unten „Server wiederherstellen“ wählen.",
+        "failed": "Das Backup konnte nicht hochgeladen werden."
+      },
+      "bandRestore": {
+        "title": "Band wiederherstellen",
+        "hint": "Stellt ein Band-Backup als neue Band wieder her – mit den ursprünglichen Mitgliedern und Rollen, soweit deren Konten noch existieren. Du selbst wirst dabei nicht Mitglied.",
+        "fileLabel": "Band-Backup (.zip)",
+        "submit": "Wiederherstellen",
+        "uploading": "Wird importiert…",
+        "done": "Band „{name}“ wurde wiederhergestellt.",
+        "failed": "Das Band-Backup konnte nicht wiederhergestellt werden."
+      },
+      "stored": {
+        "title": "Gespeicherte Backups ({count})",
+        "hint": "Backups auf dem Server: automatische Sicherungen vor dem Löschen einer Band oder vor einer Server-Wiederherstellung sowie erstellte und hochgeladene Server-Backups. Sie belegen Speicherplatz – nicht mehr benötigte bitte löschen.",
+        "empty": "Noch keine Backups gespeichert.",
+        "kinds": {
+          "band": "Band",
+          "server": "Server",
+          "pre-restore": "Vor Wiederherstellung"
+        },
+        "download": "Herunterladen",
+        "restoreBand": "Als Band wiederherstellen",
+        "restoreBandConfirm": "Dieses Band-Backup als neue Band wiederherstellen? Bestehende Bands bleiben unverändert.",
+        "restoreServer": "Server wiederherstellen",
+        "delete": "Löschen",
+        "deleteConfirm": "Backup {name} endgültig löschen?",
+        "working": "Bitte warten…",
+        "cancel": "Abbrechen",
+        "deleted": "Backup {name} wurde gelöscht.",
+        "notFound": "Backup nicht gefunden."
+      },
+      "serverRestore": {
+        "title": "Gesamten Server aus diesem Backup wiederherstellen",
+        "warning": "Beim nächsten Neustart werden ALLE Bands, Konten und Dateien durch den Stand dieses Backups ersetzt. Alles, was danach entstanden ist, geht verloren. Der aktuelle Stand wird vorher automatisch gesichert. Nach dem Einspielen musst du dich neu anmelden.",
+        "password": "Dein Passwort",
+        "understood": "Ich habe verstanden, dass alle aktuellen Daten ersetzt werden.",
+        "confirm": "Für den nächsten Neustart vormerken",
+        "scheduling": "Wird geprüft…",
+        "cancel": "Abbrechen",
+        "wrongPassword": "Das Passwort ist falsch.",
+        "failed": "Die Wiederherstellung konnte nicht vorgemerkt werden.",
+        "scheduled": "Vorgemerkt. Starte jetzt den Server (Container) neu, um das Backup einzuspielen."
+      }
     }
   }
 }

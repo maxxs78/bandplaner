@@ -1501,6 +1501,128 @@
       "serverAdmin": "Server admin",
       "canCreateBands": "Can create bands",
       "canCreateBandsInactive": "Only applies with “Selected people”."
+    },
+    "tabs": {
+      "settings": "Settings & accounts",
+      "bands": "Bands",
+      "backups": "Backups"
+    },
+    "bands": {
+      "title": "Bands ({count})",
+      "hint": "Overview of all bands on this server. You deliberately cannot see band contents here – only if you are a member yourself.",
+      "empty": "There are no bands on this server yet.",
+      "meta": "{members, plural, one {# member} other {# members}} · created {date} · files {size}",
+      "admins": "Band admins",
+      "noAdmins": "No band admins.",
+      "backup": "Backup",
+      "message": {
+        "open": "Message",
+        "hint": "The message is e-mailed to all admins of this band. Replies go to your e-mail address.",
+        "subject": "Subject",
+        "body": "Message",
+        "send": "Send",
+        "sending": "Sending…",
+        "cancel": "Cancel",
+        "close": "Close",
+        "required": "Please enter a subject and a message.",
+        "tooLong": "Subject or message is too long.",
+        "bandNotFound": "Band not found.",
+        "noAdmins": "This band has no admins.",
+        "mailNotConfigured": "E-mail is not set up on this server (SMTP settings missing).",
+        "sendFailed": "The e-mail could not be sent.",
+        "sent": "Message sent to {count, plural, one {# admin} other {# admins}}.",
+        "footer": "Sent by {name} (server administration) to the admins of the band “{band}”."
+      },
+      "delete": {
+        "open": "Delete",
+        "title": "Permanently delete band “{name}”",
+        "warning": "All events, songs, setlists, files, finances and chats of this band will be deleted irreversibly. A full backup is stored automatically under “Backups” before deleting.",
+        "step1": "1. Optional: download a backup",
+        "step1Hint": "In addition to the automatic backup on the server, you can save a copy locally.",
+        "downloadBackup": "Download backup",
+        "step2": "2. Type the band name to confirm: {name}",
+        "step3": "3. Your password",
+        "understood": "I understand that the band and all its contents will be deleted.",
+        "confirm": "Delete band permanently",
+        "deleting": "Creating backup and deleting band…",
+        "cancel": "Cancel",
+        "bandNotFound": "Band not found.",
+        "nameMismatch": "The name you entered does not match the band name.",
+        "wrongPassword": "The password is incorrect.",
+        "backupFailed": "The automatic backup failed – the band was not deleted.",
+        "deleted": "Band “{name}” was deleted. Backup: {backup}"
+      }
+    },
+    "backups": {
+      "pending": {
+        "title": "Server restore is scheduled",
+        "details": "Backup {source} (created {date}), scheduled by {by}.",
+        "restartHint": "It will be applied on the next server restart (restart the container) and will then replace all data. The current state is backed up automatically first.",
+        "cancel": "Cancel scheduled restore"
+      },
+      "lastRestore": {
+        "ok": "Server restore completed",
+        "error": "Server restore failed",
+        "details": "Backup {source}, finished {date}.",
+        "safety": "The previous state was saved as {name}.",
+        "dismiss": "Dismiss"
+      },
+      "serverBackup": {
+        "title": "Server backup",
+        "hint": "Saves all bands, accounts and files of the server to a zip file under “Stored backups”. The .env (AUTH_SECRET, SMTP credentials) is not included – please keep it separately.",
+        "create": "Create server backup",
+        "creating": "Creating backup…",
+        "created": "Server backup {name} was created.",
+        "failed": "The server backup could not be created."
+      },
+      "upload": {
+        "fileLabel": "Upload server backup (.zip)",
+        "submit": "Upload",
+        "uploading": "Uploading and checking…",
+        "done": "Backup {name} was checked and stored. To apply it, choose “Restore server” below.",
+        "failed": "The backup could not be uploaded."
+      },
+      "bandRestore": {
+        "title": "Restore a band",
+        "hint": "Restores a band backup as a new band – with the original members and roles, as far as their accounts still exist. You will not become a member yourself.",
+        "fileLabel": "Band backup (.zip)",
+        "submit": "Restore",
+        "uploading": "Importing…",
+        "done": "Band “{name}” was restored.",
+        "failed": "The band backup could not be restored."
+      },
+      "stored": {
+        "title": "Stored backups ({count})",
+        "hint": "Backups on the server: automatic backups before deleting a band or before a server restore, plus created and uploaded server backups. They use disk space – please delete those you no longer need.",
+        "empty": "No backups stored yet.",
+        "kinds": {
+          "band": "Band",
+          "server": "Server",
+          "pre-restore": "Before restore"
+        },
+        "download": "Download",
+        "restoreBand": "Restore as band",
+        "restoreBandConfirm": "Restore this band backup as a new band? Existing bands remain unchanged.",
+        "restoreServer": "Restore server",
+        "delete": "Delete",
+        "deleteConfirm": "Permanently delete backup {name}?",
+        "working": "Please wait…",
+        "cancel": "Cancel",
+        "deleted": "Backup {name} was deleted.",
+        "notFound": "Backup not found."
+      },
+      "serverRestore": {
+        "title": "Restore the whole server from this backup",
+        "warning": "On the next restart, ALL bands, accounts and files will be replaced by the state of this backup. Everything created since then will be lost. The current state is backed up automatically first. You will have to sign in again afterwards.",
+        "password": "Your password",
+        "understood": "I understand that all current data will be replaced.",
+        "confirm": "Schedule for next restart",
+        "scheduling": "Checking…",
+        "cancel": "Cancel",
+        "wrongPassword": "The password is incorrect.",
+        "failed": "The restore could not be scheduled.",
+        "scheduled": "Scheduled. Now restart the server (container) to apply the backup."
+      }
     }
   }
 }

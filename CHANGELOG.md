@@ -17,6 +17,27 @@ All notable changes to Bandplaner are documented here. The format is based on
   the upgrade, on a fresh install the first registered account does. The last
   server admin cannot be removed or delete their account. Reported in #3.
 
+- **Server administration: bands** – the new *Bands* tab lists every band
+  with member count, creation date, storage used and its band admins (name and
+  e-mail). Band contents stay hidden from server admins unless they are members
+  themselves. Server admins can download a band backup, send a message to the
+  band admins (by e-mail, reply-to is the sender) and delete a band. Deleting
+  asks for the band name, your password and an explicit confirmation, offers a
+  backup download first and always stores an automatic backup under *Backups*
+  before anything is removed.
+
+- **Server administration: backups** – the new *Backups* tab creates a full
+  server backup (database, all band files, images) as a zip, lists all stored
+  backups (server backups, automatic backups taken before deleting a band or
+  restoring the server) with download and delete, and restores single bands
+  from a band backup – as a new band with its original members; the server
+  admin does not become a member. A full server restore (from a stored or
+  uploaded server backup, confirmed with your password) is scheduled and
+  applied at the next container restart, before the database migrations run;
+  a safety backup of the current state is taken first, and the result is
+  shown in the admin area. Backups are kept in `storage/backups` and use disk
+  space there; the `.env` (`AUTH_SECRET`, SMTP credentials) is not included.
+
 - **Date polls** – a new per-band module (off by default; button on the
   Calendar page). Propose several dates, let everyone answer Yes / Maybe / No
   for each proposal, and turn the winning proposal into an event with one click:

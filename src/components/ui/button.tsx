@@ -18,6 +18,16 @@ const sizeClasses: Record<Size, string> = {
   md: "px-4 py-2 text-sm",
 };
 
+/** Button-Optik fuer andere Elemente (z. B. Download-Links), ohne <button> in <a> zu verschachteln. */
+export function buttonClassName(variant: Variant = "primary", size: Size = "md", className?: string) {
+  return clsx(
+    "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
+    variantClasses[variant],
+    sizeClasses[size],
+    className
+  );
+}
+
 export const Button = forwardRef<
   HTMLButtonElement,
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }
@@ -25,12 +35,7 @@ export const Button = forwardRef<
   return (
     <button
       ref={ref}
-      className={clsx(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:opacity-50 disabled:pointer-events-none cursor-pointer",
-        variantClasses[variant],
-        sizeClasses[size],
-        className
-      )}
+      className={buttonClassName(variant, size, className)}
       {...props}
     />
   );

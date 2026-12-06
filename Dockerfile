@@ -62,6 +62,9 @@ COPY --from=builder /app/next.config.ts ./next.config.ts
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/src/generated ./src/generated
 
+# Server-Backup/-Restore (Admin-Bereich): wird beim Start von
+# docker-entrypoint.sh vor den Migrationen ausgefuehrt.
+COPY --from=builder /app/scripts/server-backup-core.mjs /app/scripts/apply-pending-restore.mjs ./scripts/
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 
 # Numerisches chmod (statt "+x"): wird absolut gesetzt und ist damit -

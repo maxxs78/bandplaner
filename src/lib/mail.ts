@@ -52,6 +52,8 @@ export async function sendMail(options: {
   to: string | string[];
   subject: string;
   text: string;
+  /** Optionale Antwortadresse, z. B. die der absendenden Server-Admin-Person. */
+  replyTo?: string;
 }): Promise<boolean> {
   const config = readConfig();
   if (!config) return false;
@@ -67,6 +69,7 @@ export async function sendMail(options: {
       bcc: recipients,
       subject: options.subject,
       text: options.text,
+      replyTo: options.replyTo,
     });
     return true;
   } catch (error) {

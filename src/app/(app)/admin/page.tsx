@@ -27,28 +27,21 @@ export default async function AdminPage() {
   ]);
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">{t("title")}</h1>
-        <p className="mt-1 text-sm text-muted">{t("intro")}</p>
-      </div>
-
-      <ServerAdminForm
-        action={saveServerAdminSettingsAction}
-        initialPolicy={settings.bandCreationPolicy}
-        users={users.map((u) => ({
-          id: u.id,
-          name: u.name,
-          email: u.email,
-          isSelf: u.id === sessionUser.id,
-          isServerAdmin: u.isServerAdmin,
-          canCreateBands: u.canCreateBands,
-          meta: t("users.meta", {
-            bands: u._count.memberships,
-            date: format.dateTime(u.createdAt, { dateStyle: "medium" }),
-          }),
-        }))}
-      />
-    </div>
+    <ServerAdminForm
+      action={saveServerAdminSettingsAction}
+      initialPolicy={settings.bandCreationPolicy}
+      users={users.map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        isSelf: u.id === sessionUser.id,
+        isServerAdmin: u.isServerAdmin,
+        canCreateBands: u.canCreateBands,
+        meta: t("users.meta", {
+          bands: u._count.memberships,
+          date: format.dateTime(u.createdAt, { dateStyle: "medium" }),
+        }),
+      }))}
+    />
   );
 }

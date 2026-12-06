@@ -1446,6 +1446,128 @@
       "serverAdmin": "Server-Admin",
       "canCreateBands": "Derf Bands aalege",
       "canCreateBandsInactive": "Gilt nur bei „Ausgewählti Leit“."
+    },
+    "tabs": {
+      "settings": "Einstellunge & Konte",
+      "bands": "Bands",
+      "backups": "Backups"
+    },
+    "bands": {
+      "title": "Bands ({count})",
+      "hint": "Iwwersicht iwwer all Bands uff dem Server. Was in de Bands drin is, siehschd de hier mit Absicht net – nur, wenn de selbschd Mitglied bisch.",
+      "empty": "Uff dem Server gebbt's noch kaa Bands.",
+      "meta": "{members, plural, one {# Mitglied} other {# Mitglieder}} · aagelegt {date} · Dateie {size}",
+      "admins": "Band-Admins",
+      "noAdmins": "Kaa Band-Admins do.",
+      "backup": "Backup",
+      "message": {
+        "open": "Nachricht",
+        "hint": "Die Nachricht geht per E-Mail aan all Admins vun dere Band. Antworte kumme bei deiner E-Mail-Adress aan.",
+        "subject": "Betreff",
+        "body": "Nachricht",
+        "send": "Schicke",
+        "sending": "Werd geschickt…",
+        "cancel": "Abbreche",
+        "close": "Zumache",
+        "required": "Bitte Betreff unn Nachricht ausfille.",
+        "tooLong": "Betreff odder Nachricht is ze lang.",
+        "bandNotFound": "Band net gefunn.",
+        "noAdmins": "Die Band hot kaa Admins.",
+        "mailNotConfigured": "E-Mail-Versand is uff dem Server net eingericht (SMTP-Einstellunge fehle).",
+        "sendFailed": "Die E-Mail hot net verschickt were kinne.",
+        "sent": "Nachricht aan {count, plural, one {# Admin} other {# Admins}} geschickt.",
+        "footer": "Geschickt vun {name} (Server-Verwaltung) aan die Admins vun de Band „{band}“."
+      },
+      "delete": {
+        "open": "Lösche",
+        "title": "Band „{name}“ fer immer lösche",
+        "warning": "All Termine, Songs, Setlischte, Dateie, Finanze unn Chats vun dere Band were unwiderruflich gelöscht. Vorher werd automatisch e vollständiges Backup unner „Backups“ abgelegt.",
+        "step1": "1. Wenn de willschd: Backup erunnerlade",
+        "step1Hint": "Zusätzlich zur automatische Sicherung uff em Server kannschde dir es Backup aach lokal speichere.",
+        "downloadBackup": "Backup erunnerlade",
+        "step2": "2. Zur Bestätigung de Bandname eingewe: {name}",
+        "step3": "3. Dei Passwort",
+        "understood": "Isch hann verstann, dass die Band mit allem gelöscht werd.",
+        "confirm": "Band fer immer lösche",
+        "deleting": "Backup werd gemacht unn Band gelöscht…",
+        "cancel": "Abbreche",
+        "bandNotFound": "Band net gefunn.",
+        "nameMismatch": "De Name stimmt net mit em Bandname iwwerein.",
+        "wrongPassword": "Es Passwort is falsch.",
+        "backupFailed": "Es automatische Backup is schiefgang – die Band is net gelöscht wor.",
+        "deleted": "Band „{name}“ is gelöscht. Sicherung: {backup}"
+      }
+    },
+    "backups": {
+      "pending": {
+        "title": "Server-Wiederherschtellung is vorgemerkt",
+        "details": "Backup {source} (gemacht {date}), vorgemerkt vun {by}.",
+        "restartHint": "Es werd beim nächschte Neustart vum Server (Container neu starte) eingespielt unn ersetzt dann all Date. Vorher werd de aktuelle Stand automatisch gesichert.",
+        "cancel": "Vormerkung uffhewe"
+      },
+      "lastRestore": {
+        "ok": "Server-Wiederherschtellung fertisch",
+        "error": "Server-Wiederherschtellung schiefgang",
+        "details": "Backup {source}, fertisch {date}.",
+        "safety": "De vorherische Stand is gesichert als {name}.",
+        "dismiss": "Ausblende"
+      },
+      "serverBackup": {
+        "title": "Server-Backup",
+        "hint": "Sichert all Bands, Konte unn Dateie vum Server in e Zip-Datei unner „Gespeicherti Backups“. Net debei is die .env (AUTH_SECRET, SMTP-Zugangsdate) – die bitte separat uffhewe.",
+        "create": "Server-Backup mache",
+        "creating": "Backup werd gemacht…",
+        "created": "Server-Backup {name} is gemacht.",
+        "failed": "Es Server-Backup hot net gemacht were kinne."
+      },
+      "upload": {
+        "fileLabel": "Server-Backup houchlade (.zip)",
+        "submit": "Houchlade",
+        "uploading": "Werd houchgelad unn gepriift…",
+        "done": "Backup {name} is gepriift unn abgelegt. Zum Einspiele unne „Server wiederherschtelle“ wähle.",
+        "failed": "Es Backup hot net houchgelad were kinne."
+      },
+      "bandRestore": {
+        "title": "Band wiederherschtelle",
+        "hint": "Stellt e Band-Backup als neii Band wieder her – mit de ursprüngliche Mitglieder unn Rolle, soweit dene ihr Konte noch do sinn. Du selbschd werschd debei net Mitglied.",
+        "fileLabel": "Band-Backup (.zip)",
+        "submit": "Wiederherschtelle",
+        "uploading": "Werd importiert…",
+        "done": "Band „{name}“ is wiederhergestellt.",
+        "failed": "Es Band-Backup hot net wiederhergestellt were kinne."
+      },
+      "stored": {
+        "title": "Gespeicherti Backups ({count})",
+        "hint": "Backups uff em Server: automatische Sicherunge vor em Lösche vun ere Band odder vor ere Server-Wiederherschtellung, unn gemachte odder houchgeladene Server-Backups. Die brauche Platz – was de nimmi brauchschd, bitte lösche.",
+        "empty": "Noch kaa Backups gespeichert.",
+        "kinds": {
+          "band": "Band",
+          "server": "Server",
+          "pre-restore": "Vor Wiederherschtellung"
+        },
+        "download": "Erunnerlade",
+        "restoreBand": "Als Band wiederherschtelle",
+        "restoreBandConfirm": "Des Band-Backup als neii Band wiederherschtelle? Die annere Bands bleiwe wie se sinn.",
+        "restoreServer": "Server wiederherschtelle",
+        "delete": "Lösche",
+        "deleteConfirm": "Backup {name} fer immer lösche?",
+        "working": "Mome…",
+        "cancel": "Abbreche",
+        "deleted": "Backup {name} is gelöscht.",
+        "notFound": "Backup net gefunn."
+      },
+      "serverRestore": {
+        "title": "De ganze Server aus dem Backup wiederherschtelle",
+        "warning": "Beim nächschte Neustart were ALL Bands, Konte unn Dateie durch de Stand vun dem Backup ersetzt. Alles, was denooch dezukomm is, is weg. De aktuelle Stand werd vorher automatisch gesichert. Denooch muschde disch neu aanmelde.",
+        "password": "Dei Passwort",
+        "understood": "Isch hann verstann, dass all aktuelle Date ersetzt were.",
+        "confirm": "Fer de nächschte Neustart vormerke",
+        "scheduling": "Werd gepriift…",
+        "cancel": "Abbreche",
+        "wrongPassword": "Es Passwort is falsch.",
+        "failed": "Die Wiederherschtellung hot net vorgemerkt were kinne.",
+        "scheduled": "Vorgemerkt. Start jetzt de Server (Container) neu, dass es Backup eingespielt werd."
+      }
     }
   }
 }

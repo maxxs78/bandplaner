@@ -1446,6 +1446,128 @@
       "serverAdmin": "Serveradministratör",
       "canCreateBands": "Får skapa band",
       "canCreateBandsInactive": "Gäller bara med ”Utvalda personer”."
+    },
+    "tabs": {
+      "settings": "Inställningar och konton",
+      "bands": "Band",
+      "backups": "Säkerhetskopior"
+    },
+    "bands": {
+      "title": "Band ({count})",
+      "hint": "Översikt över alla band på den här servern. Bandens innehåll visas medvetet inte här – bara om du själv är medlem.",
+      "empty": "Det finns inga band på den här servern ännu.",
+      "meta": "{members, plural, one {# medlem} other {# medlemmar}} · skapat {date} · filer {size}",
+      "admins": "Bandadministratörer",
+      "noAdmins": "Inga bandadministratörer.",
+      "backup": "Säkerhetskopia",
+      "message": {
+        "open": "Meddelande",
+        "hint": "Meddelandet skickas via e-post till alla administratörer i bandet. Svar går till din e-postadress.",
+        "subject": "Ämne",
+        "body": "Meddelande",
+        "send": "Skicka",
+        "sending": "Skickar…",
+        "cancel": "Avbryt",
+        "close": "Stäng",
+        "required": "Fyll i ämne och meddelande.",
+        "tooLong": "Ämne eller meddelande är för långt.",
+        "bandNotFound": "Bandet hittades inte.",
+        "noAdmins": "Bandet har inga administratörer.",
+        "mailNotConfigured": "E-post är inte konfigurerad på den här servern (SMTP-inställningar saknas).",
+        "sendFailed": "E-postmeddelandet kunde inte skickas.",
+        "sent": "Meddelande skickat till {count, plural, one {# administratör} other {# administratörer}}.",
+        "footer": "Skickat av {name} (serveradministration) till administratörerna i bandet ”{band}”."
+      },
+      "delete": {
+        "open": "Ta bort",
+        "title": "Ta bort bandet ”{name}” permanent",
+        "warning": "Alla händelser, låtar, låtlistor, filer, ekonomi och chattar i bandet tas bort oåterkalleligt. En fullständig säkerhetskopia sparas automatiskt under ”Säkerhetskopior” innan borttagningen.",
+        "step1": "1. Valfritt: ladda ner en säkerhetskopia",
+        "step1Hint": "Utöver den automatiska säkerhetskopian på servern kan du spara en kopia lokalt.",
+        "downloadBackup": "Ladda ner säkerhetskopia",
+        "step2": "2. Skriv bandets namn för att bekräfta: {name}",
+        "step3": "3. Ditt lösenord",
+        "understood": "Jag förstår att bandet och allt innehåll tas bort.",
+        "confirm": "Ta bort bandet permanent",
+        "deleting": "Skapar säkerhetskopia och tar bort bandet…",
+        "cancel": "Avbryt",
+        "bandNotFound": "Bandet hittades inte.",
+        "nameMismatch": "Namnet stämmer inte med bandets namn.",
+        "wrongPassword": "Lösenordet är fel.",
+        "backupFailed": "Den automatiska säkerhetskopian misslyckades – bandet togs inte bort.",
+        "deleted": "Bandet ”{name}” har tagits bort. Säkerhetskopia: {backup}"
+      }
+    },
+    "backups": {
+      "pending": {
+        "title": "Serveråterställning är schemalagd",
+        "details": "Säkerhetskopia {source} (skapad {date}), schemalagd av {by}.",
+        "restartHint": "Den tillämpas vid nästa omstart av servern (starta om containern) och ersätter då all data. Det aktuella läget säkerhetskopieras automatiskt först.",
+        "cancel": "Avbryt schemaläggning"
+      },
+      "lastRestore": {
+        "ok": "Serveråterställning slutförd",
+        "error": "Serveråterställning misslyckades",
+        "details": "Säkerhetskopia {source}, klar {date}.",
+        "safety": "Det tidigare läget sparades som {name}.",
+        "dismiss": "Dölj"
+      },
+      "serverBackup": {
+        "title": "Serversäkerhetskopia",
+        "hint": "Sparar alla band, konton och filer på servern i en zip-fil under ”Sparade säkerhetskopior”. .env (AUTH_SECRET, SMTP-uppgifter) ingår inte – spara den separat.",
+        "create": "Skapa serversäkerhetskopia",
+        "creating": "Skapar…",
+        "created": "Serversäkerhetskopian {name} har skapats.",
+        "failed": "Serversäkerhetskopian kunde inte skapas."
+      },
+      "upload": {
+        "fileLabel": "Ladda upp serversäkerhetskopia (.zip)",
+        "submit": "Ladda upp",
+        "uploading": "Laddar upp och kontrollerar…",
+        "done": "Säkerhetskopian {name} har kontrollerats och sparats. Välj ”Återställ server” nedan för att tillämpa den.",
+        "failed": "Säkerhetskopian kunde inte laddas upp."
+      },
+      "bandRestore": {
+        "title": "Återställ ett band",
+        "hint": "Återställer en bandsäkerhetskopia som ett nytt band – med de ursprungliga medlemmarna och rollerna, så långt deras konton fortfarande finns. Du blir inte själv medlem.",
+        "fileLabel": "Bandsäkerhetskopia (.zip)",
+        "submit": "Återställ",
+        "uploading": "Importerar…",
+        "done": "Bandet ”{name}” har återställts.",
+        "failed": "Bandsäkerhetskopian kunde inte återställas."
+      },
+      "stored": {
+        "title": "Sparade säkerhetskopior ({count})",
+        "hint": "Säkerhetskopior på servern: automatiska kopior innan ett band tas bort eller innan en serveråterställning, samt skapade och uppladdade serversäkerhetskopior. De tar diskutrymme – ta bort dem du inte längre behöver.",
+        "empty": "Inga sparade säkerhetskopior ännu.",
+        "kinds": {
+          "band": "Band",
+          "server": "Server",
+          "pre-restore": "Före återställning"
+        },
+        "download": "Ladda ner",
+        "restoreBand": "Återställ som band",
+        "restoreBandConfirm": "Återställa den här säkerhetskopian som ett nytt band? Befintliga band påverkas inte.",
+        "restoreServer": "Återställ server",
+        "delete": "Ta bort",
+        "deleteConfirm": "Ta bort säkerhetskopian {name} permanent?",
+        "working": "Vänta…",
+        "cancel": "Avbryt",
+        "deleted": "Säkerhetskopian {name} har tagits bort.",
+        "notFound": "Säkerhetskopian hittades inte."
+      },
+      "serverRestore": {
+        "title": "Återställ hela servern från den här säkerhetskopian",
+        "warning": "Vid nästa omstart ersätts ALLA band, konton och filer med läget i den här säkerhetskopian. Allt som skapats sedan dess går förlorat. Det aktuella läget säkerhetskopieras automatiskt först. Du måste logga in igen efteråt.",
+        "password": "Ditt lösenord",
+        "understood": "Jag förstår att all aktuell data ersätts.",
+        "confirm": "Schemalägg till nästa omstart",
+        "scheduling": "Kontrollerar…",
+        "cancel": "Avbryt",
+        "wrongPassword": "Lösenordet är fel.",
+        "failed": "Återställningen kunde inte schemaläggas.",
+        "scheduled": "Schemalagd. Starta nu om servern (containern) för att tillämpa säkerhetskopian."
+      }
     }
   }
 }
