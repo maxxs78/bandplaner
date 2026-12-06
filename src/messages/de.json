@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "Bandplaner",
+    "serverAdmin": "Server-Administration",
     "appDescription": "Organisation für Bands und Musikgruppen",
     "signOut": "Abmelden",
     "toggleTheme": "Design umschalten",
@@ -176,7 +177,8 @@
       "invalidInput": "Ungültige Eingabe",
       "emailMismatch": "Die eingegebene E-Mail-Adresse stimmt nicht mit deiner Kontoadresse überein",
       "wrongPassword": "Falsches Passwort",
-      "soleAdminBlocked": "Konto kann nicht gelöscht werden: Du bist die einzige Administratorperson in folgenden Bands: {bands}. Ernenne dort zuerst eine weitere Administratorperson."
+      "soleAdminBlocked": "Konto kann nicht gelöscht werden: Du bist die einzige Administratorperson in folgenden Bands: {bands}. Ernenne dort zuerst eine weitere Administratorperson.",
+      "lastServerAdminBlocked": "Konto kann nicht gelöscht werden: Du bist die einzige Server-Administratorperson. Ernenne zuerst im Admin-Bereich eine weitere."
     }
   },
   "imageUpload": {
@@ -386,6 +388,8 @@
     "newBand": "Neue Band",
     "noBandsTitle": "Du bist noch in keiner Band.",
     "noBandsSubtitle": "Erstelle deine erste Band oder lass dich per Einladungslink hinzufügen.",
+    "noBandsSubtitleRestricted": "Lass dich per Einladungslink zu einer Band hinzufügen. Neue Bands dürfen auf diesem Server nur bestimmte Personen anlegen.",
+    "bandCreationRestrictedBanner": "Auf diesem Server dürfen nur bestimmte Personen neue Bands anlegen. Wende dich an die Betreiber:in des Servers.",
     "createBand": "Band erstellen",
     "accessExpiredBanner": "Dein zeitlich begrenzter Gast-Zugriff auf diese Band ist abgelaufen.",
     "accessExpiredBadge": "Zugriff abgelaufen",
@@ -1060,6 +1064,7 @@
   },
   "bandsNew": {
     "title": "Neue Band anlegen",
+    "notAllowed": "Du darfst auf diesem Server keine Bands anlegen.",
     "hint": "Du wirst automatisch Administrator:in dieser Band.",
     "name": "Bandname",
     "creating": "Wird erstellt…",
@@ -1453,5 +1458,43 @@
     "messageTooLong": "Nachricht ist zu lang (maximal 2000 Zeichen).",
     "cannotMessageSelf": "Du kannst dir selbst keine Nachricht schicken.",
     "recipientNotAMember": "Diese Person ist kein Mitglied dieser Band."
+  },
+  "admin": {
+    "title": "Server-Administration",
+    "intro": "Einstellungen und Berechtigungen für den gesamten Server. Nur Server-Admins sehen diesen Bereich.",
+    "invalidInput": "Ungültige Eingabe.",
+    "saved": "Gespeichert.",
+    "save": "Alle Änderungen speichern",
+    "saving": "Wird gespeichert…",
+    "unsaved": "Ungespeicherte Änderungen",
+    "userNotFound": "Konto nicht gefunden.",
+    "lastServerAdmin": "Der letzte Server-Admin kann nicht entfernt werden. Ernenne zuerst eine weitere Person.",
+    "bandCreation": {
+      "title": "Bands anlegen",
+      "hint": "Lege fest, wer auf diesem Server neue Bands anlegen oder aus einem Backup wiederherstellen darf. Server-Admins dürfen immer.",
+      "policies": {
+        "ADMINS_ONLY": {
+          "label": "Nur Server-Admins",
+          "description": "Alle anderen können nur per Einladung in bestehende Bands kommen."
+        },
+        "SELECTED": {
+          "label": "Ausgewählte Personen",
+          "description": "Server-Admins und Personen, denen du unten das Recht „Bands anlegen“ gibst."
+        },
+        "ALL": {
+          "label": "Alle Nutzer:innen",
+          "description": "Jedes Konto darf Bands anlegen (bisheriges Verhalten)."
+        }
+      }
+    },
+    "users": {
+      "title": "Konten ({count})",
+      "hint": "Server-Admins verwalten diesen Bereich. „Bands anlegen“ gilt nur bei der Einstellung „Ausgewählte Personen“.",
+      "you": "(du)",
+      "meta": "{bands, plural, one {# Band} other {# Bands}} · Konto seit {date}",
+      "serverAdmin": "Server-Admin",
+      "canCreateBands": "Darf Bands anlegen",
+      "canCreateBandsInactive": "Wirkt nur bei „Ausgewählte Personen“."
+    }
   }
 }

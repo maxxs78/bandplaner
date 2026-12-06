@@ -6,6 +6,7 @@ import { Readable } from "stream";
 import path from "path";
 import { randomUUID } from "crypto";
 import { requireActiveUser } from "@/lib/access";
+import { canCreateBand } from "@/lib/server-settings";
 import { importBandBackupArchive } from "@/lib/band-backup-import";
 import { BACKUP_STAGING_ROOT, BandBackupImportError } from "@/lib/band-backup-shared";
 
@@ -19,6 +20,13 @@ import { BACKUP_STAGING_ROOT, BandBackupImportError } from "@/lib/band-backup-sh
  */
 export async function POST(request: Request) {
   const user = await requireActiveUser();
+
+  if (!(await canCreateBand(user.id))) {
+    return NextResponse.json(
+      { error: "Du darfst auf diesem Server keine Bands anlegen." },
+      { status: 403 }
+    );
+  }
 
   if (!request.body) {
     return NextResponse.json({ error: "Keine Datei übermittelt." }, { status: 400 });

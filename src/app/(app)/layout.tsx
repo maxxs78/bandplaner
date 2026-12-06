@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LogOut } from "lucide-react";
+import { LogOut, Shield } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
@@ -15,7 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const sessionUser = await requireUser();
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: sessionUser.id },
-    select: { name: true, avatarUrl: true },
+    select: { name: true, avatarUrl: true, isServerAdmin: true },
   });
   const t = await getTranslations("common");
   const repositoryUrl = packageJson.repository.url
@@ -37,6 +37,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <span className="hidden text-sm text-muted sm:inline">{user.name}</span>
               <Avatar src={user.avatarUrl} name={user.name} size="sm" />
             </Link>
+            {user.isServerAdmin && (
+              <Link href="/admin" className="text-muted hover:text-foreground" title={t("serverAdmin")}>
+                <Shield className="h-5 w-5" />
+                <span className="sr-only">{t("serverAdmin")}</span>
+              </Link>
+            )}
             <LocaleSwitcher />
             <InfoMenu version={packageJson.version} repositoryUrl={repositoryUrl} />
             <ThemeToggle />

@@ -454,3 +454,5 @@ For your own domain with HTTPS instead of `http://ip:3000` there are several com
 Regardless of the chosen platform: after a successful start, open the app in a browser and create the first account via **`/register`**. The member who creates the first band automatically becomes its administrator.
 
 The **first** account can always be created. After that, open registration is closed by default (`REGISTRATION_ENABLED`, see [2.3](#23-environment-variables)): further members and guests are then added via **Band → Members → Invite** using an invitation link; the invited person can create an account via that link even with registration closed. If you want open self-registration instead, set `REGISTRATION_ENABLED=true`.
+
+**Server administration:** The first account (on existing installations the oldest account) automatically becomes **server admin** and sees a shield icon in the header leading to **`/admin`**. There it decides who may create new bands or restore them from a backup (server admins only, selected people, or all users) and appoints further server admins.

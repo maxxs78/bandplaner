@@ -81,6 +81,15 @@ model User {
   avatarUrl          String?
   createdAt          DateTime @default(now())
 
+  /// Betreiber:in des Servers - unabhaengig von den Band-Rollen (Membership.role).
+  /// Darf den Admin-Bereich (/admin) nutzen und immer Bands anlegen. Das
+  /// aelteste Konto wird bei der Migration automatisch Server-Admin, bei einer
+  /// Neuinstallation das erste registrierte Konto (siehe registerAction).
+  isServerAdmin  Boolean @default(false)
+  /// Darf Bands anlegen, wenn ServerSettings.bandCreationPolicy == SELECTED
+  /// ist. Wird von Server-Admins vergeben.
+  canCreateBands Boolean @default(false)
+
   /// Bevorzugte Sprache des Kontos ("de" oder "en"). Vor dem ersten Login
   /// bzw. fuer Gaeste ohne Konto wird stattdessen die Browser-Spracheinstellung
   /// herangezogen - siehe src/i18n/request.ts.
@@ -1192,4 +1201,22 @@ model DatePollVote {
   userId   String
 
   @@unique([optionId, userId])
+}
+
+/// Wer darf neue Bands anlegen (oder per Backup wiederherstellen)?
+/// ALL: jedes Konto (bisheriges Verhalten, Standard fuer bestehende
+/// Installationen); SELECTED: Server-Admins sowie Konten mit
+/// User.canCreateBands; ADMINS_ONLY: nur Server-Admins.
+enum BandCreationPolicy {
+  ALL
+  SELECTED
+  ADMINS_ONLY
+}
+
+/// Serverweite Einstellungen - genau eine Zeile mit id "singleton" (wird bei
+/// Bedarf per upsert angelegt, siehe src/lib/server-settings.ts).
+model ServerSettings {
+  id                 String             @id @default("singleton")
+  bandCreationPolicy BandCreationPolicy @default(ALL)
+  updatedAt          DateTime           @updatedAt
 }

@@ -38,6 +38,22 @@ export function isGuestAccessExpired(membership: Pick<Membership, "role" | "gues
   );
 }
 
+/**
+ * Nur fuer Server-Admins (User.isServerAdmin) - fuer den Admin-Bereich /admin
+ * und dessen Server Actions. Alle anderen werden aufs Dashboard geschickt.
+ */
+export async function requireServerAdmin() {
+  const user = await requireActiveUser();
+  const dbUser = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { isServerAdmin: true },
+  });
+  if (!dbUser?.isServerAdmin) {
+    redirect("/dashboard");
+  }
+  return user;
+}
+
 export async function requireMembership(bandId: string) {
   const user = await requireActiveUser();
   const [membership, financeAdmin] = await Promise.all([

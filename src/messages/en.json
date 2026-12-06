@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "Bandplaner",
+    "serverAdmin": "Server administration",
     "appDescription": "Organization for bands and music groups",
     "signOut": "Sign out",
     "toggleTheme": "Toggle theme",
@@ -176,7 +177,8 @@
       "invalidInput": "Invalid input",
       "emailMismatch": "The email address you entered doesn't match your account",
       "wrongPassword": "Wrong password",
-      "soleAdminBlocked": "Account cannot be deleted: you're the only administrator in the following bands: {bands}. Appoint another administrator there first."
+      "soleAdminBlocked": "Account cannot be deleted: you're the only administrator in the following bands: {bands}. Appoint another administrator there first.",
+      "lastServerAdminBlocked": "Your account cannot be deleted: you are the only server administrator. Appoint another one in the admin area first."
     }
   },
   "imageUpload": {
@@ -386,6 +388,8 @@
     "newBand": "New Band",
     "noBandsTitle": "You're not in any band yet.",
     "noBandsSubtitle": "Create your first band or get added via an invite link.",
+    "noBandsSubtitleRestricted": "Ask to be added to a band via an invitation link. Only certain people may create new bands on this server.",
+    "bandCreationRestrictedBanner": "Only certain people may create new bands on this server. Please contact the server operator.",
     "createBand": "Create Band",
     "accessExpiredBanner": "Your time-limited guest access to this band has expired.",
     "accessExpiredBadge": "Access expired",
@@ -1060,6 +1064,7 @@
   },
   "bandsNew": {
     "title": "Create a new band",
+    "notAllowed": "You are not allowed to create bands on this server.",
     "hint": "You'll automatically become an administrator of this band.",
     "name": "Band name",
     "creating": "Creating…",
@@ -1453,5 +1458,43 @@
     "messageTooLong": "Message is too long (2000 characters max).",
     "cannotMessageSelf": "You can't send a message to yourself.",
     "recipientNotAMember": "This person is not a member of this band."
+  },
+  "admin": {
+    "title": "Server administration",
+    "intro": "Settings and permissions for the whole server. Only server admins can see this area.",
+    "invalidInput": "Invalid input.",
+    "saved": "Saved.",
+    "save": "Save all changes",
+    "saving": "Saving…",
+    "unsaved": "Unsaved changes",
+    "userNotFound": "Account not found.",
+    "lastServerAdmin": "The last server admin cannot be removed. Appoint another person first.",
+    "bandCreation": {
+      "title": "Creating bands",
+      "hint": "Choose who may create new bands or restore them from a backup on this server. Server admins always can.",
+      "policies": {
+        "ADMINS_ONLY": {
+          "label": "Server admins only",
+          "description": "Everyone else can only join existing bands by invitation."
+        },
+        "SELECTED": {
+          "label": "Selected people",
+          "description": "Server admins and people you grant the “Can create bands” permission below."
+        },
+        "ALL": {
+          "label": "All users",
+          "description": "Any account may create bands (previous behaviour)."
+        }
+      }
+    },
+    "users": {
+      "title": "Accounts ({count})",
+      "hint": "Server admins manage this area. “Can create bands” only applies with the “Selected people” setting.",
+      "you": "(you)",
+      "meta": "{bands, plural, one {# band} other {# bands}} · account since {date}",
+      "serverAdmin": "Server admin",
+      "canCreateBands": "Can create bands",
+      "canCreateBandsInactive": "Only applies with “Selected people”."
+    }
   }
 }

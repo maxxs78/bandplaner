@@ -8,6 +8,15 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ### Added
 
+- **Server administration** – a new server-wide **server admin** role,
+  independent of the per-band roles, and an admin area at `/admin` (shield
+  icon in the header). Server admins decide who may create bands or restore
+  them from a backup: server admins only, selected people (per-account
+  permission) or all users. Existing installations keep the previous behaviour
+  (all users); the oldest account automatically becomes server admin during
+  the upgrade, on a fresh install the first registered account does. The last
+  server admin cannot be removed or delete their account. Reported in #3.
+
 - **Date polls** – a new per-band module (off by default; button on the
   Calendar page). Propose several dates, let everyone answer Yes / Maybe / No
   for each proposal, and turn the winning proposal into an event with one click:

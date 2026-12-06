@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "Bandplaner",
+    "serverAdmin": "Serveradministration",
     "appDescription": "Organisation för band och musikgrupper",
     "signOut": "Logga ut",
     "toggleTheme": "Växla tema",
@@ -173,7 +174,8 @@
       "invalidInput": "Ogiltig inmatning",
       "emailMismatch": "E-postadressen du angav matchar inte ditt konto",
       "wrongPassword": "Fel lösenord",
-      "soleAdminBlocked": "Kontot kan inte raderas: du är den enda administratören i följande band: {bands}. Utse en annan administratör där först."
+      "soleAdminBlocked": "Kontot kan inte raderas: du är den enda administratören i följande band: {bands}. Utse en annan administratör där först.",
+      "lastServerAdminBlocked": "Kontot kan inte tas bort: du är den enda serveradministratören. Utse först en till i administrationsområdet."
     }
   },
   "imageUpload": {
@@ -367,6 +369,8 @@
     "newBand": "Nytt band",
     "noBandsTitle": "Du är inte med i något band än.",
     "noBandsSubtitle": "Skapa ditt första band eller bli tillagd via en inbjudningslänk.",
+    "noBandsSubtitleRestricted": "Be att bli tillagd i ett band via en inbjudningslänk. Bara vissa personer får skapa nya band på den här servern.",
+    "bandCreationRestrictedBanner": "Bara vissa personer får skapa nya band på den här servern. Kontakta serverns ägare.",
     "createBand": "Skapa band",
     "accessExpiredBanner": "Din tidsbegränsade gaståtkomst till detta band har gått ut.",
     "accessExpiredBadge": "Åtkomst utgången",
@@ -1005,6 +1009,7 @@
   },
   "bandsNew": {
     "title": "Skapa ett nytt band",
+    "notAllowed": "Du får inte skapa band på den här servern.",
     "hint": "Du blir automatiskt administratör för det här bandet.",
     "name": "Bandnamn",
     "creating": "Skapar…",
@@ -1398,5 +1403,43 @@
     "messageTooLong": "Meddelandet är för långt (max 2000 tecken).",
     "cannotMessageSelf": "Du kan inte skicka ett meddelande till dig själv.",
     "recipientNotAMember": "Den här personen är inte medlem i detta band."
+  },
+  "admin": {
+    "title": "Serveradministration",
+    "intro": "Inställningar och behörigheter för hela servern. Bara serveradministratörer ser det här området.",
+    "invalidInput": "Ogiltig inmatning.",
+    "saved": "Sparat.",
+    "save": "Spara alla ändringar",
+    "saving": "Sparar…",
+    "unsaved": "Osparade ändringar",
+    "userNotFound": "Kontot hittades inte.",
+    "lastServerAdmin": "Den sista serveradministratören kan inte tas bort. Utse först en annan person.",
+    "bandCreation": {
+      "title": "Skapa band",
+      "hint": "Bestäm vem som får skapa nya band eller återställa dem från en säkerhetskopia på den här servern. Serveradministratörer får alltid.",
+      "policies": {
+        "ADMINS_ONLY": {
+          "label": "Endast serveradministratörer",
+          "description": "Alla andra kan bara ansluta till befintliga band via inbjudan."
+        },
+        "SELECTED": {
+          "label": "Utvalda personer",
+          "description": "Serveradministratörer och personer som du ger behörigheten ”Får skapa band” nedan."
+        },
+        "ALL": {
+          "label": "Alla användare",
+          "description": "Alla konton får skapa band (tidigare beteende)."
+        }
+      }
+    },
+    "users": {
+      "title": "Konton ({count})",
+      "hint": "Serveradministratörer hanterar det här området. ”Får skapa band” gäller bara med inställningen ”Utvalda personer”.",
+      "you": "(du)",
+      "meta": "{bands, plural, one {# band} other {# band}} · konto sedan {date}",
+      "serverAdmin": "Serveradministratör",
+      "canCreateBands": "Får skapa band",
+      "canCreateBandsInactive": "Gäller bara med ”Utvalda personer”."
+    }
   }
 }

@@ -182,6 +182,15 @@ export async function deleteAccountAction(
     return { error: t("soleAdminBlocked", { bands: blockedBandNames.join(", ") }) };
   }
 
+  // Der letzte Server-Admin darf sich nicht loeschen - sonst waere /admin
+  // fuer niemanden mehr erreichbar.
+  if (user.isServerAdmin) {
+    const otherServerAdmins = await prisma.user.count({
+      where: { isServerAdmin: true, id: { not: user.id } },
+    });
+    if (otherServerAdmins === 0) return { error: t("lastServerAdminBlocked") };
+  }
+
   await deleteUploadedFile(user.avatarUrl);
   await prisma.user.delete({ where: { id: user.id } });
 

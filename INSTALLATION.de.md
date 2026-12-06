@@ -454,3 +454,5 @@ Für eine eigene Domain mit HTTPS statt `http://ip:3000` gibt es unabhängig von
 Unabhängig von der gewählten Plattform: Nach erfolgreichem Start die App im Browser öffnen und über **`/register`** das erste Konto anlegen. Das Mitglied, das die erste Band anlegt, wird automatisch deren Administrator:in.
 
 Das **erste** Konto lässt sich immer anlegen. Danach ist die freie Registrierung standardmäßig geschlossen (`REGISTRATION_ENABLED`, siehe [2.3](#23-umgebungsvariablen)): Weitere Mitglieder und Gäste werden dann über **Band → Mitglieder → Einladen** per Einladungslink hinzugefügt; die eingeladene Person kann sich über diesen Link ein Konto anlegen, auch bei geschlossener Registrierung. Wer stattdessen offene Selbstregistrierung möchte, setzt `REGISTRATION_ENABLED=true`.
+
+**Server-Administration:** Das erste Konto (bei bestehenden Installationen das älteste Konto) ist automatisch **Server-Admin** und sieht oben im Kopfbereich das Schild-Symbol zum Bereich **`/admin`**. Dort legt es fest, wer neue Bands anlegen oder aus einem Backup wiederherstellen darf (nur Server-Admins, ausgewählte Personen oder alle Nutzer:innen) und ernennt weitere Server-Admins.

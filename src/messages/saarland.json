@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "Bandplaner",
+    "serverAdmin": "Server-Verwaltung",
     "appDescription": "Organisation fer Bands unn Musikgrubbe",
     "signOut": "Isch bin fott",
     "toggleTheme": "Design umschalte",
@@ -173,7 +174,8 @@
       "invalidInput": "Des passt net",
       "emailMismatch": "Die iigegewwene E-Mail-Adress is net die vun deim Konto",
       "wrongPassword": "Falschet Passwort",
-      "soleAdminBlocked": "S'Konto kann net fottgemacht werre: De bisch die einzich Administratorperson in dene Bands: {bands}. Mach dort erscht e anneri Person zum Admin."
+      "soleAdminBlocked": "S'Konto kann net fottgemacht werre: De bisch die einzich Administratorperson in dene Bands: {bands}. Mach dort erscht e anneri Person zum Admin.",
+      "lastServerAdminBlocked": "Es Konto kann net gelöscht were: De bisch de eenzischt Server-Admin. Ernenn zuerscht im Admin-Bereich noch aaner."
     }
   },
   "imageUpload": {
@@ -367,6 +369,8 @@
     "newBand": "Neie Band",
     "noBandsTitle": "De bisch noch in kaaner Band.",
     "noBandsSubtitle": "Leg dei erschti Band aa odder loss disch per Einladungslink dobei mache.",
+    "noBandsSubtitleRestricted": "Loss disch per Einladungslink zu ere Band dobei mache. Neii Bands derfe uff dem Server nur bestimmti Leit aalege.",
+    "bandCreationRestrictedBanner": "Uff dem Server derfe nur bestimmti Leit neii Bands aalege. Wend disch aan de Betreiwer vum Server.",
     "createBand": "Band aalege",
     "accessExpiredBanner": "Dei zeitlich begrenzte Gaschtzugriff uff die Band is abgelaafe.",
     "accessExpiredBadge": "Zugriff abgelaafe",
@@ -1005,6 +1009,7 @@
   },
   "bandsNew": {
     "title": "Neie Band aalege",
+    "notAllowed": "De derfscht uff dem Server kaa Bands aalege.",
     "hint": "De werscht automatisch Admin vun dere Band.",
     "name": "Bandname",
     "creating": "Werd aagelegt…",
@@ -1398,5 +1403,43 @@
     "messageTooLong": "Nochricht is ze lang (maximal 2000 Zeiche).",
     "cannotMessageSelf": "De kannscht dir selwer kaa Nochricht schicke.",
     "recipientNotAMember": "Die Person is kaa Mitglied vun dere Band."
+  },
+  "admin": {
+    "title": "Server-Verwaltung",
+    "intro": "Einstellunge unn Berechtigunge fer de ganze Server. Nur Server-Admins sehn dess.",
+    "invalidInput": "Ungültigi Eingab.",
+    "saved": "Gesichert.",
+    "save": "All Ännerunge sichere",
+    "saving": "Werd gesichert…",
+    "unsaved": "Net gesicherti Ännerunge",
+    "userNotFound": "Konto net gefunn.",
+    "lastServerAdmin": "De letschte Server-Admin kann net entfernt were. Ernenn zuerscht noch aaner.",
+    "bandCreation": {
+      "title": "Bands aalege",
+      "hint": "Leg fescht, wer uff dem Server neii Bands aalege odder aus eme Backup wiederherschtelle derf. Server-Admins derfe immer.",
+      "policies": {
+        "ADMINS_ONLY": {
+          "label": "Nur Server-Admins",
+          "description": "All annere kumme nur per Einladung in bestehendi Bands."
+        },
+        "SELECTED": {
+          "label": "Ausgewählti Leit",
+          "description": "Server-Admins unn Leit, wo de unne es Recht „Bands aalege“ gibscht."
+        },
+        "ALL": {
+          "label": "Alli Nutzer",
+          "description": "Jedes Konto derf Bands aalege (wie bisher)."
+        }
+      }
+    },
+    "users": {
+      "title": "Konte ({count})",
+      "hint": "Server-Admins verwalte dess hier. „Bands aalege“ gilt nur bei „Ausgewählti Leit“.",
+      "you": "(du)",
+      "meta": "{bands, plural, one {# Band} other {# Bands}} · Konto seit {date}",
+      "serverAdmin": "Server-Admin",
+      "canCreateBands": "Derf Bands aalege",
+      "canCreateBandsInactive": "Gilt nur bei „Ausgewählti Leit“."
+    }
   }
 }

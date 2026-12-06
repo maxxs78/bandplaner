@@ -1,10 +1,15 @@
 import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
 import { requireActiveUser } from "@/lib/access";
+import { canCreateBand } from "@/lib/server-settings";
 import { Card } from "@/components/ui/card";
 import { RestoreBandForm } from "./restore-band-form";
 
 export default async function RestoreBandPage() {
-  await requireActiveUser();
+  const user = await requireActiveUser();
+  if (!(await canCreateBand(user.id))) {
+    redirect("/dashboard?bandCreationRestricted=1");
+  }
   const t = await getTranslations("bandsNew.restore");
 
   return (

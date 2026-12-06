@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { getRegisterSchema } from "@/lib/validation";
-import { canRegister } from "@/lib/registration";
+import { canRegister, isFirstAccount } from "@/lib/registration";
 import { signIn } from "@/lib/auth";
 import { AuthError } from "next-auth";
 
@@ -39,8 +39,11 @@ export async function registerAction(
 
   const passwordHash = await bcrypt.hash(parsed.data.password, 10);
 
+  // Das allererste Konto (Erstinbetriebnahme) ist die Betreiber:in des Servers.
+  const isFirst = await isFirstAccount();
+
   await prisma.user.create({
-    data: { name: parsed.data.name.trim(), email, passwordHash },
+    data: { name: parsed.data.name.trim(), email, passwordHash, isServerAdmin: isFirst },
   });
 
   const callbackUrl = (formData.get("callbackUrl") as string) || "/dashboard";

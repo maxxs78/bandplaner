@@ -3,6 +3,7 @@
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { requireActiveUser } from "@/lib/access";
+import { canCreateBand } from "@/lib/server-settings";
 import { getBandCreateSchema } from "@/lib/validation";
 import { redirect } from "next/navigation";
 
@@ -14,6 +15,11 @@ export async function createBandAction(
 ): Promise<FormState> {
   const user = await requireActiveUser();
   const t = await getTranslations("validation");
+
+  if (!(await canCreateBand(user.id))) {
+    const tNew = await getTranslations("bandsNew");
+    return { error: tNew("notAllowed") };
+  }
 
   const parsed = getBandCreateSchema(t).safeParse({ name: formData.get("name") });
   if (!parsed.success) {

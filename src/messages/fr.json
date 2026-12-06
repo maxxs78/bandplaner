@@ -1,6 +1,7 @@
 {
   "common": {
     "appName": "Bandplaner",
+    "serverAdmin": "Administration du serveur",
     "appDescription": "Organisation pour groupes et formations musicales",
     "signOut": "Se déconnecter",
     "toggleTheme": "Changer de thème",
@@ -173,7 +174,8 @@
       "invalidInput": "Saisie invalide",
       "emailMismatch": "L'adresse e-mail saisie ne correspond pas à ton compte",
       "wrongPassword": "Mot de passe incorrect",
-      "soleAdminBlocked": "Impossible de supprimer le compte : tu es la seule personne administratrice dans les groupes suivants : {bands}. Désigne d'abord une autre personne administratrice là-bas."
+      "soleAdminBlocked": "Impossible de supprimer le compte : tu es la seule personne administratrice dans les groupes suivants : {bands}. Désigne d'abord une autre personne administratrice là-bas.",
+      "lastServerAdminBlocked": "Le compte ne peut pas être supprimé : tu es le seul administrateur du serveur. Nomme d’abord quelqu’un d’autre dans l’espace d’administration."
     }
   },
   "imageUpload": {
@@ -367,6 +369,8 @@
     "newBand": "Nouveau groupe",
     "noBandsTitle": "Tu n'es encore dans aucun groupe.",
     "noBandsSubtitle": "Crée ton premier groupe ou fais-toi ajouter via un lien d'invitation.",
+    "noBandsSubtitleRestricted": "Fais-toi ajouter à un groupe via un lien d’invitation. Seules certaines personnes peuvent créer de nouveaux groupes sur ce serveur.",
+    "bandCreationRestrictedBanner": "Seules certaines personnes peuvent créer de nouveaux groupes sur ce serveur. Contacte l’exploitant du serveur.",
     "createBand": "Créer un groupe",
     "accessExpiredBanner": "Ton accès invité limité dans le temps à ce groupe a expiré.",
     "accessExpiredBadge": "Accès expiré",
@@ -1005,6 +1009,7 @@
   },
   "bandsNew": {
     "title": "Créer un nouveau groupe",
+    "notAllowed": "Tu n’as pas le droit de créer des groupes sur ce serveur.",
     "hint": "Tu deviendras automatiquement administrateur/trice de ce groupe.",
     "name": "Nom du groupe",
     "creating": "Création…",
@@ -1398,5 +1403,43 @@
     "messageTooLong": "Message trop long (2000 caractères maximum).",
     "cannotMessageSelf": "Vous ne pouvez pas vous envoyer un message à vous-même.",
     "recipientNotAMember": "Cette personne n'est pas membre de ce groupe."
+  },
+  "admin": {
+    "title": "Administration du serveur",
+    "intro": "Paramètres et autorisations pour l’ensemble du serveur. Seuls les administrateurs du serveur voient cet espace.",
+    "invalidInput": "Saisie invalide.",
+    "saved": "Enregistré.",
+    "save": "Enregistrer toutes les modifications",
+    "saving": "Enregistrement…",
+    "unsaved": "Modifications non enregistrées",
+    "userNotFound": "Compte introuvable.",
+    "lastServerAdmin": "Le dernier administrateur du serveur ne peut pas être retiré. Nomme d’abord une autre personne.",
+    "bandCreation": {
+      "title": "Création de groupes",
+      "hint": "Définis qui peut créer de nouveaux groupes ou en restaurer depuis une sauvegarde sur ce serveur. Les administrateurs du serveur le peuvent toujours.",
+      "policies": {
+        "ADMINS_ONLY": {
+          "label": "Administrateurs du serveur uniquement",
+          "description": "Les autres ne peuvent rejoindre que des groupes existants sur invitation."
+        },
+        "SELECTED": {
+          "label": "Personnes sélectionnées",
+          "description": "Les administrateurs du serveur et les personnes à qui tu accordes ci-dessous le droit « Peut créer des groupes »."
+        },
+        "ALL": {
+          "label": "Tous les utilisateurs",
+          "description": "Chaque compte peut créer des groupes (comportement précédent)."
+        }
+      }
+    },
+    "users": {
+      "title": "Comptes ({count})",
+      "hint": "Les administrateurs du serveur gèrent cet espace. « Peut créer des groupes » ne s’applique qu’avec le réglage « Personnes sélectionnées ».",
+      "you": "(toi)",
+      "meta": "{bands, plural, one {# groupe} other {# groupes}} · compte créé le {date}",
+      "serverAdmin": "Administrateur du serveur",
+      "canCreateBands": "Peut créer des groupes",
+      "canCreateBandsInactive": "S’applique uniquement avec « Personnes sélectionnées »."
+    }
   }
 }
