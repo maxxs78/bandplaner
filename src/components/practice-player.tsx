@@ -8,7 +8,10 @@ import {
   Play,
   Plus,
   RotateCcw,
+  SkipBack,
+  SkipForward,
   SlidersHorizontal,
+  Square,
   Timer,
   Trash2,
   Wand2,
@@ -225,7 +228,12 @@ export function PracticePlayer({
         const [{ SoundTouchNode }, { guess }, response] = await Promise.all([
           import("@soundtouchjs/audio-worklet"),
           import("web-audio-beat-detector"),
-          fetch(src),
+          // cache: "no-store": Die Datei wurde meist schon vom normalen Audioplayer
+          // per Range-Request (206) angespielt und liegt als Teil-Eintrag im
+          // Browser-Cache. Chrome scheitert dann beim vollstaendigen Abruf
+          // gelegentlich mit ERR_CACHE_WRITE_FAILURE, was fetch() als
+          // "Failed to fetch" meldet. Am Cache vorbei geladen tritt das nicht auf.
+          fetch(src, { cache: "no-store" }),
         ]);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
@@ -409,23 +417,61 @@ export function PracticePlayer({
     [clickBpm, beatsPerBar, playClick]
   );
 
-  const togglePlay = useCallback(async () => {
-    const context = contextRef.current;
-    if (!context || status !== "ready") return;
-    if (context.state === "suspended") await context.resume();
-
-    if (playing) {
+  /** Haelt die Wiedergabe an (auch einen laufenden Einzaehler) und setzt die Position auf "target". */
+  const pauseAt = useCallback(
+    (target: number) => {
+      const context = contextRef.current;
+      if (!context) return;
       repeatingRef.current = false;
       if (countInTimerRef.current) {
         window.clearTimeout(countInTimerRef.current);
         countInTimerRef.current = null;
         setCountingIn(false);
       }
-      const pausedAt = currentPosition();
       stopSource();
-      anchorRef.current = { contextTime: context.currentTime, offset: pausedAt };
-      setPosition(pausedAt);
+      anchorRef.current = { contextTime: context.currentTime, offset: target };
+      setPosition(target);
       setPlaying(false);
+    },
+    [stopSource]
+  );
+
+  /**
+   * Grenzen fuer Stop / Zum Anfang / Zum Ende: der gewaehlte Abschnitt, falls
+   * einer aktiv ist, sonst die ganze Datei.
+   */
+  const playRange = useCallback(() => {
+    const loop = loopRef.current;
+    return loop ?? { start: 0, end: bufferRef.current?.duration ?? 0 };
+  }, []);
+
+  /** Stop: anhalten und an den Anfang (des Abschnitts) zurueck. */
+  const stop = useCallback(() => {
+    pauseAt(playRange().start);
+  }, [pauseAt, playRange]);
+
+  /** Zum Anfang (des Abschnitts) springen - laeuft die Wiedergabe, spielt sie von dort weiter. */
+  const goToStart = useCallback(() => {
+    const { start } = playRange();
+    if (playing && !countingIn) {
+      startAt(start);
+    } else {
+      pauseAt(start);
+    }
+  }, [playRange, playing, countingIn, startAt, pauseAt]);
+
+  /** Zum Ende (des Abschnitts) springen - haelt dort an, da dahinter nichts mehr kommt. */
+  const goToEnd = useCallback(() => {
+    pauseAt(playRange().end);
+  }, [pauseAt, playRange]);
+
+  const togglePlay = useCallback(async () => {
+    const context = contextRef.current;
+    if (!context || status !== "ready") return;
+    if (context.state === "suspended") await context.resume();
+
+    if (playing) {
+      pauseAt(currentPosition());
     } else {
       const startOffset = anchorRef.current.offset;
       if (countInEnabled && effectiveCountIn > 0 && clickBpm) {
@@ -439,9 +485,9 @@ export function PracticePlayer({
   }, [
     currentPosition,
     playing,
+    pauseAt,
     startAt,
     status,
-    stopSource,
     countInEnabled,
     effectiveCountIn,
     clickBpm,
@@ -879,9 +925,36 @@ export function PracticePlayer({
       />
 
       <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={goToStart}
+          title={loopIsSet ? t("toSectionStart") : t("toStart")}
+          aria-label={loopIsSet ? t("toSectionStart") : t("toStart")}
+        >
+          <SkipBack className="h-4 w-4" />
+        </Button>
         <Button size="sm" onClick={togglePlay}>
           {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
           {playing ? t("pause") : t("play")}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={stop}
+          title={loopIsSet ? t("stopSection") : t("stop")}
+          aria-label={loopIsSet ? t("stopSection") : t("stop")}
+        >
+          <Square className="h-4 w-4" />
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={goToEnd}
+          title={loopIsSet ? t("toSectionEnd") : t("toEnd")}
+          aria-label={loopIsSet ? t("toSectionEnd") : t("toEnd")}
+        >
+          <SkipForward className="h-4 w-4" />
         </Button>
         <span className="font-mono text-sm text-muted">
           {formatTimeMs(position)} / {formatTimeMs(duration)} · −{formatTimeMs(duration - position)}
