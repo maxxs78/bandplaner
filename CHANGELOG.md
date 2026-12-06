@@ -28,6 +28,28 @@ All notable changes to Bandplaner are documented here. The format is based on
   the profile, like the other notifications). Included in the band
   backup/restore and in the personal data export.
 
+### Security
+
+- Bumped `next` 16.3.5 → 16.4.6, fixing two critical unauthenticated RCEs
+  (Image Optimization API with SVG files, GHSA-2464-fhr4-w9xw; `use cache`
+  functions returning typed arrays, GHSA-673q-mjm6-r5xr), a DoS in the App
+  Router via Server Actions (GHSA-p3m5-59mp-jv5r), an SSRF in Image
+  Optimization (GHSA-cjq9-62q9-8jv4) and several medium/low issues.
+  Bandplaner uses neither `use cache` nor `next/image`, but the Image
+  Optimization endpoint is served by default and Server Actions are used
+  throughout.
+- Bumped `nodemailer` to 10.6.3 (remote DoS in the address parser,
+  GHSA-prgh-xp8r-p3m5, GHSA-v53p-9fqp-m79j), `zod` to 4.6.7 (memory
+  exhaustion on oversized collections, GHSA-mrhx-c7xc-m3w5) and
+  `music-metadata` to 11.16.1.
+- Forced `effect` (transitive, pinned by Prisma's `@prisma/config`) to
+  `>=3.22.6` via `overrides`, fixing a ReDoS (GHSA-7589-6fvf-x4pw); other
+  transitive packages (`fast-uri`, `source-map-js`, `brace-expansion`)
+  updated within their ranges.
+- Added `.npmrc` with `legacy-peer-deps=true`: `next-auth`'s optional
+  `nodemailer` peer range (^7 || ^8) made a plain `npm ci` fail, which
+  broke the CI install step. Docker already installed with this flag.
+
 ## [1.5.0] – 2026-09-18
 
 ### Added

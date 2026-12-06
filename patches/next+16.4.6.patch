@@ -1,8 +1,8 @@
 diff --git a/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js b/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
-index d6bb381..3c6a58c 100644
+index 85c0d78..9c4819c 100644
 --- a/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
 +++ b/node_modules/next/dist/server/lib/router-utils/setup-dev-bundler.js
-@@ -289,6 +289,13 @@ async function startWatcher(opts) {
+@@ -321,6 +321,13 @@ async function startWatcher(opts) {
          const wp = new _watchpack.default({
              // Watchpack default is 200ms which adds 200ms of dead time on bootup.
              aggregateTimeout: 5,
