@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { Card } from "@/components/ui/card";
@@ -17,9 +17,9 @@ export default async function PacklistsPage({
   searchParams: Promise<{ eventId?: string }>;
 }) {
   const { bandId } = await params;
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) redirect(`/bands/${bandId}/equipment`);
-  const canCreate = canManageContent(membership.role);
+  const canCreate = can("equipment", "EDIT");
   const { eventId } = await searchParams;
   const t = await getTranslations("packlists");
 

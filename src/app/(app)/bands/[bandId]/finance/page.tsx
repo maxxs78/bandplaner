@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Download } from "lucide-react";
 import { requireMembership, canManageFinance, canManageContent } from "@/lib/access";
+import { canViewFinanceOverview } from "@/lib/band-permissions";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { EVENT_TYPES, getEventTypeLabels } from "@/lib/event-colors";
@@ -107,19 +108,22 @@ export default async function FinancePage({
   searchParams: Promise<{ from?: string; to?: string; type?: string; eventType?: string }>;
 }) {
   const { bandId } = await params;
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, isFinanceAdmin, perms } = await requireMembership(bandId);
   const features = getEnabledFeatures(membership.band);
   if (!features.finance || !canManageContent(membership.role)) {
     redirect(`/bands/${bandId}`);
   }
   const canManage = canManageFinance(isFinanceAdmin);
+  // Rechte-Matrix "Finanzen: Gesamtuebersicht lesen" - nur ansehen, Verwalten
+  // (Buchungen, Verteilung, CSV-Export) bleibt bei den Finanzadmins.
+  const canViewOverview = canManage || canViewFinanceOverview(perms);
   const { from, to, type, eventType } = await searchParams;
   const isBandBalanceMode = membership.band.financeSettlementMode === "BAND_BALANCE";
   const t = await getTranslations("finance");
   const format = await getFormatter();
   const locale = await getLocale();
 
-  if (!canManage) {
+  if (!canViewOverview) {
     return (
       <div className="mx-auto max-w-2xl">
         <h1 className="text-xl font-semibold text-foreground">{t("myFinances")}</h1>
@@ -193,14 +197,17 @@ export default async function FinancePage({
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-semibold text-foreground">{t("title")}</h1>
-        <Link
-          href={`/api/bands/${bandId}/finance-export.csv?${exportParams.toString()}`}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:border-primary"
-        >
-          <Download className="h-4 w-4" />
-          {t("csvExport")}
-        </Link>
+        {canManage && (
+          <Link
+            href={`/api/bands/${bandId}/finance-export.csv?${exportParams.toString()}`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium text-foreground hover:border-primary"
+          >
+            <Download className="h-4 w-4" />
+            {t("csvExport")}
+          </Link>
+        )}
       </div>
+      {!canManage && <p className="mt-1 text-sm text-muted">{t("readOnlyOverviewHint")}</p>}
 
       <div className={`mt-4 grid gap-3 sm:grid-cols-3 ${isBandBalanceMode ? "lg:grid-cols-4" : ""}`}>
         <Card>
@@ -226,21 +233,28 @@ export default async function FinancePage({
       <div className="mt-4">
         <h2 className="font-semibold text-foreground">{t("myFinances")}</h2>
         <div className="mt-2">
-          <MyFinanceSection bandId={bandId} userId={user.id} isFinanceAdmin={isFinanceAdmin} linkToEntries />
+          <MyFinanceSection
+            bandId={bandId}
+            userId={user.id}
+            isFinanceAdmin={isFinanceAdmin}
+            linkToEntries={canManage}
+          />
         </div>
       </div>
 
-      <Card className="mt-4">
-        <h2 className="font-semibold text-foreground">{t("createEntryTitle")}</h2>
-        <div className="mt-3">
-          <NewFinanceEntryForm
-            action={createFinanceEntryAction.bind(null, bandId)}
-            events={events}
-            categorySuggestions={getFinanceCategorySuggestions(t)}
-            allowBalanceTypes={isBandBalanceMode}
-          />
-        </div>
-      </Card>
+      {canManage && (
+        <Card className="mt-4">
+          <h2 className="font-semibold text-foreground">{t("createEntryTitle")}</h2>
+          <div className="mt-3">
+            <NewFinanceEntryForm
+              action={createFinanceEntryAction.bind(null, bandId)}
+              events={events}
+              categorySuggestions={getFinanceCategorySuggestions(t)}
+              allowBalanceTypes={isBandBalanceMode}
+            />
+          </div>
+        </Card>
+      )}
 
       <form className="mt-4 flex flex-wrap items-end gap-3 rounded-lg border border-border p-3" method="get">
         <div>
@@ -310,9 +324,11 @@ export default async function FinancePage({
 
       <div className="mt-4 space-y-2">
         {entries.length === 0 && <Card className="text-sm text-muted">{t("noEntriesFound")}</Card>}
-        {entries.map((entry) => (
-          <Link key={entry.id} href={`/bands/${bandId}/finance/${entry.id}`}>
-            <Card className="flex items-center justify-between gap-3 transition hover:border-primary">
+        {entries.map((entry) => {
+          const card = (
+            <Card
+              className={`flex items-center justify-between gap-3 ${canManage ? "transition hover:border-primary" : ""}`}
+            >
               <div className="min-w-0">
                 <p className="font-medium text-foreground">{entry.category}</p>
                 <p className="truncate text-sm text-muted">
@@ -326,8 +342,15 @@ export default async function FinancePage({
                 <p className="font-semibold text-foreground">{formatEuro(entry.amountCents, locale)}</p>
               </div>
             </Card>
-          </Link>
-        ))}
+          );
+          return canManage ? (
+            <Link key={entry.id} href={`/bands/${bandId}/finance/${entry.id}`}>
+              {card}
+            </Link>
+          ) : (
+            <div key={entry.id}>{card}</div>
+          );
+        })}
       </div>
     </div>
   );

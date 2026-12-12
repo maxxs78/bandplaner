@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { createSetlistAction } from "../actions";
 import { Card } from "@/components/ui/card";
@@ -14,8 +14,8 @@ export default async function NewSetlistPage({
   searchParams: Promise<{ eventId?: string }>;
 }) {
   const { bandId } = await params;
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) {
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) {
     redirect(`/bands/${bandId}/setlists`);
   }
   const { eventId } = await searchParams;

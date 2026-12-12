@@ -20,6 +20,7 @@ export function EquipmentForm({
   members,
   defaultValues,
   submitLabel,
+  ownOnlyUserId,
 }: {
   action: (prevState: FormState, formData: FormData) => Promise<FormState>;
   members: { id: string; name: string }[];
@@ -34,6 +35,8 @@ export function EquipmentForm({
     color?: string | null;
   };
   submitLabel: string;
+  /** Ohne "Equipment bearbeiten": nur eigenes Equipment - Besitzer fest auf diese Person. */
+  ownOnlyUserId?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const t = useTranslations("equipment.form");
@@ -78,13 +81,19 @@ export function EquipmentForm({
         </div>
         <div>
           <Label htmlFor="ownerId">{t("owner")}</Label>
-          <Select id="ownerId" name="ownerId" defaultValue={defaultValues?.ownerId ?? ""}>
-            <option value="">{t("ownerBand")}</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {t("ownerPersonal", { name: m.name })}
-              </option>
-            ))}
+          <Select
+            id="ownerId"
+            name="ownerId"
+            defaultValue={ownOnlyUserId ?? defaultValues?.ownerId ?? ""}
+          >
+            {!ownOnlyUserId && <option value="">{t("ownerBand")}</option>}
+            {members
+              .filter((m) => !ownOnlyUserId || m.id === ownOnlyUserId)
+              .map((m) => (
+                <option key={m.id} value={m.id}>
+                  {t("ownerPersonal", { name: m.name })}
+                </option>
+              ))}
           </Select>
         </div>
         <div>

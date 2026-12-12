@@ -2,7 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
-import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
+import { requireMembership, canManageBandContent } from "@/lib/access";
 import { saveBandFile, deleteStoredFile, BAND_STORAGE_QUOTA_BYTES } from "@/lib/uploads";
 import { BAND_FILE_CATEGORIES } from "@/lib/band-file-categories";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
@@ -27,10 +27,10 @@ export async function uploadBandFileAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, can } = await requireMembership(bandId);
   const t = await getTranslations("bandFiles.actions");
-  if (!canManageContent(membership.role)) {
-    return { error: t("guestsCannotUpload") };
+  if (!can("files", "CONTRIBUTE")) {
+    return { error: t("noPermission") };
   }
 
   const file = formData.get("file") as File | null;
@@ -158,8 +158,8 @@ export async function deleteBandFileAction(bandId: string, fileId: string) {
  * schon heute nicht an (separates SongFile-System dort).
  */
 export async function linkBandFileToEventAction(bandId: string, eventId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("files", "CONTRIBUTE")) return;
   const fileId = formData.get("fileId") as string;
   if (!fileId) return;
 
@@ -172,8 +172,8 @@ export async function linkBandFileToEventAction(bandId: string, eventId: string,
 }
 
 export async function unlinkBandFileFromEventAction(bandId: string, fileId: string, eventId: string) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("files", "CONTRIBUTE")) return;
 
   await prisma.bandFile.update({
     where: { id: fileId, bandId },
@@ -184,8 +184,8 @@ export async function unlinkBandFileFromEventAction(bandId: string, fileId: stri
 }
 
 export async function linkBandFileToLocationAction(bandId: string, locationId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("files", "CONTRIBUTE")) return;
   const fileId = formData.get("fileId") as string;
   if (!fileId) return;
 
@@ -198,8 +198,8 @@ export async function linkBandFileToLocationAction(bandId: string, locationId: s
 }
 
 export async function unlinkBandFileFromLocationAction(bandId: string, fileId: string, locationId: string) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("files", "CONTRIBUTE")) return;
 
   await prisma.bandFile.update({
     where: { id: fileId, bandId },
@@ -210,8 +210,8 @@ export async function unlinkBandFileFromLocationAction(bandId: string, fileId: s
 }
 
 export async function linkBandFileToEquipmentAction(bandId: string, equipmentId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("files", "CONTRIBUTE")) return;
   const fileId = formData.get("fileId") as string;
   if (!fileId) return;
 
@@ -224,8 +224,8 @@ export async function linkBandFileToEquipmentAction(bandId: string, equipmentId:
 }
 
 export async function unlinkBandFileFromEquipmentAction(bandId: string, fileId: string, equipmentId: string) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("files", "CONTRIBUTE")) return;
 
   await prisma.bandFile.update({
     where: { id: fileId, bandId },

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
+import { requireMembership, canManageBandContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
@@ -31,8 +31,8 @@ export default async function FilesPage({
   searchParams: Promise<{ category?: string }>;
 }) {
   const { bandId } = await params;
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
-  const canUpload = canManageContent(membership.role);
+  const { user, membership, isFinanceAdmin, can } = await requireMembership(bandId);
+  const canUpload = can("files", "CONTRIBUTE");
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
   const features = getEnabledFeatures(membership.band);
   const { category } = await searchParams;

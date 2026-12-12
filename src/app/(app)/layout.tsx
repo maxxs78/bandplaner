@@ -3,6 +3,7 @@ import { LogOut, Shield } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { getUpdateStatus } from "@/lib/update-check";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { InfoMenu } from "@/components/info-menu";
@@ -18,6 +19,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     select: { name: true, avatarUrl: true, isServerAdmin: true },
   });
   const t = await getTranslations("common");
+  // Nur der gespeicherte Stand (keine Anfrage an GitHub im Kopfbereich).
+  const updateAvailable = user.isServerAdmin
+    ? ((await getUpdateStatus(false)).result?.newer.length ?? 0) > 0
+    : false;
   const repositoryUrl = packageJson.repository.url
     .replace(/^git\+/, "")
     .replace(/\.git$/, "");
@@ -38,9 +43,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <Avatar src={user.avatarUrl} name={user.name} size="sm" />
             </Link>
             {user.isServerAdmin && (
-              <Link href="/admin" className="text-muted hover:text-foreground" title={t("serverAdmin")}>
+              <Link
+                href={updateAvailable ? "/admin/update" : "/admin"}
+                className="relative text-muted hover:text-foreground"
+                title={updateAvailable ? t("serverAdminUpdate") : t("serverAdmin")}
+              >
                 <Shield className="h-5 w-5" />
-                <span className="sr-only">{t("serverAdmin")}</span>
+                {updateAvailable && (
+                  <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-primary ring-2 ring-surface" />
+                )}
+                <span className="sr-only">{updateAvailable ? t("serverAdminUpdate") : t("serverAdmin")}</span>
               </Link>
             )}
             <LocaleSwitcher />

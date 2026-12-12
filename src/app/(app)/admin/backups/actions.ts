@@ -15,7 +15,7 @@ import {
 import { importBandBackupArchive } from "@/lib/band-backup-import";
 import { BandBackupImportError } from "@/lib/band-backup-shared";
 
-export type BackupFormState = { error?: string; success?: string } | undefined;
+export type BackupFormState = { error?: string; success?: string; name?: string } | undefined;
 
 function refresh() {
   revalidatePath("/admin/backups");
@@ -28,7 +28,7 @@ export async function createServerBackupAction(): Promise<BackupFormState> {
   try {
     const { name } = await createServerBackup(dbUser.email);
     refresh();
-    return { success: t("serverBackup.created", { name }) };
+    return { success: t("serverBackup.created", { name }), name };
   } catch (err) {
     console.error("Server-Backup fehlgeschlagen:", err);
     return { error: t("serverBackup.failed") };

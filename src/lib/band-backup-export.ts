@@ -171,6 +171,8 @@ export async function buildBandBackupArchive(
       rehearsalTrackingEnabled: band.rehearsalTrackingEnabled,
       chatEnabled: band.chatEnabled,
       datePollsEnabled: band.datePollsEnabled,
+      memberPermissions: band.memberPermissions,
+      guestPermissions: band.guestPermissions,
     },
     memberships: memberships.map((m) => ({
       id: m.id,

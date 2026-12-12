@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
+import { requireMembership, canManageBandContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import {
   updateSongAction,
@@ -20,8 +20,8 @@ export default async function EditSongPage({
   params: Promise<{ bandId: string; songId: string }>;
 }) {
   const { bandId, songId } = await params;
-  const { membership, isFinanceAdmin } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) {
+  const { membership, isFinanceAdmin, can } = await requireMembership(bandId);
+  if (!can("songs", "EDIT")) {
     redirect(`/bands/${bandId}/songs/${songId}`);
   }
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);

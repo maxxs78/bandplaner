@@ -28,6 +28,7 @@ export function EventForm({
   members,
   currentUserId,
   locations,
+  canCreateLocation = true,
 }: {
   action: (prevState: FormState, formData: FormData) => Promise<FormState>;
   defaultValues?: {
@@ -50,6 +51,8 @@ export function EventForm({
   currentUserId: string;
   /** Nur übergeben, wenn das Orte-Feature für die Band aktiv ist - sonst bleibt es beim einfachen Freitextfeld. */
   locations?: { id: string; name: string; address: string | null }[];
+  /** Neuanlage eines Orts direkt im Terminformular (Rechte-Matrix: Orte bearbeiten). */
+  canCreateLocation?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [repeatWeekly, setRepeatWeekly] = useState(false);
@@ -117,7 +120,7 @@ export function EventForm({
                     {l.name}
                   </option>
                 ))}
-                <option value={NEW_LOCATION}>{t("locationModeNew")}</option>
+                {canCreateLocation && <option value={NEW_LOCATION}>{t("locationModeNew")}</option>}
               </Select>
               <input type="hidden" name="locationMode" value={locationMode} />
 

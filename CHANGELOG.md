@@ -8,6 +8,35 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ### Added
 
+- **Update check** – the server administration has a new *Updates* tab showing
+  the installed and the latest version with the release notes of every newer
+  version. Before updating it offers a server backup (skipping it requires an
+  explicit confirmation), then shows the update commands and how to roll back.
+  The app reads only the public GitHub release list, at most every 12 hours,
+  sends no data, and the automatic check can be switched off. A dot on the
+  admin icon in the header points to an available update.
+- **Member permissions** – band admins decide in the band settings what band
+  members (role *Member*) may do in each area: events & date polls, lineup,
+  songs, setlists, equipment & packing lists, locations and files (*View*,
+  *Contribute* = create and edit your own, *Edit* = edit everything), plus
+  whether members see only their own pay or a read-only view of the full
+  finance overview. Members may also add their own equipment even when band
+  equipment is set to *View*; band admins can switch that off. A *Restricted*
+  preset applies the proposal from #4 with one click. The default reproduces the previous behaviour, so existing bands
+  do not change. Always possible regardless of the setting: responding to
+  events, managing your own absences, proposing and voting on songs, personal
+  notes and practice loops, private song files and ticking off packing lists.
+  Admins and finance admins are not affected. Guests get their own column:
+  by default they can only view, as before, but admins can grant them more per
+  area (finances stay hidden from guests). The only change for existing bands
+  is that a guest who is also a finance admin can no longer edit other
+  people's events and polls.
+  The setting is included in the band backup.
+
+- **Edit absences** – your own absences can now be edited instead of only
+  deleted and re-entered. The delete button only shows where deleting is
+  allowed (your own, or any for admins).
+
 - **Server administration** – a new server-wide **server admin** role,
   independent of the per-band roles, and an admin area at `/admin` (shield
   icon in the header). Server admins decide who may create bands or restore

@@ -4,6 +4,15 @@ import { getTranslations, getLocale } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { requireMembership, canManageBand } from "@/lib/access";
 import { computeBandBalance } from "@/lib/finance-balance";
+import {
+  AREA_LEVELS,
+  DEFAULT_GUEST_PERMISSIONS,
+  DEFAULT_MEMBER_PERMISSIONS,
+  PERMISSION_AREAS,
+  serializeMemberPermissions,
+  type MemberPermissions,
+  type PermissionLevel,
+} from "@/lib/band-permissions";
 import { revalidatePath } from "next/cache";
 
 export type FormState = { error?: string } | undefined;
@@ -142,6 +151,68 @@ export async function updateBandSettingsAction(
 
   revalidatePath(`/bands/${bandId}`, "layout");
   return undefined;
+}
+
+/**
+ * Liest eine Matrix-Spalte aus dem Formular (Felder mit Praefix, z. B.
+ * "guest_events"). Gibt null bei ungueltigen Werten zurueck.
+ */
+function readPermissionColumn(
+  formData: FormData,
+  prefix: string,
+  defaults: MemberPermissions,
+  withFinance: boolean
+): MemberPermissions | null {
+  const permissions: MemberPermissions = { ...defaults };
+  for (const area of PERMISSION_AREAS) {
+    const value = formData.get(prefix + area);
+    if (typeof value !== "string" || !(AREA_LEVELS[area] as readonly string[]).includes(value)) return null;
+    permissions[area] = value as PermissionLevel;
+  }
+  if (withFinance) {
+    const finance = formData.get(prefix + "finance");
+    if (finance !== "OWN" && finance !== "ALL") return null;
+    permissions.finance = finance;
+  }
+  const ownEquipment = formData.get(prefix + "ownEquipment");
+  if (ownEquipment !== "true" && ownEquipment !== "false") return null;
+  permissions.ownEquipment = ownEquipment === "true";
+  return permissions;
+}
+
+/**
+ * Speichert die Rechte-Matrix fuer Mitglieder und Gaeste (siehe
+ * src/lib/band-permissions.ts). Nur Admins. Gespeichert werden nur Abweichungen
+ * vom jeweiligen Standard. Gibt bei Erfolg {} zurueck (Formular zeigt "Gespeichert").
+ * Finanzen sind fuer Gaeste nie Teil der Matrix.
+ */
+export async function updateMemberPermissionsAction(
+  bandId: string,
+  _prevState: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const { membership } = await requireMembership(bandId);
+  const t = await getTranslations("bandSettings.actions");
+  if (!canManageBand(membership.role)) {
+    return { error: t("onlyAdminsManageSettings") };
+  }
+
+  const members = readPermissionColumn(formData, "member_", DEFAULT_MEMBER_PERMISSIONS, true);
+  const guests = readPermissionColumn(formData, "guest_", DEFAULT_GUEST_PERMISSIONS, false);
+  if (!members || !guests) {
+    return { error: t("invalidPermissions") };
+  }
+
+  await prisma.band.update({
+    where: { id: bandId },
+    data: {
+      memberPermissions: serializeMemberPermissions(members),
+      guestPermissions: serializeMemberPermissions(guests, DEFAULT_GUEST_PERMISSIONS),
+    },
+  });
+
+  revalidatePath(`/bands/${bandId}`, "layout");
+  return {};
 }
 
 /**

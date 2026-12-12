@@ -7,7 +7,8 @@
     "toggleTheme": "Changer de thème",
     "delete": "Supprimer",
     "deleting": "Suppression…",
-    "deleteConfirmDefault": "Es-tu sûr(e) ? Cette action est irréversible."
+    "deleteConfirmDefault": "Es-tu sûr(e) ? Cette action est irréversible.",
+    "serverAdminUpdate": "Administration du serveur – mise à jour disponible"
   },
   "datePolls": {
     "pageTitle": "Sondages de dates",
@@ -89,7 +90,10 @@
     "title": "À propos de Bandplaner",
     "handbookLink": "Guide d'utilisation",
     "handbookHint": "Ouvre le manuel complet dans un nouvel onglet.",
-    "appVersion": "Version de l'application"
+    "sourceLink": "Code source",
+    "sourceHint": "Bandplaner est un logiciel libre (AGPL-3.0). Ouvre le dépôt dans un nouvel onglet.",
+    "appVersion": "Version de l'application",
+    "license": "Licence : AGPL-3.0"
   },
   "bandNav": {
     "editTitle": "Modifier le groupe (profil, membres, invitations)",
@@ -292,12 +296,92 @@
       "needsAtLeastOneFinanceAdmin": "Le groupe a besoin d'au moins un(e) responsable financier(e) tant que le module Finances est activé.",
       "invalidSelection": "Sélection invalide",
       "onlyAdminsManageSettings": "Seuls les administrateurs/trices peuvent gérer les réglages du groupe",
-      "invalidGuestAccessDays": "La durée d'accès invité doit être un nombre compris entre 1 et 3650 jours"
+      "invalidGuestAccessDays": "La durée d'accès invité doit être un nombre compris entre 1 et 3650 jours",
+      "invalidPermissions": "Réglage des droits invalide."
+    },
+    "lineupRoles": {
+      "title": "Rôles de la formation",
+      "hint": "Rôles habituels de ce groupe (p. ex. basse, guitare solo, chœurs) – repris comme point de départ de la formation lors de la création d'un nouveau concert, et modifiables ensuite indépendamment de cette liste.",
+      "rolePlaceholder": "p. ex. basse",
+      "noDefaultAssignee": "Personne habituelle : aucune",
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "remove": "Retirer",
+      "addRole": "Ajouter un rôle",
+      "noRoles": "Aucun rôle défini pour l'instant.",
+      "saving": "Enregistrement…",
+      "save": "Enregistrer"
     },
     "backup": {
       "title": "Sauvegarde",
       "hint": "Téléchargez une sauvegarde complète de ce groupe (toutes les données et fichiers) – pour la conserver ou migrer le groupe vers un autre serveur. La restauration crée toujours un nouveau groupe, rien n'est écrasé.",
       "download": "Télécharger la sauvegarde"
+    },
+    "memberPermissions": {
+      "title": "Droits des membres et des invités",
+      "hint": "Définis ce que les membres (rôle « Membre ») et les invités peuvent faire dans chaque domaine. Tout le monde peut toujours tout consulter.",
+      "presets": "Modèles :",
+      "presetDefault": "Standard (comme avant)",
+      "presetRestricted": "Restreint",
+      "areas": {
+        "events": {
+          "label": "Événements et sondages de date",
+          "hint": "Créer et modifier des événements et des sondages. Répondre présent ou absent reste toujours possible."
+        },
+        "lineup": {
+          "label": "Distribution",
+          "hint": "Définir la distribution des événements."
+        },
+        "songs": {
+          "label": "Morceaux",
+          "hint": "Modifier les infos des morceaux, les fichiers du groupe, les liens, la tonalité et le BPM. Proposer et voter reste toujours possible."
+        },
+        "setlists": {
+          "label": "Setlists",
+          "hint": "Créer, modifier, supprimer des setlists et les lier à des événements. Consulter, imprimer et les notes personnelles restent toujours possibles."
+        },
+        "equipment": {
+          "label": "Matériel et listes de colisage",
+          "hint": "Gérer le matériel du groupe et les listes de colisage. Modifier son propre matériel et cocher les listes reste toujours possible."
+        },
+        "locations": {
+          "label": "Lieux",
+          "hint": "Créer, modifier et supprimer des lieux."
+        },
+        "files": {
+          "label": "Fichiers",
+          "hint": "Téléverser des fichiers et les lier à des événements, lieux ou du matériel."
+        },
+        "finance": {
+          "label": "Finances",
+          "hint": "Les membres voient toujours leurs propres cachets. La gestion reste aux admins finances."
+        }
+      },
+      "levels": {
+        "VIEW": "Consulter",
+        "CONTRIBUTE": "Contribuer",
+        "EDIT": "Modifier"
+      },
+      "financeLevels": {
+        "OWN": "Seulement ses cachets",
+        "ALL": "Consulter l'aperçu complet"
+      },
+      "levelsExplained": "Consulter : lecture seule. Contribuer : créer du nouveau et modifier ce qui t'appartient. Modifier : tout modifier.",
+      "alwaysAllowed": "Toujours possible pour les membres : répondre aux événements, gérer ses absences, proposer des morceaux et voter, notes personnelles et boucles d'entraînement.",
+      "notAffected": "Les admins et admins finances ne sont pas concernés. Valider ou supprimer des morceaux, les membres et les réglages restent réservés aux admins.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré.",
+      "unsaved": "Modifications non enregistrées",
+      "ownEquipment": "Créer son propre matériel",
+      "ownEquipmentHint": "« Créer son propre matériel » le permet même si le matériel du groupe est seulement consultable. Modifier son propre matériel reste toujours possible.",
+      "presetGuestsViewOnly": "Invités : consultation seule",
+      "guestNoFinance": "Les invités ne voient pas les finances.",
+      "columns": {
+        "area": "Domaine",
+        "member": "Membres",
+        "guest": "Invités"
+      }
     }
   },
   "auth": {
@@ -330,7 +414,10 @@
       "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères",
       "invalidInput": "Saisie invalide",
       "emailTaken": "Cette adresse e-mail est déjà utilisée",
-      "loginFailedAfterRegister": "Inscription réussie, échec de la connexion"
+      "loginFailedAfterRegister": "Inscription réussie, échec de la connexion",
+      "closedTitle": "Inscription impossible",
+      "closedBody": "L'inscription libre est désactivée sur ce serveur. Les nouveaux membres ont besoin d'un lien d'invitation d'un administrateur ou d'une administratrice du groupe.",
+      "registrationClosed": "L'inscription libre est désactivée sur ce serveur. Un compte ne peut être créé que via un lien d'invitation."
     },
     "forgotPassword": {
       "title": "Mot de passe oublié",
@@ -569,7 +656,8 @@
       "guestsCannotChangeKey": "Les invités ne peuvent pas changer la tonalité",
       "guestsCannotChangeBpm": "Les invités ne peuvent pas changer le tempo",
       "proposalSubject": "Nouvelle proposition de morceau : {title}",
-      "proposalBody": "{name} propose un nouveau morceau :\n\n{title}{artistSuffix}\n\nTu peux voter."
+      "proposalBody": "{name} propose un nouveau morceau :\n\n{title}{artistSuffix}\n\nTu peux voter.",
+      "noPermission": "Tu n'as pas l'autorisation de faire cela."
     }
   },
   "practicePlayer": {
@@ -707,7 +795,8 @@
       "invalidEquipment": "Matériel invalide",
       "invalidLocation": "Lieu invalide",
       "newFileSubject": "Nouveau fichier : {filename}",
-      "newFileBody": "{name} a envoyé un fichier :\n\n{filename}"
+      "newFileBody": "{name} a envoyé un fichier :\n\n{filename}",
+      "noPermission": "Tu n'as pas l'autorisation de faire cela."
     }
   },
   "fileEdit": {
@@ -853,7 +942,30 @@
       "noPacklistLinked": "Aucune liste de matériel liée pour l'instant.",
       "linkExistingPacklist": "Lier une liste de matériel existante…",
       "files": "Fichiers",
-      "linkExistingFile": "Lier un fichier existant…"
+      "linkExistingFile": "Lier un fichier existant…",
+      "gigStatusValues": {
+        "INQUIRY": "Demande",
+        "CONFIRMED": "Confirmé",
+        "CANCELLED": "Annulé",
+        "DONE": "Terminé"
+      },
+      "gigArrivalAt": "Arrivée : {time}",
+      "gigSoundcheckAt": "Balance : {time}",
+      "settlementOpen": "Décompte en attente",
+      "settlementDone": "Décompte clôturé",
+      "lineup": {
+        "title": "Formation",
+        "hint": "Qui joue quel rôle lors de ce concert – librement modifiable, indépendamment du catalogue de rôles global des réglages du groupe.",
+        "rolePlaceholder": "p. ex. basse",
+        "unassigned": "Non attribué",
+        "freeText": "Libre (texte)…",
+        "freeTextPlaceholder": "Nom du/de la remplaçant(e)",
+        "remove": "Retirer",
+        "addRole": "Ajouter un rôle",
+        "noEntries": "Aucune formation saisie pour l'instant.",
+        "saving": "Enregistrement…",
+        "save": "Enregistrer"
+      }
     },
     "availability": {
       "YES": "Oui",
@@ -870,7 +982,8 @@
       "notifyEventChangedSubject": "Événement modifié : {title}",
       "notifyEventChangedBody": "{name} a modifié un événement :\n\n{title}\n{date}{locationSuffix}",
       "notifyEventCancelledSubject": "Événement annulé : {title}",
-      "notifyEventCancelledBody": "{name} a supprimé un événement :\n\n{title}\n{date}"
+      "notifyEventCancelledBody": "{name} a supprimé un événement :\n\n{title}\n{date}",
+      "noPermissionToCreateLocation": "Tu ne peux pas créer de nouveaux lieux. Choisis un lieu existant ou saisis le lieu en texte."
     }
   },
   "event": {
@@ -890,7 +1003,20 @@
     "you": " (toi)",
     "repeatWeekly": "Répéter chaque semaine",
     "repeatUntil": "Répéter jusqu'au",
-    "saving": "Enregistrement…"
+    "saving": "Enregistrement…",
+    "gig": {
+      "arrivalAt": "Heure d'arrivée",
+      "soundcheckAt": "Balance",
+      "status": "Statut",
+      "statusValues": {
+        "INQUIRY": "Demande",
+        "CONFIRMED": "Confirmé",
+        "CANCELLED": "Annulé",
+        "DONE": "Terminé"
+      },
+      "technicalRequirements": "Exigences techniques",
+      "technicalRequirementsPlaceholder": "p. ex. l'organisateur fournit la sono, nous n'apportons que les retours…"
+    }
   },
   "availabilityButtons": { "YES": "Oui", "MAYBE": "Peut-être", "NO": "Non" },
   "availabilityPage": {
@@ -1158,7 +1284,8 @@
       "event": "Événement",
       "eventType": "Type d'événement",
       "description": "Description"
-    }
+    },
+    "readOnlyOverviewHint": "Tu peux consulter l'aperçu financier du groupe, mais pas le modifier. Les écritures sont gérées par les admins finances."
   },
   "equipment": {
     "title": "Matériel",
@@ -1283,7 +1410,9 @@
       "noPermissionToEdit": "Aucune autorisation pour modifier ce matériel",
       "noPermissionToUpload": "Aucune autorisation pour envoyer des fichiers pour ce matériel",
       "packlistsDisabled": "Les listes de matériel sont désactivées pour ce groupe",
-      "guestsCannotCreatePacklist": "Les invités ne peuvent pas créer de listes de matériel"
+      "guestsCannotCreatePacklist": "Les invités ne peuvent pas créer de listes de matériel",
+      "noPermission": "Tu n'as pas l'autorisation de faire cela.",
+      "onlyOwnEquipment": "Tu ne peux ajouter que ton propre matériel – choisis-toi comme propriétaire."
     }
   },
   "locations": {
@@ -1325,7 +1454,8 @@
       "disabledForBand": "Les lieux sont désactivés pour ce groupe",
       "guestsCannotCreate": "Les invités ne peuvent pas ajouter de lieux",
       "guestsCannotEdit": "Les invités ne peuvent pas modifier de lieux",
-      "noPermissionToUpload": "Aucune autorisation pour envoyer des fichiers pour ce lieu"
+      "noPermissionToUpload": "Aucune autorisation pour envoyer des fichiers pour ce lieu",
+      "noPermission": "Tu n'as pas l'autorisation de faire cela."
     }
   },
   "packlists": {
@@ -1393,7 +1523,10 @@
     "reason": "Motif (optionnel)",
     "reasonPlaceholder": "ex. vacances",
     "saving": "Enregistrement…",
-    "submit": "Ajouter"
+    "submit": "Ajouter",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier"
   },
   "chat": {
     "groupChat": "Discussion de groupe",
@@ -1450,7 +1583,9 @@
     "tabs": {
       "settings": "Paramètres et comptes",
       "bands": "Groupes",
-      "backups": "Sauvegardes"
+      "backups": "Sauvegardes",
+      "update": "Mises à jour",
+      "updateAvailable": "Mise à jour disponible"
     },
     "bands": {
       "title": "Groupes ({count})",
@@ -1567,6 +1702,45 @@
         "wrongPassword": "Le mot de passe est incorrect.",
         "failed": "La restauration n’a pas pu être planifiée.",
         "scheduled": "Planifiée. Redémarre maintenant le serveur (conteneur) pour appliquer la sauvegarde."
+      }
+    },
+    "update": {
+      "installed": "Installée",
+      "latest": "Dernière version",
+      "lastCheck": "Dernière vérification",
+      "neverChecked": "jamais",
+      "checkFailed": "GitHub est injoignable. Le serveur a-t-il accès à Internet ?",
+      "checkInvalid": "GitHub a renvoyé une réponse inattendue. Réessaie plus tard.",
+      "upToDate": "BandPlaner est à jour.",
+      "updateAvailable": "La version {version} est disponible{count, plural, =1 {} other { (# versions plus récentes)}}.",
+      "checkNow": "Vérifier maintenant",
+      "checking": "Vérification…",
+      "checkFoundUpdate": "Une version plus récente est disponible.",
+      "checkUpToDate": "Aucune version plus récente.",
+      "autoCheck": "Rechercher automatiquement les mises à jour",
+      "autoCheckHint": "Au plus toutes les 12 heures, à l'ouverture de l'administration du serveur.",
+      "autoCheckSaved": "Réglage enregistré.",
+      "privacy": "La vérification lit uniquement la liste publique des versions sur GitHub. Aucune donnée sur les groupes, les comptes ou ce serveur n'est envoyée.",
+      "notesTitle": "Quoi de neuf ?",
+      "noNotes": "Aucune note de version.",
+      "openOnGitHub": "Voir sur GitHub",
+      "howTo": "Effectuer la mise à jour",
+      "step1": {
+        "title": "1. Créer une sauvegarde",
+        "hint": "Au démarrage de la nouvelle version, la base de données est migrée automatiquement. Revenir à l'ancienne version n'est ensuite possible qu'avec une sauvegarde. La sauvegarde du serveur contient tous les groupes, comptes et fichiers (sans le .env).",
+        "done": "Sauvegarde disponible : {name}",
+        "create": "Créer une sauvegarde du serveur",
+        "creating": "Création de la sauvegarde…",
+        "created": "Sauvegarde créée",
+        "skip": "Je veux continuer sans sauvegarde et je sais que je ne pourrai pas revenir en arrière."
+      },
+      "step2": {
+        "title": "2. Mettre à jour vers la version {version}",
+        "locked": "Crée d'abord une sauvegarde ou confirme que tu veux continuer sans.",
+        "hint": "Sur le serveur, exécute dans le dossier contenant docker-compose.yml :",
+        "pinned": "Si docker-compose.yml fixe une version au lieu de « latest », remplace-la d'abord par {image}:{version}.",
+        "migrations": "Le conteneur redémarre, migre la base de données et est de nouveau accessible après environ une minute.",
+        "rollback": "Pour revenir en arrière : indiquer {image}:{version}, redémarrer et restaurer la sauvegarde sous Sauvegardes."
       }
     }
   }

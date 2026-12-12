@@ -2,7 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { getEnabledFeatures } from "@/lib/features";
 import { getLocationSchema } from "@/lib/validation";
 import { searchAddress, reverseGeocode, type GeocodeCandidate } from "@/lib/geocoding";
@@ -35,13 +35,13 @@ export async function createLocationAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   const ta = await getTranslations("locations.actions");
   if (!getEnabledFeatures(membership.band).locations) {
     return { error: ta("disabledForBand") };
   }
-  if (!canManageContent(membership.role)) {
-    return { error: ta("guestsCannotCreate") };
+  if (!can("locations", "EDIT")) {
+    return { error: ta("noPermission") };
   }
 
   const t = await getTranslations("validation");
@@ -79,13 +79,13 @@ export async function updateLocationAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   const ta = await getTranslations("locations.actions");
   if (!getEnabledFeatures(membership.band).locations) {
     return { error: ta("disabledForBand") };
   }
-  if (!canManageContent(membership.role)) {
-    return { error: ta("guestsCannotEdit") };
+  if (!can("locations", "EDIT")) {
+    return { error: ta("noPermission") };
   }
 
   const t = await getTranslations("validation");
@@ -118,9 +118,9 @@ export async function updateLocationAction(
 }
 
 export async function deleteLocationAction(bandId: string, locationId: string) {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).locations) return;
-  if (!canManageContent(membership.role)) return;
+  if (!can("locations", "EDIT")) return;
 
   await prisma.location.delete({ where: { id: locationId, bandId } });
   revalidatePath(`/bands/${bandId}/locations`);
@@ -133,12 +133,12 @@ export async function uploadLocationFileAction(
   prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   const ta = await getTranslations("locations.actions");
   if (!getEnabledFeatures(membership.band).locations) {
     return { error: ta("disabledForBand") };
   }
-  if (!canManageContent(membership.role)) {
+  if (!can("locations", "EDIT")) {
     return { error: ta("noPermissionToUpload") };
   }
 
@@ -150,8 +150,8 @@ export async function uploadLocationFileAction(
 
 /** Adresse -> Kandidatenliste zur Auswahl, für den Adress-Karten-Abgleich im Ort-Formular. */
 export async function geocodeAddressAction(bandId: string, query: string): Promise<GeocodeCandidate[]> {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return [];
+  const { can } = await requireMembership(bandId);
+  if (!can("locations", "EDIT")) return [];
   return searchAddress(query);
 }
 
@@ -161,7 +161,7 @@ export async function reverseGeocodeAction(
   latitude: number,
   longitude: number
 ): Promise<string | null> {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return null;
+  const { can } = await requireMembership(bandId);
+  if (!can("locations", "EDIT")) return null;
   return reverseGeocode(latitude, longitude);
 }

@@ -1,18 +1,20 @@
 /**
- * Vergleicht src/messages/de.json und en.json auf fehlende oder verwaiste
- * Keys. de.json gilt als Referenzsprache (dort wird zuerst geschrieben,
- * siehe AGENTS.md-Konvention der i18n-Arbeit) - fehlt ein Key in en.json,
- * ist die Übersetzung vergessen worden; existiert er nur in en.json, ist er
- * verwaist (z. B. nach dem Entfernen eines Keys in nur einer Datei).
+ * Vergleicht alle Sprachdateien in src/messages/ mit de.json auf fehlende
+ * oder verwaiste Keys. de.json gilt als Referenzsprache (dort wird zuerst
+ * geschrieben, siehe AGENTS.md-Konvention der i18n-Arbeit) - fehlt ein Key in
+ * einer anderen Sprache, ist die Übersetzung vergessen worden; existiert er
+ * nur dort, ist er verwaist (z. B. nach dem Entfernen eines Keys in nur einer
+ * Datei).
  *
  * Manuell ausfuehren: node scripts/check-i18n-keys.mjs
  */
-import { readFileSync } from "fs";
+import { readFileSync, readdirSync } from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const root = path.dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
 const messagesDir = path.join(root, "src", "messages");
+const referenceLocale = "de";
 
 function loadMessages(locale) {
   const filePath = path.join(messagesDir, `${locale}.json`);
@@ -33,25 +35,34 @@ function flattenKeys(obj, prefix = "") {
   return keys;
 }
 
-const de = new Set(flattenKeys(loadMessages("de")));
-const en = new Set(flattenKeys(loadMessages("en")));
+const reference = new Set(flattenKeys(loadMessages(referenceLocale)));
+const locales = readdirSync(messagesDir)
+  .filter((file) => file.endsWith(".json"))
+  .map((file) => file.slice(0, -".json".length))
+  .filter((locale) => locale !== referenceLocale)
+  .sort();
 
-const missingInEn = [...de].filter((key) => !en.has(key)).sort();
-const orphanedInEn = [...en].filter((key) => !de.has(key)).sort();
+let failed = false;
 
-if (missingInEn.length === 0 && orphanedInEn.length === 0) {
-  console.log(`[check-i18n-keys] OK - ${de.size} Keys in de.json, alle auch in en.json vorhanden.`);
-  process.exit(0);
+for (const locale of locales) {
+  const keys = new Set(flattenKeys(loadMessages(locale)));
+  const missing = [...reference].filter((key) => !keys.has(key)).sort();
+  const orphaned = [...keys].filter((key) => !reference.has(key)).sort();
+
+  if (missing.length === 0 && orphaned.length === 0) {
+    console.log(`[check-i18n-keys] OK - ${locale}.json: alle ${reference.size} Keys aus ${referenceLocale}.json vorhanden.`);
+    continue;
+  }
+
+  failed = true;
+  if (missing.length > 0) {
+    console.error(`[check-i18n-keys] Fehlend in ${locale}.json (${missing.length}):`);
+    for (const key of missing) console.error(`  - ${key}`);
+  }
+  if (orphaned.length > 0) {
+    console.error(`[check-i18n-keys] Verwaist in ${locale}.json, fehlen in ${referenceLocale}.json (${orphaned.length}):`);
+    for (const key of orphaned) console.error(`  - ${key}`);
+  }
 }
 
-if (missingInEn.length > 0) {
-  console.error(`[check-i18n-keys] Fehlend in en.json (${missingInEn.length}):`);
-  for (const key of missingInEn) console.error(`  - ${key}`);
-}
-
-if (orphanedInEn.length > 0) {
-  console.error(`[check-i18n-keys] Verwaist in en.json, fehlen in de.json (${orphanedInEn.length}):`);
-  for (const key of orphanedInEn) console.error(`  - ${key}`);
-}
-
-process.exit(1);
+process.exit(failed ? 1 : 0);

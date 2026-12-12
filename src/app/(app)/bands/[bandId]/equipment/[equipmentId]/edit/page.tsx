@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
+import { requireMembership, canManageBandContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
@@ -22,7 +22,7 @@ export default async function EditEquipmentPage({
   params: Promise<{ bandId: string; equipmentId: string }>;
 }) {
   const { bandId, equipmentId } = await params;
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, isFinanceAdmin, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).equipment) redirect(`/bands/${bandId}`);
   const t = await getTranslations("equipment");
   const tFiles = await getTranslations("bandFiles.linkExisting");
@@ -54,7 +54,7 @@ export default async function EditEquipmentPage({
   // persönliches Equipment ausschließlich die besitzende Person selbst.
   const canEdit = equipment.ownerUserId
     ? equipment.ownerUserId === user.id
-    : canManageContent(membership.role);
+    : can("equipment", "EDIT");
   if (!canEdit) {
     redirect(`/bands/${bandId}/equipment`);
   }
@@ -98,6 +98,7 @@ export default async function EditEquipmentPage({
             action={boundAction}
             members={members}
             submitLabel={t("editSubmit")}
+            ownOnlyUserId={can("equipment", "EDIT") ? undefined : user.id}
             defaultValues={{
               name: equipment.name,
               description: equipment.description ?? "",

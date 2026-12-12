@@ -7,7 +7,8 @@
     "toggleTheme": "Växla tema",
     "delete": "Ta bort",
     "deleting": "Tar bort…",
-    "deleteConfirmDefault": "Är du säker? Detta kan inte ångras."
+    "deleteConfirmDefault": "Är du säker? Detta kan inte ångras.",
+    "serverAdminUpdate": "Serveradministration – uppdatering finns"
   },
   "datePolls": {
     "pageTitle": "Datumomröstningar",
@@ -89,7 +90,10 @@
     "title": "Om Bandplaner",
     "handbookLink": "Användarhandbok",
     "handbookHint": "Öppnar den fullständiga manualen i en ny flik.",
-    "appVersion": "Appversion"
+    "sourceLink": "Källkod",
+    "sourceHint": "Bandplaner är fri programvara (AGPL-3.0). Öppnar kodförrådet i en ny flik.",
+    "appVersion": "Appversion",
+    "license": "Licens: AGPL-3.0"
   },
   "bandNav": {
     "editTitle": "Redigera bandet (profil, medlemmar, inbjudningar)",
@@ -292,12 +296,92 @@
       "needsAtLeastOneFinanceAdmin": "Bandet behöver minst en ekonomiadministratör så länge ekonomimodulen är aktiverad.",
       "invalidSelection": "Ogiltigt val",
       "onlyAdminsManageSettings": "Endast administratörer kan hantera inställningar för bandet",
-      "invalidGuestAccessDays": "Gaståtkomstens varaktighet måste vara ett tal mellan 1 och 3650 dagar"
+      "invalidGuestAccessDays": "Gaståtkomstens varaktighet måste vara ett tal mellan 1 och 3650 dagar",
+      "invalidPermissions": "Ogiltig behörighetsinställning."
+    },
+    "lineupRoles": {
+      "title": "Sättningsroller",
+      "hint": "Bandets vanliga roller (t.ex. bas, sologitarr, körsång) – används som utgångspunkt för sättningen när en ny spelning skapas och kan sedan ändras där oberoende av den här listan.",
+      "rolePlaceholder": "t.ex. bas",
+      "noDefaultAssignee": "Ingen vanlig person",
+      "moveUp": "Flytta upp",
+      "moveDown": "Flytta ner",
+      "remove": "Ta bort",
+      "addRole": "Lägg till roll",
+      "noRoles": "Inga roller skapade än.",
+      "saving": "Sparar…",
+      "save": "Spara"
     },
     "backup": {
       "title": "Säkerhetskopia",
       "hint": "Ladda ner en fullständig säkerhetskopia av detta band (all data och uppladdade filer) – för att spara eller flytta bandet till en annan server. En återställning skapar alltid ett nytt band, inget skrivs över.",
       "download": "Ladda ner säkerhetskopia"
+    },
+    "memberPermissions": {
+      "title": "Behörigheter för medlemmar och gäster",
+      "hint": "Bestäm vad medlemmar (rollen ”Medlem”) och gäster får göra inom varje område. Alla kan alltid se allt.",
+      "presets": "Mallar:",
+      "presetDefault": "Standard (som tidigare)",
+      "presetRestricted": "Begränsad",
+      "areas": {
+        "events": {
+          "label": "Händelser & datumomröstningar",
+          "hint": "Skapa och redigera händelser och omröstningar. Att svara ja/nej går alltid."
+        },
+        "lineup": {
+          "label": "Sättning",
+          "hint": "Bestämma sättningen för händelser."
+        },
+        "songs": {
+          "label": "Låtar",
+          "hint": "Redigera låtuppgifter, bandfiler, länkar, tonart och BPM. Att föreslå och rösta går alltid."
+        },
+        "setlists": {
+          "label": "Setlistor",
+          "hint": "Skapa, redigera, ta bort setlistor och koppla dem till händelser. Visa, skriva ut och egna anteckningar går alltid."
+        },
+        "equipment": {
+          "label": "Utrustning & packlistor",
+          "hint": "Hantera bandets utrustning och packlistor. Att redigera egen utrustning och bocka av packlistor går alltid."
+        },
+        "locations": {
+          "label": "Platser",
+          "hint": "Skapa, redigera och ta bort platser."
+        },
+        "files": {
+          "label": "Filer",
+          "hint": "Ladda upp filer och koppla dem till händelser, platser eller utrustning."
+        },
+        "finance": {
+          "label": "Ekonomi",
+          "hint": "Medlemmar ser alltid sina egna gage. Hanteringen ligger kvar hos ekonomiadministratörerna."
+        }
+      },
+      "levels": {
+        "VIEW": "Visa",
+        "CONTRIBUTE": "Bidra",
+        "EDIT": "Redigera"
+      },
+      "financeLevels": {
+        "OWN": "Endast egna gage",
+        "ALL": "Se hela översikten"
+      },
+      "levelsExplained": "Visa: endast läsa. Bidra: skapa nytt och redigera eget. Redigera: redigera allt.",
+      "alwaysAllowed": "Alltid möjligt för medlemmar: svara på händelser, hantera egen frånvaro, föreslå och rösta på låtar, personliga anteckningar och övningsloopar.",
+      "notAffected": "Administratörer och ekonomiadministratörer påverkas inte. Att godkänna eller ta bort låtar, medlemmar och inställningar är förbehållet administratörer.",
+      "save": "Spara",
+      "saving": "Sparar…",
+      "saved": "Sparat.",
+      "unsaved": "Osparade ändringar",
+      "ownEquipment": "Skapa egen utrustning",
+      "ownEquipmentHint": "”Skapa egen utrustning” tillåter det även när bandets utrustning bara kan visas. Att redigera sin egen utrustning går alltid.",
+      "presetGuestsViewOnly": "Gäster: endast visa",
+      "guestNoFinance": "Gäster ser ingen ekonomi.",
+      "columns": {
+        "area": "Område",
+        "member": "Medlemmar",
+        "guest": "Gäster"
+      }
     }
   },
   "auth": {
@@ -330,7 +414,10 @@
       "passwordTooShort": "Lösenordet måste vara minst 8 tecken",
       "invalidInput": "Ogiltig inmatning",
       "emailTaken": "Den här e-postadressen används redan",
-      "loginFailedAfterRegister": "Registreringen lyckades, inloggningen misslyckades"
+      "loginFailedAfterRegister": "Registreringen lyckades, inloggningen misslyckades",
+      "closedTitle": "Registrering inte möjlig",
+      "closedBody": "Fri registrering är avstängd på den här servern. Nya medlemmar behöver en inbjudningslänk från en bandadministratör.",
+      "registrationClosed": "Fri registrering är avstängd på den här servern. Ett konto kan bara skapas via en inbjudningslänk."
     },
     "forgotPassword": {
       "title": "Glömt lösenordet",
@@ -569,7 +656,8 @@
       "guestsCannotChangeKey": "Gäster kan inte ändra tonarten",
       "guestsCannotChangeBpm": "Gäster kan inte ändra tempot",
       "proposalSubject": "Nytt låtförslag: {title}",
-      "proposalBody": "{name} föreslår en ny låt:\n\n{title}{artistSuffix}\n\nDu kan rösta om det."
+      "proposalBody": "{name} föreslår en ny låt:\n\n{title}{artistSuffix}\n\nDu kan rösta om det.",
+      "noPermission": "Du har inte behörighet att göra detta."
     }
   },
   "practicePlayer": {
@@ -707,7 +795,8 @@
       "invalidEquipment": "Ogiltig utrustning",
       "invalidLocation": "Ogiltig plats",
       "newFileSubject": "Ny fil: {filename}",
-      "newFileBody": "{name} laddade upp en fil:\n\n{filename}"
+      "newFileBody": "{name} laddade upp en fil:\n\n{filename}",
+      "noPermission": "Du har inte behörighet att göra detta."
     }
   },
   "fileEdit": {
@@ -853,7 +942,30 @@
       "noPacklistLinked": "Ingen packlista länkad än.",
       "linkExistingPacklist": "Länka en befintlig packlista…",
       "files": "Filer",
-      "linkExistingFile": "Länka en befintlig fil…"
+      "linkExistingFile": "Länka en befintlig fil…",
+      "gigStatusValues": {
+        "INQUIRY": "Förfrågan",
+        "CONFIRMED": "Bekräftad",
+        "CANCELLED": "Inställd",
+        "DONE": "Genomförd"
+      },
+      "gigArrivalAt": "Ankomst: {time}",
+      "gigSoundcheckAt": "Soundcheck: {time}",
+      "settlementOpen": "Avräkning öppen",
+      "settlementDone": "Avräkning klar",
+      "lineup": {
+        "title": "Sättning",
+        "hint": "Vem spelar vilken roll på den här spelningen – kan anpassas fritt, oberoende av den globala rollkatalogen i bandinställningarna.",
+        "rolePlaceholder": "t.ex. bas",
+        "unassigned": "Inte tilldelad",
+        "freeText": "Fritt (text)…",
+        "freeTextPlaceholder": "Inhopparens namn",
+        "remove": "Ta bort",
+        "addRole": "Lägg till roll",
+        "noEntries": "Ingen sättning angiven än.",
+        "saving": "Sparar…",
+        "save": "Spara"
+      }
     },
     "availability": {
       "YES": "Ja",
@@ -870,7 +982,8 @@
       "notifyEventChangedSubject": "Händelse ändrad: {title}",
       "notifyEventChangedBody": "{name} ändrade en händelse:\n\n{title}\n{date}{locationSuffix}",
       "notifyEventCancelledSubject": "Händelse avbokad: {title}",
-      "notifyEventCancelledBody": "{name} tog bort en händelse:\n\n{title}\n{date}"
+      "notifyEventCancelledBody": "{name} tog bort en händelse:\n\n{title}\n{date}",
+      "noPermissionToCreateLocation": "Du får inte skapa nya platser. Välj en befintlig plats eller ange platsen som text."
     }
   },
   "event": {
@@ -890,7 +1003,20 @@
     "you": " (du)",
     "repeatWeekly": "Upprepa varje vecka",
     "repeatUntil": "Upprepa till",
-    "saving": "Sparar…"
+    "saving": "Sparar…",
+    "gig": {
+      "arrivalAt": "Ankomsttid",
+      "soundcheckAt": "Soundcheck",
+      "status": "Status",
+      "statusValues": {
+        "INQUIRY": "Förfrågan",
+        "CONFIRMED": "Bekräftad",
+        "CANCELLED": "Inställd",
+        "DONE": "Genomförd"
+      },
+      "technicalRequirements": "Tekniska krav",
+      "technicalRequirementsPlaceholder": "t.ex. arrangören står för PA, vi tar bara med monitorer…"
+    }
   },
   "availabilityButtons": { "YES": "Ja", "MAYBE": "Kanske", "NO": "Nej" },
   "availabilityPage": {
@@ -1158,7 +1284,8 @@
       "event": "Händelse",
       "eventType": "Händelsetyp",
       "description": "Beskrivning"
-    }
+    },
+    "readOnlyOverviewHint": "Du kan se bandets ekonomiöversikt men inte ändra den. Poster hanteras av ekonomiadministratörerna."
   },
   "equipment": {
     "title": "Utrustning",
@@ -1283,7 +1410,9 @@
       "noPermissionToEdit": "Ingen behörighet att redigera den här utrustningen",
       "noPermissionToUpload": "Ingen behörighet att ladda upp filer för den här utrustningen",
       "packlistsDisabled": "Packlistor är avstängda för det här bandet",
-      "guestsCannotCreatePacklist": "Gäster kan inte skapa packlistor"
+      "guestsCannotCreatePacklist": "Gäster kan inte skapa packlistor",
+      "noPermission": "Du har inte behörighet att göra detta.",
+      "onlyOwnEquipment": "Du får bara lägga till egen utrustning – välj dig själv som ägare."
     }
   },
   "locations": {
@@ -1325,7 +1454,8 @@
       "disabledForBand": "Platser är avstängda för det här bandet",
       "guestsCannotCreate": "Gäster kan inte lägga till platser",
       "guestsCannotEdit": "Gäster kan inte redigera platser",
-      "noPermissionToUpload": "Ingen behörighet att ladda upp filer för den här platsen"
+      "noPermissionToUpload": "Ingen behörighet att ladda upp filer för den här platsen",
+      "noPermission": "Du har inte behörighet att göra detta."
     }
   },
   "packlists": {
@@ -1393,7 +1523,10 @@
     "reason": "Anledning (valfritt)",
     "reasonPlaceholder": "t.ex. semester",
     "saving": "Sparar…",
-    "submit": "Lägg till"
+    "submit": "Lägg till",
+    "save": "Spara",
+    "cancel": "Avbryt",
+    "edit": "Redigera"
   },
   "chat": {
     "groupChat": "Gruppchatt",
@@ -1450,7 +1583,9 @@
     "tabs": {
       "settings": "Inställningar och konton",
       "bands": "Band",
-      "backups": "Säkerhetskopior"
+      "backups": "Säkerhetskopior",
+      "update": "Uppdateringar",
+      "updateAvailable": "Uppdatering finns"
     },
     "bands": {
       "title": "Band ({count})",
@@ -1567,6 +1702,45 @@
         "wrongPassword": "Lösenordet är fel.",
         "failed": "Återställningen kunde inte schemaläggas.",
         "scheduled": "Schemalagd. Starta nu om servern (containern) för att tillämpa säkerhetskopian."
+      }
+    },
+    "update": {
+      "installed": "Installerad",
+      "latest": "Senaste version",
+      "lastCheck": "Senast kontrollerad",
+      "neverChecked": "aldrig",
+      "checkFailed": "GitHub gick inte att nå. Har servern internetåtkomst?",
+      "checkInvalid": "GitHub gav ett oväntat svar. Försök igen senare.",
+      "upToDate": "BandPlaner är uppdaterad.",
+      "updateAvailable": "Version {version} finns{count, plural, =1 {} other { (# nyare versioner)}}.",
+      "checkNow": "Kontrollera nu",
+      "checking": "Kontrollerar…",
+      "checkFoundUpdate": "Det finns en nyare version.",
+      "checkUpToDate": "Ingen nyare version hittades.",
+      "autoCheck": "Sök automatiskt efter uppdateringar",
+      "autoCheckHint": "Högst var 12:e timme när serveradministrationen öppnas.",
+      "autoCheckSaved": "Inställningen har sparats.",
+      "privacy": "Kontrollen läser bara den offentliga versionslistan på GitHub. Inga uppgifter om band, konton eller den här servern skickas.",
+      "notesTitle": "Vad är nytt?",
+      "noNotes": "Inga versionsanteckningar.",
+      "openOnGitHub": "Visa på GitHub",
+      "howTo": "Genomför uppdateringen",
+      "step1": {
+        "title": "1. Skapa en säkerhetskopia",
+        "hint": "När den nya versionen startar migreras databasen automatiskt. Att gå tillbaka till den gamla versionen går sedan bara med en säkerhetskopia. Serverkopian innehåller alla band, konton och filer (inte .env).",
+        "done": "Säkerhetskopia finns: {name}",
+        "create": "Skapa serverkopia",
+        "creating": "Skapar säkerhetskopia…",
+        "created": "Säkerhetskopia skapad",
+        "skip": "Jag vill fortsätta utan säkerhetskopia och vet att jag då inte kan gå tillbaka."
+      },
+      "step2": {
+        "title": "2. Uppdatera till version {version}",
+        "locked": "Skapa först en säkerhetskopia eller bekräfta att du vill fortsätta utan.",
+        "hint": "Kör på servern i mappen med docker-compose.yml:",
+        "pinned": "Om docker-compose.yml anger en fast version i stället för ”latest”, ändra den först till {image}:{version}.",
+        "migrations": "Containern startar om, migrerar databasen och går att nå igen efter ungefär en minut.",
+        "rollback": "Gå tillbaka: ange {image}:{version}, starta om och återställ säkerhetskopian under Säkerhetskopior."
       }
     }
   }

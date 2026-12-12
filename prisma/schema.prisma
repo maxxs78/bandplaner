@@ -237,6 +237,16 @@ model Band {
   /// Feature", daher Standard aus - siehe DatePoll.
   datePollsEnabled Boolean @default(false)
 
+  /// Rechte-Matrix fuer die Rolle MEMBER (Band-Einstellungen -> Mitglieder-Rechte):
+  /// JSON-Objekt Bereich -> Stufe, z. B. {"setlists":"VIEW"}. Fehlende Bereiche
+  /// gelten mit dem Standard, der dem Verhalten vor Einfuehrung der Matrix
+  /// entspricht - "{}" aendert also nichts. Auswertung ausschliesslich ueber
+  /// src/lib/band-permissions.ts. Admins und Finanzadmins sind nicht betroffen.
+  memberPermissions String @default("{}")
+  /// Rechte-Matrix fuer Gaeste (Rolle GUEST), gleiches Format wie
+  /// memberPermissions. Standard: ueberall nur ansehen (Verhalten vor der Matrix).
+  guestPermissions  String @default("{}")
+
   memberships     Membership[]
   events          Event[]
   songs           Song[]
@@ -1218,5 +1228,13 @@ enum BandCreationPolicy {
 model ServerSettings {
   id                 String             @id @default("singleton")
   bandCreationPolicy BandCreationPolicy @default(ALL)
+  /// Update-Pruefung (Admin -> Updates): automatisch beim Oeffnen des
+  /// Admin-Bereichs bei GitHub nach neuen Releases fragen (hoechstens alle 12 h).
+  /// Es werden keine Daten uebertragen, nur die oeffentliche Release-Liste gelesen.
+  updateCheckEnabled Boolean            @default(true)
+  /// Letzte erfolgreiche Pruefung und zwischengespeichertes Ergebnis (JSON,
+  /// siehe src/lib/update-check.ts).
+  updateCheckedAt    DateTime?
+  updateCheckResult  String?
   updatedAt          DateTime           @updatedAt
 }

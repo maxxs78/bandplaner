@@ -1,18 +1,12 @@
-import { canManageBandContent, canManageContent } from "@/lib/access";
-import type { Role } from "@/generated/prisma/client";
+import { canEditOwned, type PermissionContext } from "@/lib/band-permissions";
 
 /**
- * Wer eine Terminumfrage festlegen, abschliessen oder loeschen darf - wie bei Terminen:
- * Admins/Finanzadmins duerfen jede Umfrage verwalten, alle anderen (ausser Gaesten) nur
- * ihre eigene. Bewusst getrennt von date-polls.ts, damit Client-Komponenten dessen
- * reine Hilfsfunktionen nutzen koennen, ohne Server-Code mitzuziehen.
+ * Wer eine Terminumfrage festlegen, abschliessen oder loeschen darf - wie bei Terminen
+ * (Bereich "events" der Rechte-Matrix): "Bearbeiten" erlaubt jede Umfrage, "Mitwirken"
+ * nur die eigene; Admins/Finanzadmins duerfen immer. Bewusst getrennt von date-polls.ts,
+ * damit Client-Komponenten dessen reine Hilfsfunktionen nutzen koennen, ohne Server-Code
+ * mitzuziehen.
  */
-export function canManagePoll(
-  role: Role,
-  isFinanceAdmin: boolean,
-  userId: string,
-  poll: { createdById: string | null }
-) {
-  if (canManageBandContent(role, isFinanceAdmin)) return true;
-  return canManageContent(role) && poll.createdById === userId;
+export function canManagePoll(perms: PermissionContext, userId: string, poll: { createdById: string | null }) {
+  return canEditOwned(perms, "events", poll.createdById, userId);
 }

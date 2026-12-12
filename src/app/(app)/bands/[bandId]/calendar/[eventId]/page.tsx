@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
 import { getTranslations, getFormatter } from "next-intl/server";
-import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
+import { canEditOwned } from "@/lib/band-permissions";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { Card, Badge } from "@/components/ui/card";
@@ -55,7 +56,7 @@ export default async function EventDetailPage({
   params: Promise<{ bandId: string; eventId: string }>;
 }) {
   const { bandId, eventId } = await params;
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, perms, can } = await requireMembership(bandId);
   const t = await getTranslations("calendar.detail");
   const tLocationForm = await getTranslations("locations.form");
   const tAvailability = await getTranslations("calendar.availability");
@@ -112,9 +113,14 @@ export default async function EventDetailPage({
     },
   });
 
-  const canManage = canManageContent(membership.role);
+  const canLinkSetlists = can("setlists", "EDIT");
+  const canLinkPacklists = can("equipment", "EDIT");
+  const canAddFiles = can("files", "CONTRIBUTE");
+  const canEditLocations = can("locations", "EDIT");
+  const canTrackRehearsal = can("events", "CONTRIBUTE");
+  const canEditLineup = can("lineup", "EDIT");
   const features = getEnabledFeatures(membership.band);
-  const otherSetlists = canManage
+  const otherSetlists = canLinkSetlists
     ? await prisma.setlist.findMany({
         where: { bandId, NOT: { events: { some: { id: eventId } } } },
         include: { events: { select: { title: true } } },
@@ -122,27 +128,27 @@ export default async function EventDetailPage({
       })
     : [];
   const otherPacklists =
-    canManage && features.packlists
+    canLinkPacklists && features.packlists
       ? await prisma.packlist.findMany({
           where: { bandId, NOT: { events: { some: { id: eventId } } } },
           include: { events: { select: { title: true } } },
           orderBy: { createdAt: "desc" },
         })
       : [];
-  const otherFiles = canManage
+  const otherFiles = canAddFiles
     ? await prisma.bandFile.findMany({
         where: { bandId, NOT: { events: { some: { id: eventId } } } },
         orderBy: { createdAt: "desc" },
         select: { id: true, filename: true },
       })
     : [];
-  const canEdit = canManageBandContent(membership.role, isFinanceAdmin) || (canManage && event.createdById === user.id);
-  const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
+  const canEdit = canEditOwned(perms, "events", event.createdById, user.id);
+  const isAdmin = perms.role === "ADMIN" || perms.isFinanceAdmin;
 
   const showRehearsalSongs = features.rehearsalTracking && event.type === "REHEARSAL";
   const rehearsalSongs = showRehearsalSongs ? await getRehearsalSongs(eventId) : [];
   const rehearsalLibrary =
-    showRehearsalSongs && canManage
+    showRehearsalSongs && canTrackRehearsal
       ? await prisma.song.findMany({
           where: { bandId, status: { notIn: ["PROPOSED", "ARCHIVED"] } },
           select: { id: true, title: true },
@@ -202,7 +208,7 @@ export default async function EventDetailPage({
               {locationLabel && (
                 <>
                   {" · "}
-                  {event.place && canManage ? (
+                  {event.place && canEditLocations ? (
                     <Link
                       href={`/bands/${bandId}/locations/${event.place.id}/edit`}
                       className="text-foreground hover:text-primary hover:underline"
@@ -328,7 +334,7 @@ export default async function EventDetailPage({
                 assignedToName: l.assignedToName,
               }))}
               members={lineupMembers}
-              readOnly={!canManage}
+              readOnly={!canEditLineup}
             />
           </div>
         </Card>
@@ -337,7 +343,7 @@ export default async function EventDetailPage({
       <Card>
         <div className="flex items-center justify-between">
           <h2 className="font-semibold text-foreground">{t("setlists")}</h2>
-          {canManage && (
+          {canLinkSetlists && (
             <Link href={`/bands/${bandId}/setlists/new?eventId=${eventId}`}>
               <Button variant="secondary" size="sm">
                 <Plus className="h-4 w-4" />
@@ -361,7 +367,7 @@ export default async function EventDetailPage({
               >
                 {s.name}
               </Link>
-              {canManage && (
+              {canLinkSetlists && (
                 <form action={unlinkSetlistFromEventAction.bind(null, bandId, s.id, eventId)}>
                   <button type="submit" className="text-xs text-muted hover:text-danger">
                     {t("unlink")}
@@ -371,7 +377,7 @@ export default async function EventDetailPage({
             </div>
           ))}
         </div>
-        {canManage && otherSetlists.length > 0 && (
+        {canLinkSetlists && otherSetlists.length > 0 && (
           <form
             action={linkSetlistToEventAction.bind(null, bandId, eventId)}
             className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3"
@@ -408,7 +414,7 @@ export default async function EventDetailPage({
         <Card>
           <h2 className="font-semibold text-foreground">{t("rehearsalSongs.title")}</h2>
           <p className="mt-1 text-sm text-muted">{t("rehearsalSongs.hint")}</p>
-          {canManage ? (
+          {canTrackRehearsal ? (
             <RehearsalSongsEditor
               bandId={bandId}
               entries={rehearsalSongs}
@@ -444,7 +450,7 @@ export default async function EventDetailPage({
         <Card>
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-foreground">{t("packlists")}</h2>
-            {canManage && (
+            {canLinkPacklists && (
               <Link href={`/bands/${bandId}/equipment/packlists?eventId=${eventId}`}>
                 <Button variant="secondary" size="sm">
                   <Plus className="h-4 w-4" />
@@ -468,7 +474,7 @@ export default async function EventDetailPage({
                 >
                   {p.name}
                 </Link>
-                {canManage && (
+                {canLinkPacklists && (
                   <form action={unlinkPacklistFromEventAction.bind(null, bandId, p.id, eventId)}>
                     <button type="submit" className="text-xs text-muted hover:text-danger">
                       {t("unlink")}
@@ -478,7 +484,7 @@ export default async function EventDetailPage({
               </div>
             ))}
           </div>
-          {canManage && otherPacklists.length > 0 && (
+          {canLinkPacklists && otherPacklists.length > 0 && (
             <form
               action={linkPacklistToEventAction.bind(null, bandId, eventId)}
               className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3"
@@ -514,7 +520,7 @@ export default async function EventDetailPage({
 
       <Card>
         <h2 className="font-semibold text-foreground">{t("files")}</h2>
-        {canManage && (
+        {canAddFiles && (
           <div className="mt-3">
             <MinimalFileUpload
               action={uploadEventFileAction.bind(null, bandId, eventId)}
@@ -532,7 +538,7 @@ export default async function EventDetailPage({
             publicLinksEnabled={membership.band.publicFileLinksEnabled}
           />
         </div>
-        {canManage && otherFiles.length > 0 && (
+        {canAddFiles && otherFiles.length > 0 && (
           <form
             action={linkBandFileToEventAction.bind(null, bandId, eventId)}
             className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3"

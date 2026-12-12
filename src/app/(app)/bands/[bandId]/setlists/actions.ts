@@ -2,7 +2,7 @@
 
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { getSetlistSchema } from "@/lib/validation";
 import { serializeCues, type Cue } from "@/lib/setlist-cues";
 import type { AnnotationValues } from "@/components/cue-annotation-editor";
@@ -125,9 +125,9 @@ export async function createSetlistAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { membership } = await requireMembership(bandId);
+  const { can } = await requireMembership(bandId);
   const t = await getTranslations("validation");
-  if (!canManageContent(membership.role)) {
+  if (!can("setlists", "EDIT")) {
     const tSetlists = await getTranslations("setlists");
     return { error: tSetlists("guestsCannotCreate") };
   }
@@ -183,8 +183,8 @@ export async function createSetlistAction(
 }
 
 export async function linkSetlistToEventAction(bandId: string, eventId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
 
   const setlistId = formData.get("setlistId") as string;
   if (!setlistId) return;
@@ -201,8 +201,8 @@ export async function linkSetlistToEventAction(bandId: string, eventId: string, 
 }
 
 export async function unlinkSetlistFromEventAction(bandId: string, setlistId: string, eventId: string) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
 
   await prisma.setlist.update({
     where: { id: setlistId, bandId },
@@ -213,8 +213,8 @@ export async function unlinkSetlistFromEventAction(bandId: string, setlistId: st
 }
 
 export async function deleteSetlistAction(bandId: string, setlistId: string) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
 
   await prisma.setlist.delete({ where: { id: setlistId, bandId } });
   revalidatePath(`/bands/${bandId}/setlists`);
@@ -222,8 +222,8 @@ export async function deleteSetlistAction(bandId: string, setlistId: string) {
 }
 
 export async function addSongToSetlistAction(bandId: string, setlistId: string, songId: string) {
-  const { user, membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { user, can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
   await freezePastSetlistSnapshotsIfNeeded(setlistId);
 
   const [maxOrder, songNote] = await Promise.all([
@@ -255,8 +255,8 @@ export async function addSongToSetlistAction(bandId: string, setlistId: string, 
 }
 
 export async function addCustomItemAction(bandId: string, setlistId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
 
   const customTitle = (formData.get("customTitle") as string)?.trim();
   if (!customTitle) return;
@@ -284,8 +284,8 @@ export async function addCustomItemAction(bandId: string, setlistId: string, for
 }
 
 export async function addCommentAction(bandId: string, setlistId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
 
   const text = (formData.get("text") as string)?.trim();
   if (!text) return;
@@ -305,8 +305,8 @@ export async function addCommentAction(bandId: string, setlistId: string, formDa
 }
 
 export async function addSectionAction(bandId: string, setlistId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
   await freezePastSetlistSnapshotsIfNeeded(setlistId);
 
   const label = (formData.get("label") as string)?.trim() || null;
@@ -329,8 +329,8 @@ export async function setItemNumberingAction(
   itemId: string,
   excludeFromNumbering: boolean
 ) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
   await freezePastSetlistSnapshotsIfNeeded(setlistId);
 
   await prisma.setlistItem.update({
@@ -341,8 +341,8 @@ export async function setItemNumberingAction(
 }
 
 export async function removeSetlistItemAction(bandId: string, setlistId: string, itemId: string) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
   await freezePastSetlistSnapshotsIfNeeded(setlistId);
 
   await prisma.setlistItem.delete({ where: { id: itemId, setlistId } });
@@ -354,8 +354,8 @@ export async function reorderSetlistItemsAction(
   setlistId: string,
   orderedItemIds: string[]
 ) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
   await freezePastSetlistSnapshotsIfNeeded(setlistId);
 
   await prisma.$transaction(
@@ -407,8 +407,8 @@ export async function saveEquipmentIconDisplayAction(
   setlistId: string,
   formData: FormData
 ) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
 
   const value = formData.get("equipmentIconDisplay");
   if (value !== "IN_TAG" && value !== "LARGE" && value !== "HIDDEN") return;
@@ -422,8 +422,8 @@ export async function saveEquipmentIconDisplayAction(
 }
 
 export async function saveSetlistTechNotesAction(bandId: string, setlistId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
 
   const techNotes = ((formData.get("techNotes") as string) ?? "").trim() || null;
   await prisma.setlist.update({
@@ -440,8 +440,8 @@ export async function saveItemTechNoteAction(
   itemId: string,
   formData: FormData
 ) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
 
   const techNotes = ((formData.get("techNotes") as string) ?? "").trim() || null;
   await prisma.setlistItem.update({
@@ -487,8 +487,8 @@ export async function toggleSegueAction(
   itemId: string,
   segueToNext: boolean
 ) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("setlists", "EDIT")) return;
   await freezePastSetlistSnapshotsIfNeeded(setlistId);
 
   await prisma.setlistItem.update({

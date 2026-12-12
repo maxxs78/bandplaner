@@ -8,11 +8,15 @@ import { FeatureTogglesForm } from "@/components/feature-toggles-form";
 import { BandSettingsForm } from "@/components/band-settings-form";
 import { FinanceAdminsForm } from "@/components/finance-admins-form";
 import { LineupRolesForm } from "@/components/lineup-roles-form";
+import { MemberPermissionsForm } from "@/components/member-permissions-form";
+import { DEFAULT_GUEST_PERMISSIONS, parseMemberPermissions, type PermissionArea } from "@/lib/band-permissions";
+import { getEnabledFeatures } from "@/lib/features";
 import {
   updateBandFeaturesAction,
   updateBandSettingsAction,
   updateFinanceAdminsAction,
   updateLineupRolesAction,
+  updateMemberPermissionsAction,
 } from "./actions";
 
 export default async function BandSettingsPage({
@@ -45,6 +49,11 @@ export default async function BandSettingsPage({
   const members = memberships.map((m) => m.user);
   const financeAdminIds = financeAdmins.map((f) => f.userId);
   const t = await getTranslations("bandSettings");
+  const features = getEnabledFeatures(membership.band);
+  const hiddenPermissionAreas: PermissionArea[] = [
+    ...(features.equipment ? [] : (["equipment"] as const)),
+    ...(features.locations ? [] : (["locations"] as const)),
+  ];
 
   return (
     <div className="mx-auto max-w-lg space-y-8">
@@ -66,6 +75,23 @@ export default async function BandSettingsPage({
             initialRehearsalTrackingEnabled={membership.band.rehearsalTrackingEnabled}
             initialChatEnabled={membership.band.chatEnabled}
             initialDatePollsEnabled={membership.band.datePollsEnabled}
+          />
+        </Card>
+      </div>
+
+      <div>
+        <h2 className="text-lg font-semibold text-foreground">{t("memberPermissions.title")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("memberPermissions.hint")}</p>
+        <Card className="mt-4">
+          <MemberPermissionsForm
+            action={updateMemberPermissionsAction.bind(null, bandId)}
+            initialPermissions={parseMemberPermissions(membership.band.memberPermissions)}
+            initialGuestPermissions={parseMemberPermissions(
+              membership.band.guestPermissions,
+              DEFAULT_GUEST_PERMISSIONS
+            )}
+            hiddenAreas={hiddenPermissionAreas}
+            showFinance={features.finance}
           />
         </Card>
       </div>

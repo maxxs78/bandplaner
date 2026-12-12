@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
+import { requireMembership, canManageBandContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { updateLocationAction, uploadLocationFileAction, geocodeAddressAction, reverseGeocodeAction } from "../../actions";
@@ -21,9 +21,9 @@ export default async function EditLocationPage({
   params: Promise<{ bandId: string; locationId: string }>;
 }) {
   const { bandId, locationId } = await params;
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, isFinanceAdmin, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).locations) redirect(`/bands/${bandId}`);
-  if (!canManageContent(membership.role)) redirect(`/bands/${bandId}/locations`);
+  if (!can("locations", "EDIT")) redirect(`/bands/${bandId}/locations`);
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
   const t = await getTranslations("locations");
   const tFiles = await getTranslations("bandFiles.linkExisting");

@@ -4,6 +4,7 @@ import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { Card } from "@/components/ui/card";
 import { AbsenceForm } from "@/components/absence-form";
+import { AbsenceRow } from "@/components/absence-row";
 import { DeleteButton } from "@/components/delete-button";
 import { deleteAbsenceAction } from "./actions";
 import clsx from "clsx";
@@ -20,7 +21,7 @@ export default async function AvailabilityPage({
   params: Promise<{ bandId: string }>;
 }) {
   const { bandId } = await params;
-  const { user } = await requireMembership(bandId);
+  const { user, membership } = await requireMembership(bandId);
   const t = await getTranslations("availabilityPage");
   const format = await getFormatter();
 
@@ -115,23 +116,35 @@ export default async function AvailabilityPage({
           {absences.length === 0 && (
             <p className="text-sm text-muted">{t("noAbsences")}</p>
           )}
-          {absences.map((a) => (
-            <Card key={a.id} className="flex items-center justify-between">
-              <div>
-                <p className="font-medium text-foreground">{a.user.name}</p>
-                <p className="text-sm text-muted">
-                  {format.dateTime(a.startDate, { dateStyle: "medium" })} –{" "}
-                  {format.dateTime(a.endDate, { dateStyle: "medium" })}
-                  {a.reason ? ` · ${a.reason}` : ""}
-                </p>
-              </div>
-              <DeleteButton
-                action={deleteAbsenceAction.bind(null, bandId, a.id)}
-                label={t("remove")}
-                confirmMessage={t("removeConfirm")}
+          {absences.map((a) => {
+            const isOwn = a.userId === user.id;
+            return (
+              <AbsenceRow
+                key={a.id}
+                bandId={bandId}
+                name={a.user.name}
+                summary={`${format.dateTime(a.startDate, { dateStyle: "medium" })} – ${format.dateTime(a.endDate, {
+                  dateStyle: "medium",
+                })}${a.reason ? ` · ${a.reason}` : ""}`}
+                absence={{
+                  id: a.id,
+                  startDate: a.startDate.toISOString().slice(0, 10),
+                  endDate: a.endDate.toISOString().slice(0, 10),
+                  reason: a.reason ?? "",
+                }}
+                canEdit={isOwn}
+                deleteButton={
+                  isOwn || membership.role === "ADMIN" ? (
+                    <DeleteButton
+                      action={deleteAbsenceAction.bind(null, bandId, a.id)}
+                      label={t("remove")}
+                      confirmMessage={t("removeConfirm")}
+                    />
+                  ) : undefined
+                }
               />
-            </Card>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

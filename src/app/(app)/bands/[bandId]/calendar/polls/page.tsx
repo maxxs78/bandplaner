@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Plus } from "lucide-react";
 import { getTranslations, getFormatter } from "next-intl/server";
-import { requireMembership, canManageContent, isGuestAccessExpired } from "@/lib/access";
+import { requireMembership, isGuestAccessExpired } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { Card, Badge } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import { countCompleteVoters, hasAnsweredAll } from "@/lib/date-polls";
 
 export default async function DatePollsPage({ params }: { params: Promise<{ bandId: string }> }) {
   const { bandId } = await params;
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).datePolls) redirect(`/bands/${bandId}/calendar`);
 
   const t = await getTranslations("datePolls");
@@ -35,7 +35,7 @@ export default async function DatePollsPage({ params }: { params: Promise<{ band
 
   const open = polls.filter((p) => p.status === "OPEN");
   const closed = polls.filter((p) => p.status === "CLOSED");
-  const canCreate = canManageContent(membership.role);
+  const canCreate = can("events", "CONTRIBUTE");
 
   function PollRow({ poll }: { poll: (typeof polls)[number] }) {
     const awaitingMe = poll.status === "OPEN" && !hasAnsweredAll(poll.options, user.id);

@@ -7,7 +7,8 @@
     "toggleTheme": "Toggle theme",
     "delete": "Delete",
     "deleting": "Deleting…",
-    "deleteConfirmDefault": "Are you sure? This cannot be undone."
+    "deleteConfirmDefault": "Are you sure? This cannot be undone.",
+    "serverAdminUpdate": "Server administration – update available"
   },
   "datePolls": {
     "pageTitle": "Date polls",
@@ -295,7 +296,8 @@
       "needsAtLeastOneFinanceAdmin": "The band needs at least one finance admin while the finance module is enabled.",
       "invalidSelection": "Invalid selection",
       "onlyAdminsManageSettings": "Only admins can manage settings for the band",
-      "invalidGuestAccessDays": "Guest access duration must be a number between 1 and 3650 days"
+      "invalidGuestAccessDays": "Guest access duration must be a number between 1 and 3650 days",
+      "invalidPermissions": "Invalid permission settings."
     },
     "lineupRoles": {
       "title": "Lineup roles",
@@ -314,6 +316,72 @@
       "title": "Backup",
       "hint": "Download a complete backup of this band (all data and uploaded files) – to keep as a backup or to migrate the band to another server. Restoring always creates a new band; nothing is overwritten.",
       "download": "Download backup"
+    },
+    "memberPermissions": {
+      "title": "Permissions for members and guests",
+      "hint": "Decide what members (role “Member”) and guests may do in each area. Everyone can always view everything.",
+      "presets": "Presets:",
+      "presetDefault": "Default (as before)",
+      "presetRestricted": "Restricted",
+      "areas": {
+        "events": {
+          "label": "Events & date polls",
+          "hint": "Create and edit events and polls. Responding yes/no is always possible."
+        },
+        "lineup": {
+          "label": "Lineup",
+          "hint": "Set the lineup for events."
+        },
+        "songs": {
+          "label": "Songs",
+          "hint": "Edit song details, band files, links, key and BPM. Proposing and voting is always possible."
+        },
+        "setlists": {
+          "label": "Setlists",
+          "hint": "Create, edit and delete setlists and link them to events. Viewing, printing and personal notes are always possible."
+        },
+        "equipment": {
+          "label": "Equipment & packing lists",
+          "hint": "Manage band equipment and packing lists. Editing your own equipment and ticking off packing lists is always possible."
+        },
+        "locations": {
+          "label": "Locations",
+          "hint": "Create, edit and delete locations."
+        },
+        "files": {
+          "label": "Files",
+          "hint": "Upload files and link them to events, locations or equipment."
+        },
+        "finance": {
+          "label": "Finances",
+          "hint": "Members always see their own pay. Managing finances stays with the finance admins."
+        }
+      },
+      "levels": {
+        "VIEW": "View",
+        "CONTRIBUTE": "Contribute",
+        "EDIT": "Edit"
+      },
+      "financeLevels": {
+        "OWN": "Own pay only",
+        "ALL": "View full overview"
+      },
+      "levelsExplained": "View: read only. Contribute: create new items and edit your own. Edit: edit everything.",
+      "alwaysAllowed": "Always possible for members: respond to events, manage your own absences, propose and vote on songs, personal notes and practice loops.",
+      "notAffected": "Admins and finance admins are not affected. Approving or deleting songs, members and settings remain admin-only.",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved.",
+      "unsaved": "Unsaved changes",
+      "ownEquipment": "Create own equipment",
+      "ownEquipmentHint": "“Create own equipment” allows this even when band equipment can only be viewed. Editing one's own equipment is always possible.",
+      "presetGuestsViewOnly": "Guests: view only",
+      "guestNoFinance": "Guests don't see finances.",
+      "columns": {
+        "area": "Area",
+        "member": "Members",
+        "guest": "Guests"
+      }
     }
   },
   "auth": {
@@ -588,7 +656,8 @@
       "guestsCannotChangeKey": "Guests can't change the key",
       "guestsCannotChangeBpm": "Guests can't change the tempo",
       "proposalSubject": "New song proposal: {title}",
-      "proposalBody": "{name} is proposing a new song:\n\n{title}{artistSuffix}\n\nYou can vote on it."
+      "proposalBody": "{name} is proposing a new song:\n\n{title}{artistSuffix}\n\nYou can vote on it.",
+      "noPermission": "You don't have permission to do this."
     }
   },
   "practicePlayer": {
@@ -726,7 +795,8 @@
       "invalidEquipment": "Invalid equipment",
       "invalidLocation": "Invalid location",
       "newFileSubject": "New file: {filename}",
-      "newFileBody": "{name} uploaded a file:\n\n{filename}"
+      "newFileBody": "{name} uploaded a file:\n\n{filename}",
+      "noPermission": "You don't have permission to do this."
     }
   },
   "fileEdit": {
@@ -912,7 +982,8 @@
       "notifyEventChangedSubject": "Event changed: {title}",
       "notifyEventChangedBody": "{name} changed an event:\n\n{title}\n{date}{locationSuffix}",
       "notifyEventCancelledSubject": "Event cancelled: {title}",
-      "notifyEventCancelledBody": "{name} deleted an event:\n\n{title}\n{date}"
+      "notifyEventCancelledBody": "{name} deleted an event:\n\n{title}\n{date}",
+      "noPermissionToCreateLocation": "You can't create new locations. Pick an existing location or enter the location as text."
     }
   },
   "event": {
@@ -1213,7 +1284,8 @@
       "event": "Event",
       "eventType": "Event type",
       "description": "Description"
-    }
+    },
+    "readOnlyOverviewHint": "You can view the band's finance overview but not change it. Entries are managed by the finance admins."
   },
   "equipment": {
     "title": "Equipment",
@@ -1338,7 +1410,9 @@
       "noPermissionToEdit": "No permission to edit this equipment",
       "noPermissionToUpload": "No permission to upload files for this equipment",
       "packlistsDisabled": "Packing lists are disabled for this band",
-      "guestsCannotCreatePacklist": "Guests cannot create packing lists"
+      "guestsCannotCreatePacklist": "Guests cannot create packing lists",
+      "noPermission": "You don't have permission to do this.",
+      "onlyOwnEquipment": "You can only add your own equipment – choose yourself as owner."
     }
   },
   "locations": {
@@ -1380,7 +1454,8 @@
       "disabledForBand": "Locations are disabled for this band",
       "guestsCannotCreate": "Guests cannot create locations",
       "guestsCannotEdit": "Guests cannot edit locations",
-      "noPermissionToUpload": "No permission to upload files for this location"
+      "noPermissionToUpload": "No permission to upload files for this location",
+      "noPermission": "You don't have permission to do this."
     }
   },
   "packlists": {
@@ -1448,7 +1523,10 @@
     "reason": "Reason (optional)",
     "reasonPlaceholder": "e.g. vacation",
     "saving": "Saving…",
-    "submit": "Add"
+    "submit": "Add",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit"
   },
   "chat": {
     "groupChat": "Group chat",
@@ -1505,7 +1583,9 @@
     "tabs": {
       "settings": "Settings & accounts",
       "bands": "Bands",
-      "backups": "Backups"
+      "backups": "Backups",
+      "update": "Updates",
+      "updateAvailable": "Update available"
     },
     "bands": {
       "title": "Bands ({count})",
@@ -1622,6 +1702,45 @@
         "wrongPassword": "The password is incorrect.",
         "failed": "The restore could not be scheduled.",
         "scheduled": "Scheduled. Now restart the server (container) to apply the backup."
+      }
+    },
+    "update": {
+      "installed": "Installed",
+      "latest": "Latest version",
+      "lastCheck": "Last checked",
+      "neverChecked": "never",
+      "checkFailed": "GitHub could not be reached. Does the server have internet access?",
+      "checkInvalid": "GitHub returned an unexpected response. Please try again later.",
+      "upToDate": "BandPlaner is up to date.",
+      "updateAvailable": "Version {version} is available{count, plural, =1 {} other { (# newer versions)}}.",
+      "checkNow": "Check now",
+      "checking": "Checking…",
+      "checkFoundUpdate": "A newer version is available.",
+      "checkUpToDate": "No newer version found.",
+      "autoCheck": "Check for updates automatically",
+      "autoCheckHint": "At most every 12 hours when the server administration is opened.",
+      "autoCheckSaved": "Setting saved.",
+      "privacy": "The check only reads the public release list on GitHub. No data about bands, accounts or this server is sent.",
+      "notesTitle": "What's new?",
+      "noNotes": "No release notes available.",
+      "openOnGitHub": "View on GitHub",
+      "howTo": "Run the update",
+      "step1": {
+        "title": "1. Create a backup",
+        "hint": "When the new version starts, the database is migrated automatically. Going back to the old version is then only possible with a backup. The server backup includes all bands, accounts and files (not the .env).",
+        "done": "Backup available: {name}",
+        "create": "Create server backup",
+        "creating": "Creating backup…",
+        "created": "Backup created",
+        "skip": "I want to continue without a backup and understand that I cannot go back."
+      },
+      "step2": {
+        "title": "2. Update to version {version}",
+        "locked": "Create a backup first, or confirm that you want to continue without one.",
+        "hint": "On the server, run this in the folder containing docker-compose.yml:",
+        "pinned": "If docker-compose.yml pins a version instead of “latest”, change it to {image}:{version} first.",
+        "migrations": "The container restarts, migrates the database and is reachable again after about a minute.",
+        "rollback": "To go back: set {image}:{version}, restart and restore the backup under Backups."
       }
     }
   }

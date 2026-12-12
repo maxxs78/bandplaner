@@ -2,6 +2,13 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import type { Membership, Role } from "@/generated/prisma/client";
+import {
+  hasPermission,
+  permissionsForRole,
+  type PermissionArea,
+  type PermissionContext,
+  type PermissionLevel,
+} from "@/lib/band-permissions";
 
 export async function requireUser() {
   const session = await auth();
@@ -79,7 +86,16 @@ export async function requireMembership(bandId: string) {
   if (isGuestAccessExpired(membership)) {
     redirect("/dashboard?accessExpired=1");
   }
-  return { user, membership, isFinanceAdmin: financeAdmin !== null };
+  const isFinanceAdmin = financeAdmin !== null;
+  // Rechte-Matrix der Band (siehe src/lib/band-permissions.ts) - perms an
+  // Client-Komponenten weiterreichbar, can() nur serverseitig.
+  const perms: PermissionContext = {
+    role: membership.role,
+    isFinanceAdmin,
+    permissions: permissionsForRole(membership.role, membership.band),
+  };
+  const can = (area: PermissionArea, level: PermissionLevel) => hasPermission(perms, area, level);
+  return { user, membership, isFinanceAdmin, perms, can };
 }
 
 const ROLE_RANK: Record<Role, number> = {

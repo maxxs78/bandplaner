@@ -42,8 +42,9 @@ export default async function SongDetailPage({
   params: Promise<{ bandId: string; songId: string }>;
 }) {
   const { bandId, songId } = await params;
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, isFinanceAdmin, can } = await requireMembership(bandId);
   const canManage = canManageContent(membership.role);
+  const canEditSong = can("songs", "EDIT");
   // Bewusst strikt (nur echte Admins): steuert Sichtbarkeit fremder privater Dateien
   // sowie das endgültige Löschen - beides nicht auf Finanzadmins erweitert.
   const isAdmin = canManageBand(membership.role);
@@ -157,7 +158,7 @@ export default async function SongDetailPage({
             {td("byPerson", { name: song.proposedBy.name })}
           </p>
         )}
-        {canManage && (
+        {canEditSong && (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Link href={`/bands/${bandId}/songs/${songId}/edit`}>
               <Button variant="secondary" size="sm">
@@ -271,7 +272,7 @@ export default async function SongDetailPage({
                     <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                     <span className="truncate">{link.label || link.url}</span>
                   </a>
-                  {canManage && (
+                  {canEditSong && (
                     <SongLinkDeleteButton
                       action={deleteSongLinkAction.bind(null, bandId, songId, link.id)}
                     />
@@ -286,7 +287,7 @@ export default async function SongDetailPage({
             );
           })}
         </div>
-        {canManage && (
+        {canEditSong && (
           <div className="mt-3">
             <SongLinkForm action={addSongLinkAction.bind(null, bandId, songId)} />
           </div>
@@ -311,19 +312,19 @@ export default async function SongDetailPage({
             songTimeSignature={song.timeSignature}
             songCountInBeats={song.countInBeats}
             songClickOffsetMs={song.clickOffsetMs}
-            canManageSong={canManage}
+            canManageSong={canEditSong}
             practiceLoops={song.practiceLoops.map((l) => ({
               id: l.id,
               name: l.name,
               startSec: l.startSec,
               endSec: l.endSec,
-              canDelete: canManage || l.createdById === user.id,
+              canDelete: canEditSong || l.createdById === user.id,
             }))}
           />
         </div>
-        {canManage && (
+        {(canManage || canEditSong) && (
           <div className="mt-4 border-t border-border pt-4">
-            <SongFileUpload action={uploadSongFileAction.bind(null, bandId, songId)} />
+            <SongFileUpload action={uploadSongFileAction.bind(null, bandId, songId)} privateOnly={!canEditSong} />
           </div>
         )}
       </Card>

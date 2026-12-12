@@ -11,7 +11,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { getTranslations, getFormatter } from "next-intl/server";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { Card, Badge } from "@/components/ui/card";
 import {
@@ -29,9 +29,10 @@ export default async function BandOverviewPage({
   params: Promise<{ bandId: string }>;
 }) {
   const { bandId } = await params;
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, can } = await requireMembership(bandId);
   const band = membership.band;
-  const canManage = canManageContent(membership.role);
+  // Hinweis "Songs ohne Tonart/BPM" nur fuer Personen, die Songs bearbeiten duerfen.
+  const canManage = can("songs", "EDIT");
   const t = await getTranslations("overview");
   const tEventTypes = await getTranslations("calendar.eventTypes");
   const eventTypeLabels = getEventTypeLabels(tEventTypes);

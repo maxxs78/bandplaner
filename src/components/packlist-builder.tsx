@@ -62,6 +62,7 @@ export function PacklistBuilder({
   catalogEquipment,
   members,
   readOnly = false,
+  canToggle = !readOnly,
   onToggle,
   onAssign,
   onRemove,
@@ -72,6 +73,8 @@ export function PacklistBuilder({
   catalogEquipment: CatalogEquipment[];
   members: Member[];
   readOnly?: boolean;
+  /** Abhaken unabhaengig vom Bearbeiten der Liste (Standard: wie !readOnly). */
+  canToggle?: boolean;
   onToggle: (itemId: string, checked: boolean) => Promise<void>;
   onAssign: (itemId: string, userId: string) => Promise<void>;
   onRemove: (itemId: string) => Promise<void>;
@@ -196,7 +199,7 @@ export function PacklistBuilder({
           type="button"
           role="checkbox"
           aria-checked={item.checked}
-          disabled={readOnly}
+          disabled={!canToggle}
           onClick={() => handleToggle(item.id, !item.checked)}
           className={clsx(
             "flex h-6 w-6 shrink-0 items-center justify-center rounded-md border-2 transition",

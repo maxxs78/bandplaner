@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { Card } from "@/components/ui/card";
@@ -17,10 +17,10 @@ export default async function LocationsPage({
   params: Promise<{ bandId: string }>;
 }) {
   const { bandId } = await params;
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   const features = getEnabledFeatures(membership.band);
   if (!features.locations) redirect(`/bands/${bandId}`);
-  const canManage = canManageContent(membership.role);
+  const canManage = can("locations", "EDIT");
   const t = await getTranslations("locations");
 
   const locations = await prisma.location.findMany({

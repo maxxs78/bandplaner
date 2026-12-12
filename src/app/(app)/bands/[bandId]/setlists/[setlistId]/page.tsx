@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Clock, Printer, Save, ClipboardList } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
@@ -34,8 +34,8 @@ export default async function SetlistDetailPage({
 }) {
   const { bandId, setlistId } = await params;
   const { eventId: requestedEventId } = await searchParams;
-  const { user, membership } = await requireMembership(bandId);
-  const canManage = canManageContent(membership.role);
+  const { user, membership, can } = await requireMembership(bandId);
+  const canManage = can("setlists", "EDIT");
   const features = getEnabledFeatures(membership.band);
   const t = await getTranslations("setlists.detail");
 

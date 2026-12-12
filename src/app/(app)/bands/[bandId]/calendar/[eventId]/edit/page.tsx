@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { format } from "date-fns";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
+import { canEditOwned } from "@/lib/band-permissions";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { updateEventAction } from "../../actions";
@@ -14,7 +15,7 @@ export default async function EditEventPage({
   params: Promise<{ bandId: string; eventId: string }>;
 }) {
   const { bandId, eventId } = await params;
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, perms, can } = await requireMembership(bandId);
 
   const event = await prisma.event.findUnique({
     where: { id: eventId, bandId },
@@ -22,9 +23,7 @@ export default async function EditEventPage({
   });
   if (!event) notFound();
 
-  const canEdit =
-    canManageBandContent(membership.role, isFinanceAdmin) ||
-    (canManageContent(membership.role) && event.createdById === user.id);
+  const canEdit = canEditOwned(perms, "events", event.createdById, user.id);
   if (!canEdit) {
     redirect(`/bands/${bandId}/calendar/${eventId}`);
   }
@@ -55,6 +54,7 @@ export default async function EditEventPage({
           members={members}
           currentUserId={user.id}
           locations={features.locations ? locations : undefined}
+          canCreateLocation={can("locations", "EDIT")}
           defaultValues={{
             title: event.title,
             type: event.type,

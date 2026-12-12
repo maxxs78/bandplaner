@@ -62,6 +62,10 @@ export interface BackupBand {
   rehearsalTrackingEnabled: boolean;
   chatEnabled: boolean;
   datePollsEnabled: boolean;
+  /** Rechte-Matrix (JSON, siehe band-permissions.ts) - fehlt in aelteren Backups. */
+  memberPermissions?: string;
+  /** Rechte-Matrix fuer Gaeste (JSON) - fehlt in aelteren Backups. */
+  guestPermissions?: string;
 }
 
 export interface BackupMembership {

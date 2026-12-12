@@ -33,7 +33,7 @@ export default async function DatePollDetailPage({
   params: Promise<{ bandId: string; pollId: string }>;
 }) {
   const { bandId, pollId } = await params;
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, perms } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).datePolls) redirect(`/bands/${bandId}/calendar`);
 
   const poll = await prisma.datePoll.findUnique({
@@ -74,7 +74,7 @@ export default async function DatePollDetailPage({
       : [];
 
   const isOpen = poll.status === "OPEN";
-  const canManage = canManagePoll(membership.role, isFinanceAdmin, user.id, poll);
+  const canManage = canManagePoll(perms, user.id, poll);
   const tallies = poll.options.map((o) => ({ id: o.id, tally: tallyVotes(o.votes) }));
   const best = isOpen ? bestOptionIds(tallies) : new Set<string>();
   const myVotes = new Map(

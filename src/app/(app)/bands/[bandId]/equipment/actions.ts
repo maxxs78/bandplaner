@@ -3,6 +3,7 @@
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { requireMembership, canManageContent } from "@/lib/access";
+import { canCreateOwnEquipment, hasPermission, type PermissionContext } from "@/lib/band-permissions";
 import { getEnabledFeatures } from "@/lib/features";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { getEquipmentSchema, getPacklistSchema } from "@/lib/validation";
@@ -10,7 +11,6 @@ import { isEquipmentIconKey } from "@/lib/equipment-icons";
 import { uploadBandFileAction } from "../files/actions";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import type { Role } from "@/generated/prisma/client";
 
 export type FormState = { error?: string } | undefined;
 
@@ -21,7 +21,7 @@ export type FormState = { error?: string } | undefined;
  * welcher Band man sich gerade befindet (kein Admin-Override, da das Item nicht
  * "der Band" gehört).
  */
-async function canEditEquipment(bandId: string, equipmentId: string, userId: string, role: Role) {
+async function canEditEquipment(bandId: string, equipmentId: string, userId: string, perms: PermissionContext) {
   const equipment = await prisma.equipment.findUnique({
     where: { id: equipmentId },
     select: { ownerBandId: true, ownerUserId: true },
@@ -30,7 +30,7 @@ async function canEditEquipment(bandId: string, equipmentId: string, userId: str
 
   if (equipment.ownerUserId) return equipment.ownerUserId === userId;
   if (equipment.ownerBandId !== bandId) return false;
-  return canManageContent(role);
+  return hasPermission(perms, "equipment", "EDIT");
 }
 
 export async function createEquipmentAction(
@@ -38,13 +38,15 @@ export async function createEquipmentAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { membership } = await requireMembership(bandId);
+  const { user, membership, perms, can } = await requireMembership(bandId);
   const ta = await getTranslations("equipment.actions");
   if (!getEnabledFeatures(membership.band).equipment) {
     return { error: ta("disabledForBand") };
   }
-  if (!canManageContent(membership.role)) {
-    return { error: ta("guestsCannotCreate") };
+  // Ohne "Equipment bearbeiten" nur eigenes Equipment (Rechte-Matrix: ownEquipment).
+  const canEditBandEquipment = can("equipment", "EDIT");
+  if (!canEditBandEquipment && !canCreateOwnEquipment(perms)) {
+    return { error: ta("noPermission") };
   }
 
   const t = await getTranslations("validation");
@@ -63,6 +65,9 @@ export async function createEquipmentAction(
   }
 
   const ownerUserId = parsed.data.ownerId || null;
+  if (!canEditBandEquipment && ownerUserId !== user.id) {
+    return { error: ta("onlyOwnEquipment") };
+  }
   const responsibleId = parsed.data.responsibleId || null;
   for (const userId of [ownerUserId, responsibleId].filter((id): id is string => Boolean(id))) {
     const member = await prisma.membership.findUnique({ where: { userId_bandId: { userId, bandId } } });
@@ -95,12 +100,12 @@ export async function updateEquipmentAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, perms } = await requireMembership(bandId);
   const ta = await getTranslations("equipment.actions");
   if (!getEnabledFeatures(membership.band).equipment) {
     return { error: ta("disabledForBand") };
   }
-  if (!(await canEditEquipment(bandId, equipmentId, user.id, membership.role))) {
+  if (!(await canEditEquipment(bandId, equipmentId, user.id, perms))) {
     return { error: ta("noPermissionToEdit") };
   }
 
@@ -120,6 +125,10 @@ export async function updateEquipmentAction(
   }
 
   const ownerUserId = parsed.data.ownerId || null;
+  // Eigenes Equipment ohne "Equipment bearbeiten" nicht an die Band oder andere uebertragen.
+  if (!hasPermission(perms, "equipment", "EDIT") && ownerUserId !== user.id) {
+    return { error: ta("onlyOwnEquipment") };
+  }
   const responsibleId = parsed.data.responsibleId || null;
   for (const userId of [ownerUserId, responsibleId].filter((id): id is string => Boolean(id))) {
     const member = await prisma.membership.findUnique({ where: { userId_bandId: { userId, bandId } } });
@@ -148,9 +157,9 @@ export async function updateEquipmentAction(
 }
 
 export async function deleteEquipmentAction(bandId: string, equipmentId: string) {
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, perms } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).equipment) return;
-  if (!(await canEditEquipment(bandId, equipmentId, user.id, membership.role))) return;
+  if (!(await canEditEquipment(bandId, equipmentId, user.id, perms))) return;
 
   await prisma.equipment.delete({ where: { id: equipmentId } });
   revalidatePath(`/bands/${bandId}/equipment`);
@@ -211,13 +220,13 @@ export async function createPacklistAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   const ta = await getTranslations("equipment.actions");
   if (!getEnabledFeatures(membership.band).packlists) {
     return { error: ta("packlistsDisabled") };
   }
-  if (!canManageContent(membership.role)) {
-    return { error: ta("guestsCannotCreatePacklist") };
+  if (!can("equipment", "EDIT")) {
+    return { error: ta("noPermission") };
   }
 
   const t = await getTranslations("validation");
@@ -248,9 +257,9 @@ export async function createPacklistAction(
 }
 
 export async function deletePacklistAction(bandId: string, packlistId: string) {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) return;
-  if (!canManageContent(membership.role)) return;
+  if (!can("equipment", "EDIT")) return;
 
   await prisma.packlist.delete({ where: { id: packlistId, bandId } });
   revalidatePath(`/bands/${bandId}/equipment/packlists`);
@@ -258,9 +267,9 @@ export async function deletePacklistAction(bandId: string, packlistId: string) {
 }
 
 export async function linkPacklistToEventAction(bandId: string, eventId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) return;
-  if (!canManageContent(membership.role)) return;
+  if (!can("equipment", "EDIT")) return;
 
   const packlistId = formData.get("packlistId") as string;
   if (!packlistId) return;
@@ -277,9 +286,9 @@ export async function linkPacklistToEventAction(bandId: string, eventId: string,
 }
 
 export async function unlinkPacklistFromEventAction(bandId: string, packlistId: string, eventId: string) {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) return;
-  if (!canManageContent(membership.role)) return;
+  if (!can("equipment", "EDIT")) return;
 
   await prisma.packlist.update({
     where: { id: packlistId, bandId },
@@ -290,9 +299,9 @@ export async function unlinkPacklistFromEventAction(bandId: string, packlistId: 
 }
 
 export async function addPacklistEquipmentAction(bandId: string, packlistId: string, equipmentId: string) {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) return;
-  if (!canManageContent(membership.role)) return;
+  if (!can("equipment", "EDIT")) return;
   await freezePastPacklistSnapshotsIfNeeded(packlistId);
 
   const [maxOrder, equipment] = await Promise.all([
@@ -321,9 +330,9 @@ export async function addPacklistEquipmentAction(bandId: string, packlistId: str
 }
 
 export async function addPacklistCustomItemAction(bandId: string, packlistId: string, formData: FormData) {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) return;
-  if (!canManageContent(membership.role)) return;
+  if (!can("equipment", "EDIT")) return;
 
   const customName = (formData.get("customName") as string)?.trim();
   if (!customName) return;
@@ -346,9 +355,9 @@ export async function addPacklistCustomItemAction(bandId: string, packlistId: st
 }
 
 export async function removePacklistItemAction(bandId: string, packlistId: string, itemId: string) {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) return;
-  if (!canManageContent(membership.role)) return;
+  if (!can("equipment", "EDIT")) return;
   await freezePastPacklistSnapshotsIfNeeded(packlistId);
 
   await prisma.packlistItem.delete({ where: { id: itemId, packlistId } });
@@ -362,9 +371,11 @@ export async function togglePacklistItemAction(
   eventId: string | null,
   checked: boolean
 ) {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) return;
-  if (!canManageContent(membership.role)) return;
+  // Abhaken (z. B. beim Einpacken am Gig) bleibt fuer alle Nicht-Gaeste erlaubt -
+  // unabhaengig von der Rechte-Matrix; Gaeste mit "Equipment bearbeiten" ebenso.
+  if (!canManageContent(membership.role) && !can("equipment", "EDIT")) return;
 
   if (eventId) {
     await prisma.packlistItemEventStatus.upsert({
@@ -388,9 +399,9 @@ export async function assignPacklistItemAction(
   eventId: string | null,
   assignedToId: string
 ) {
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) return;
-  if (!canManageContent(membership.role)) return;
+  if (!can("equipment", "EDIT")) return;
 
   if (eventId) {
     await prisma.packlistItemEventStatus.upsert({
@@ -413,12 +424,12 @@ export async function uploadEquipmentFileAction(
   prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, perms } = await requireMembership(bandId);
   const ta = await getTranslations("equipment.actions");
   if (!getEnabledFeatures(membership.band).equipment) {
     return { error: ta("disabledForBand") };
   }
-  if (!(await canEditEquipment(bandId, equipmentId, user.id, membership.role))) {
+  if (!(await canEditEquipment(bandId, equipmentId, user.id, perms))) {
     return { error: ta("noPermissionToUpload") };
   }
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { createEventAction } from "../actions";
@@ -13,8 +13,8 @@ export default async function NewEventPage({
   params: Promise<{ bandId: string }>;
 }) {
   const { bandId } = await params;
-  const { user, membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) {
+  const { user, membership, can } = await requireMembership(bandId);
+  if (!can("events", "CONTRIBUTE")) {
     redirect(`/bands/${bandId}/calendar`);
   }
   const boundAction = createEventAction.bind(null, bandId);
@@ -44,6 +44,7 @@ export default async function NewEventPage({
           members={members}
           currentUserId={user.id}
           locations={features.locations ? locations : undefined}
+          canCreateLocation={can("locations", "EDIT")}
         />
       </Card>
     </div>

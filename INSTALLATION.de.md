@@ -137,6 +137,8 @@ Kein `git pull` nötig – bei der Image-Variante genügen `docker-compose.yml` 
 
 *(Selbst-Bauen-Variante: `git pull` und danach `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.)*
 
+**Update-Hinweis in der App:** Unter **Server-Administration → Updates** sieht man die installierte und die neueste Version samt Versionshinweisen. Dort lässt sich vor dem Update ein Server-Backup erstellen, danach erscheint diese Anleitung. Die App prüft dafür höchstens alle 12 Stunden die öffentliche Release-Liste bei GitHub. Es werden keine Daten übertragen, und die automatische Prüfung lässt sich dort abschalten. Das Update selbst führt die App nicht aus: Dafür bräuchte der Container Zugriff auf Docker, und das wäre ein Sicherheitsrisiko.
+
 ### 2.7 Backup (generisch)
 
 Die drei Volumes enthalten alle produktiven Daten. Einfachster Weg für ein Ad-hoc-Backup:

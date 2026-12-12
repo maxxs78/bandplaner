@@ -8,6 +8,11 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { resolveStoredFilePath } from "@/lib/uploads";
 import {
+  DEFAULT_GUEST_PERMISSIONS,
+  parseMemberPermissions,
+  serializeMemberPermissions,
+} from "@/lib/band-permissions";
+import {
   BACKUP_FORMAT_VERSION,
   BACKUP_FILE_PREFIXES,
   BACKUP_MAX_ENTRY_COUNT,
@@ -297,6 +302,12 @@ async function createBandFromManifest(
       rehearsalTrackingEnabled: band.rehearsalTrackingEnabled,
       chatEnabled: band.chatEnabled,
       datePollsEnabled: band.datePollsEnabled ?? false,
+      // Ungueltige Werte fallen beim Lesen ohnehin auf den Standard zurueck.
+      memberPermissions: serializeMemberPermissions(parseMemberPermissions(band.memberPermissions)),
+      guestPermissions: serializeMemberPermissions(
+        parseMemberPermissions(band.guestPermissions, DEFAULT_GUEST_PERMISSIONS),
+        DEFAULT_GUEST_PERMISSIONS
+      ),
     },
   });
   const bandId = newBand.id;

@@ -99,7 +99,10 @@ export function SongFileList({
               <FileEditButton
                 filename={file.filename}
                 visibility={file.visibility}
-                visibilityOptions={getSongFileVisibilityOptions(tUpload)}
+                visibilityOptions={getSongFileVisibilityOptions(tUpload).filter(
+                  // Ohne "Songs bearbeiten" darf eine private Datei nicht fuer die Band freigegeben werden.
+                  (v) => canManageSong || file.visibility === "BAND" || v.value === "PRIVATE"
+                )}
                 action={updateSongFileAction.bind(null, bandId, songId, file.id)}
               />
             )}

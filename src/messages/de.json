@@ -7,7 +7,8 @@
     "toggleTheme": "Design umschalten",
     "delete": "Löschen",
     "deleting": "Wird gelöscht…",
-    "deleteConfirmDefault": "Bist du sicher? Dies kann nicht rückgängig gemacht werden."
+    "deleteConfirmDefault": "Bist du sicher? Dies kann nicht rückgängig gemacht werden.",
+    "serverAdminUpdate": "Server-Administration – Update verfügbar"
   },
   "datePolls": {
     "pageTitle": "Terminumfragen",
@@ -295,7 +296,8 @@
       "needsAtLeastOneFinanceAdmin": "Die Band braucht mindestens eine:n Finanzadmin:in, solange das Finanzmodul aktiviert ist.",
       "invalidSelection": "Ungültige Auswahl",
       "onlyAdminsManageSettings": "Nur Admins können Einstellungen für die Band verwalten",
-      "invalidGuestAccessDays": "Gastzugangsdauer muss eine Zahl zwischen 1 und 3650 Tagen sein"
+      "invalidGuestAccessDays": "Gastzugangsdauer muss eine Zahl zwischen 1 und 3650 Tagen sein",
+      "invalidPermissions": "Ungültige Rechte-Einstellung."
     },
     "lineupRoles": {
       "title": "Besetzungsrollen",
@@ -314,6 +316,72 @@
       "title": "Backup",
       "hint": "Lade ein vollständiges Backup dieser Band herunter (alle Daten und hochgeladenen Dateien) – zum Sichern oder um die Band auf einen anderen Server umzuziehen. Ein Wiederherstellen legt immer eine neue Band an, nichts wird überschrieben.",
       "download": "Backup herunterladen"
+    },
+    "memberPermissions": {
+      "title": "Rechte für Mitglieder und Gäste",
+      "hint": "Lege fest, was Mitglieder (Rolle „Mitglied“) und Gäste in den einzelnen Bereichen dürfen. Ansehen können alle immer alles.",
+      "presets": "Vorlagen:",
+      "presetDefault": "Standard (wie bisher)",
+      "presetRestricted": "Eingeschränkt",
+      "areas": {
+        "events": {
+          "label": "Termine & Terminumfragen",
+          "hint": "Termine und Umfragen anlegen und bearbeiten. Zu- und Absagen ist immer möglich."
+        },
+        "lineup": {
+          "label": "Besetzung",
+          "hint": "Die Besetzung bei Terminen festlegen."
+        },
+        "songs": {
+          "label": "Songs",
+          "hint": "Songdaten, Dateien für die Band, Links, Tonart und BPM bearbeiten. Vorschlagen und Abstimmen ist immer möglich."
+        },
+        "setlists": {
+          "label": "Setlisten",
+          "hint": "Setlisten anlegen, bearbeiten, löschen und mit Terminen verknüpfen. Ansehen, Drucken und eigene Notizen sind immer möglich."
+        },
+        "equipment": {
+          "label": "Equipment & Packlisten",
+          "hint": "Band-Equipment und Packlisten verwalten. Eigenes Equipment bearbeiten und Packlisten abhaken ist immer möglich."
+        },
+        "locations": {
+          "label": "Orte",
+          "hint": "Orte anlegen, bearbeiten und löschen."
+        },
+        "files": {
+          "label": "Dateien",
+          "hint": "Dateien hochladen und mit Terminen, Orten oder Equipment verknüpfen."
+        },
+        "finance": {
+          "label": "Finanzen",
+          "hint": "Die eigenen Gagen sehen Mitglieder immer. Verwalten bleibt bei den Finanzadmin:innen."
+        }
+      },
+      "levels": {
+        "VIEW": "Ansehen",
+        "CONTRIBUTE": "Mitwirken",
+        "EDIT": "Bearbeiten"
+      },
+      "financeLevels": {
+        "OWN": "Nur eigene Gagen",
+        "ALL": "Gesamtübersicht lesen"
+      },
+      "levelsExplained": "Ansehen: nur lesen. Mitwirken: Neues anlegen und Eigenes bearbeiten. Bearbeiten: alles bearbeiten.",
+      "alwaysAllowed": "Für Mitglieder immer möglich: zu Terminen zu- oder absagen, eigene Abwesenheiten pflegen, Songs vorschlagen und abstimmen, persönliche Notizen und Übungsschleifen.",
+      "notAffected": "Admins und Finanzadmin:innen sind davon nicht betroffen. Songs freigeben oder löschen, Mitglieder und Einstellungen bleiben den Admins vorbehalten.",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Gespeichert.",
+      "unsaved": "Ungespeicherte Änderungen",
+      "ownEquipment": "Eigenes Equipment anlegen",
+      "ownEquipmentHint": "„Eigenes Equipment anlegen“ erlaubt das auch dann, wenn Band-Equipment nur angesehen werden darf. Eigenes Equipment bearbeiten geht immer.",
+      "presetGuestsViewOnly": "Gäste: nur ansehen",
+      "guestNoFinance": "Gäste sehen keine Finanzen.",
+      "columns": {
+        "area": "Bereich",
+        "member": "Mitglieder",
+        "guest": "Gäste"
+      }
     }
   },
   "auth": {
@@ -588,7 +656,8 @@
       "guestsCannotChangeKey": "Gäste können die Tonart nicht ändern",
       "guestsCannotChangeBpm": "Gäste können das Tempo nicht ändern",
       "proposalSubject": "Neuer Songvorschlag: {title}",
-      "proposalBody": "{name} schlägt einen neuen Song vor:\n\n{title}{artistSuffix}\n\nDu kannst darüber abstimmen."
+      "proposalBody": "{name} schlägt einen neuen Song vor:\n\n{title}{artistSuffix}\n\nDu kannst darüber abstimmen.",
+      "noPermission": "Dafür fehlt dir die Berechtigung."
     }
   },
   "practicePlayer": {
@@ -726,7 +795,8 @@
       "invalidEquipment": "Ungültiges Equipment",
       "invalidLocation": "Ungültiger Ort",
       "newFileSubject": "Neue Datei: {filename}",
-      "newFileBody": "{name} hat eine Datei hochgeladen:\n\n{filename}"
+      "newFileBody": "{name} hat eine Datei hochgeladen:\n\n{filename}",
+      "noPermission": "Dafür fehlt dir die Berechtigung."
     }
   },
   "fileEdit": {
@@ -912,7 +982,8 @@
       "notifyEventChangedSubject": "Termin geändert: {title}",
       "notifyEventChangedBody": "{name} hat einen Termin geändert:\n\n{title}\n{date}{locationSuffix}",
       "notifyEventCancelledSubject": "Termin abgesagt: {title}",
-      "notifyEventCancelledBody": "{name} hat einen Termin gelöscht:\n\n{title}\n{date}"
+      "notifyEventCancelledBody": "{name} hat einen Termin gelöscht:\n\n{title}\n{date}",
+      "noPermissionToCreateLocation": "Du darfst keine neuen Orte anlegen. Wähle einen bestehenden Ort oder gib den Ort als Text ein."
     }
   },
   "event": {
@@ -1213,7 +1284,8 @@
       "event": "Termin",
       "eventType": "Auftrittsart",
       "description": "Beschreibung"
-    }
+    },
+    "readOnlyOverviewHint": "Du siehst die Finanzübersicht der Band nur lesend. Buchungen verwalten die Finanzadmin:innen."
   },
   "equipment": {
     "title": "Equipment",
@@ -1338,7 +1410,9 @@
       "noPermissionToEdit": "Keine Berechtigung, dieses Equipment zu bearbeiten",
       "noPermissionToUpload": "Keine Berechtigung, Dateien für dieses Equipment hochzuladen",
       "packlistsDisabled": "Packlisten sind für diese Band deaktiviert",
-      "guestsCannotCreatePacklist": "Gäste können keine Packlisten erstellen"
+      "guestsCannotCreatePacklist": "Gäste können keine Packlisten erstellen",
+      "noPermission": "Dafür fehlt dir die Berechtigung.",
+      "onlyOwnEquipment": "Du darfst nur eigenes Equipment anlegen – wähle dich selbst als Besitzer:in."
     }
   },
   "locations": {
@@ -1380,7 +1454,8 @@
       "disabledForBand": "Orte sind für diese Band deaktiviert",
       "guestsCannotCreate": "Gäste können keine Orte anlegen",
       "guestsCannotEdit": "Gäste können Orte nicht bearbeiten",
-      "noPermissionToUpload": "Keine Berechtigung, Dateien für diesen Ort hochzuladen"
+      "noPermissionToUpload": "Keine Berechtigung, Dateien für diesen Ort hochzuladen",
+      "noPermission": "Dafür fehlt dir die Berechtigung."
     }
   },
   "packlists": {
@@ -1448,7 +1523,10 @@
     "reason": "Grund (optional)",
     "reasonPlaceholder": "z. B. Urlaub",
     "saving": "Wird gespeichert…",
-    "submit": "Eintragen"
+    "submit": "Eintragen",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten"
   },
   "chat": {
     "groupChat": "Gruppenchat",
@@ -1505,7 +1583,9 @@
     "tabs": {
       "settings": "Einstellungen & Konten",
       "bands": "Bands",
-      "backups": "Backups"
+      "backups": "Backups",
+      "update": "Updates",
+      "updateAvailable": "Update verfügbar"
     },
     "bands": {
       "title": "Bands ({count})",
@@ -1622,6 +1702,45 @@
         "wrongPassword": "Das Passwort ist falsch.",
         "failed": "Die Wiederherstellung konnte nicht vorgemerkt werden.",
         "scheduled": "Vorgemerkt. Starte jetzt den Server (Container) neu, um das Backup einzuspielen."
+      }
+    },
+    "update": {
+      "installed": "Installiert",
+      "latest": "Neueste Version",
+      "lastCheck": "Zuletzt geprüft",
+      "neverChecked": "noch nie",
+      "checkFailed": "GitHub war nicht erreichbar. Hat der Server Internetzugang?",
+      "checkInvalid": "Die Antwort von GitHub war unerwartet. Bitte später noch einmal versuchen.",
+      "upToDate": "BandPlaner ist auf dem neuesten Stand.",
+      "updateAvailable": "Version {version} ist verfügbar{count, plural, =1 {} other { (# neuere Versionen)}}.",
+      "checkNow": "Jetzt prüfen",
+      "checking": "Prüfe…",
+      "checkFoundUpdate": "Es gibt eine neuere Version.",
+      "checkUpToDate": "Keine neuere Version gefunden.",
+      "autoCheck": "Automatisch auf Updates prüfen",
+      "autoCheckHint": "Höchstens alle 12 Stunden beim Öffnen der Server-Administration.",
+      "autoCheckSaved": "Einstellung gespeichert.",
+      "privacy": "Für die Prüfung wird nur die öffentliche Release-Liste bei GitHub gelesen. Es werden keine Daten über Bands, Konten oder diesen Server übertragen.",
+      "notesTitle": "Was ist neu?",
+      "noNotes": "Keine Versionshinweise vorhanden.",
+      "openOnGitHub": "Auf GitHub ansehen",
+      "howTo": "Update durchführen",
+      "step1": {
+        "title": "1. Backup erstellen",
+        "hint": "Beim Start der neuen Version wird die Datenbank automatisch umgestellt. Zur alten Version zurück geht es danach nur mit einem Backup. Das Server-Backup sichert alle Bands, Konten und Dateien (ohne .env).",
+        "done": "Backup vorhanden: {name}",
+        "create": "Server-Backup erstellen",
+        "creating": "Backup wird erstellt…",
+        "created": "Backup erstellt",
+        "skip": "Ich möchte ohne Backup fortfahren und weiß, dass ich dann nicht zurück kann."
+      },
+      "step2": {
+        "title": "2. Auf Version {version} aktualisieren",
+        "locked": "Erstelle zuerst ein Backup oder bestätige, dass du ohne Backup fortfahren möchtest.",
+        "hint": "Führe auf dem Server im Ordner mit der docker-compose.yml aus:",
+        "pinned": "Steht in der docker-compose.yml eine feste Version statt „latest“, trage vorher {image}:{version} ein.",
+        "migrations": "Der Container startet neu, stellt die Datenbank um und ist nach etwa einer Minute wieder erreichbar.",
+        "rollback": "Zurück zur bisherigen Version: {image}:{version} eintragen, neu starten und das Backup unter Backups einspielen."
       }
     }
   }

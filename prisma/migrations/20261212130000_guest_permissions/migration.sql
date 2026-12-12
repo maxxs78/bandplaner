@@ -1,0 +1,1 @@
+ALTER TABLE "Band" ADD COLUMN "guestPermissions" TEXT NOT NULL DEFAULT '{}';

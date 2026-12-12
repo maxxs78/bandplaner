@@ -10,8 +10,11 @@ import type { FormState } from "@/app/(app)/bands/[bandId]/songs/actions";
 
 export function SongFileUpload({
   action,
+  privateOnly = false,
 }: {
   action: (prevState: FormState, formData: FormData) => Promise<FormState>;
+  /** Ohne "Songs bearbeiten" (Rechte-Matrix) nur private Dateien hochladen. */
+  privateOnly?: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const t = useTranslations("songs.fileUpload");
@@ -27,12 +30,14 @@ export function SongFileUpload({
           className="block w-full text-sm text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-surface-muted file:px-3 file:py-2 file:text-sm file:font-medium file:text-foreground hover:file:bg-border"
         />
       </div>
-      <Select name="visibility" defaultValue="BAND" className="max-w-[14rem]">
-        {getSongFileVisibilityOptions(t).map((v) => (
-          <option key={v.value} value={v.value}>
-            {v.label}
-          </option>
-        ))}
+      <Select name="visibility" defaultValue={privateOnly ? "PRIVATE" : "BAND"} className="max-w-[14rem]">
+        {getSongFileVisibilityOptions(t)
+          .filter((v) => !privateOnly || v.value === "PRIVATE")
+          .map((v) => (
+            <option key={v.value} value={v.value}>
+              {v.label}
+            </option>
+          ))}
       </Select>
       <Button type="submit" size="sm" disabled={pending}>
         <Upload className="h-4 w-4" />

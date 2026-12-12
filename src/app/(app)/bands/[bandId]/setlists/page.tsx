@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,8 @@ export default async function SetlistsPage({
   params: Promise<{ bandId: string }>;
 }) {
   const { bandId } = await params;
-  const { membership } = await requireMembership(bandId);
-  const canCreate = canManageContent(membership.role);
+  const { can } = await requireMembership(bandId);
+  const canCreate = can("setlists", "EDIT");
   const t = await getTranslations("setlists");
 
   const setlists = await prisma.setlist.findMany({

@@ -2,7 +2,8 @@
 
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
-import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
+import { canEditOwned, type PermissionContext } from "@/lib/band-permissions";
 import { getEventSchema } from "@/lib/validation";
 import { getEnabledFeatures } from "@/lib/features";
 import { notifyBand } from "@/lib/notifications";
@@ -11,7 +12,7 @@ import { uploadBandFileAction } from "../files/actions";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
-import type { EventType, GigStatus, Role } from "@/generated/prisma/client";
+import type { EventType, GigStatus } from "@/generated/prisma/client";
 
 export type FormState = { error?: string } | undefined;
 
@@ -26,7 +27,8 @@ async function resolveEventLocation(
   bandId: string,
   locationsEnabled: boolean,
   formData: FormData,
-  textLocation: string | undefined
+  textLocation: string | undefined,
+  canCreateLocation: boolean
 ): Promise<LocationResolution | { error: string }> {
   const mode = locationsEnabled ? formData.get("locationMode") : null;
 
@@ -41,6 +43,10 @@ async function resolveEventLocation(
   }
 
   if (mode === "new") {
+    if (!canCreateLocation) {
+      const t = await getTranslations("calendar.actions");
+      return { error: t("noPermissionToCreateLocation") };
+    }
     const name = String(formData.get("newLocationName") || "").trim();
     if (!name) {
       const t = await getTranslations("validation");
@@ -77,9 +83,9 @@ export async function createEventAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, can } = await requireMembership(bandId);
   const t = await getTranslations("calendar.actions");
-  if (!canManageContent(membership.role)) {
+  if (!can("events", "CONTRIBUTE")) {
     return { error: t("guestsCannotCreate") };
   }
 
@@ -95,7 +101,8 @@ export async function createEventAction(
     bandId,
     getEnabledFeatures(membership.band).locations,
     formData,
-    data.location
+    data.location,
+    can("locations", "EDIT")
   );
   if ("error" in locationResult) {
     return { error: locationResult.error };
@@ -170,21 +177,13 @@ export async function createEventAction(
   redirect(`/bands/${bandId}/calendar/${firstEvent.id}`);
 }
 
-async function canEditEvent(
-  bandId: string,
-  eventId: string,
-  userId: string,
-  role: Role,
-  isFinanceAdmin: boolean
-) {
-  if (canManageBandContent(role, isFinanceAdmin)) return true;
-  if (!canManageContent(role)) return false;
-
+async function canEditEvent(bandId: string, eventId: string, userId: string, perms: PermissionContext) {
   const event = await prisma.event.findUnique({
     where: { id: eventId, bandId },
     select: { createdById: true },
   });
-  return event?.createdById === userId;
+  if (!event) return false;
+  return canEditOwned(perms, "events", event.createdById, userId);
 }
 
 export async function updateEventAction(
@@ -193,9 +192,9 @@ export async function updateEventAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, perms, can } = await requireMembership(bandId);
   const t = await getTranslations("calendar.actions");
-  if (!(await canEditEvent(bandId, eventId, user.id, membership.role, isFinanceAdmin))) {
+  if (!(await canEditEvent(bandId, eventId, user.id, perms))) {
     return { error: t("noPermissionToEdit") };
   }
 
@@ -211,7 +210,8 @@ export async function updateEventAction(
     bandId,
     getEnabledFeatures(membership.band).locations,
     formData,
-    data.location
+    data.location,
+    can("locations", "EDIT")
   );
   if ("error" in locationResult) {
     return { error: locationResult.error };
@@ -293,8 +293,8 @@ export async function updateEventAction(
 }
 
 export async function deleteEventAction(bandId: string, eventId: string) {
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
-  if (!(await canEditEvent(bandId, eventId, user.id, membership.role, isFinanceAdmin))) return;
+  const { user, perms } = await requireMembership(bandId);
+  if (!(await canEditEvent(bandId, eventId, user.id, perms))) return;
 
   // Vor dem Loeschen lesen, damit die Benachrichtigung noch Titel/Datum kennt.
   const event = await prisma.event.findUnique({
@@ -366,8 +366,8 @@ export async function saveLineupAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return undefined;
+  const { can } = await requireMembership(bandId);
+  if (!can("lineup", "EDIT")) return undefined;
 
   const event = await prisma.event.findUnique({ where: { id: eventId, bandId }, select: { id: true } });
   if (!event) return undefined;
@@ -407,8 +407,8 @@ export async function saveLineupAction(
  * REHEARSAL, nur bei aktivem Modul.
  */
 async function assertRehearsalTrackingEvent(bandId: string, eventId: string) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return null;
+  const { membership, can } = await requireMembership(bandId);
+  if (!can("events", "CONTRIBUTE")) return null;
   if (!getEnabledFeatures(membership.band).rehearsalTracking) return null;
   const event = await prisma.event.findUnique({
     where: { id: eventId, bandId },

@@ -7,7 +7,8 @@
     "toggleTheme": "Design umschalte",
     "delete": "Fottmache",
     "deleting": "Werd fottgemacht…",
-    "deleteConfirmDefault": "Bisch de sicher? Es gebbt kaa Zerick meh."
+    "deleteConfirmDefault": "Bisch de sicher? Es gebbt kaa Zerick meh.",
+    "serverAdminUpdate": "Server-Administration – Update is do"
   },
   "datePolls": {
     "pageTitle": "Terminumfroog",
@@ -89,7 +90,10 @@
     "title": "Iwwer Bandplaner",
     "handbookLink": "Gebrauchsaaweisung",
     "handbookHint": "Macht's Handbuch in me neie Tab uff.",
-    "appVersion": "App-Version"
+    "sourceLink": "Quellcode",
+    "sourceHint": "Bandplaner is freii Software (AGPL-3.0). Macht's Repository in me neie Tab uff.",
+    "appVersion": "App-Version",
+    "license": "Lizenz: AGPL-3.0"
   },
   "bandNav": {
     "editTitle": "Band ännere (Profil, Mitglieder, Innladunge)",
@@ -292,12 +296,92 @@
       "needsAtLeastOneFinanceAdmin": "Die Band braucht mindeschtens ee Finanzadmin, solang s'Finanzmodul aa is.",
       "invalidSelection": "Des passt net",
       "onlyAdminsManageSettings": "Nur Admins dürfe Eischtellunge fer die Band verwalte",
-      "invalidGuestAccessDays": "Gaschtzugangsdauer muss e Zahl zwische 1 unn 3650 Daache sei"
+      "invalidGuestAccessDays": "Gaschtzugangsdauer muss e Zahl zwische 1 unn 3650 Daache sei",
+      "invalidPermissions": "Die Rechte-Instellung is ungültisch."
+    },
+    "lineupRoles": {
+      "title": "Besetzungsrolle",
+      "hint": "Die typische Rolle vun dere Band (z. B. Bass, Lead Guitar, Backing Vocals) – werre beim Aaleje vun me neie Uftritt als Startpunkt fer sei Besetzung iwwernumm unn kenne dort unabhängisch vun dere Lischt weiter geännert werre.",
+      "rolePlaceholder": "z. B. Bass",
+      "noDefaultAssignee": "Kaa üblischi Person",
+      "moveUp": "Nooch owe",
+      "moveDown": "Nooch unne",
+      "remove": "Fottmache",
+      "addRole": "Rolle dezu",
+      "noRoles": "Noch kaa Rolle aagelegt.",
+      "saving": "Werd gsichert…",
+      "save": "Sichere"
     },
     "backup": {
       "title": "Backup",
       "hint": "Lad e komplett Backup vun dere Band runner (alli Date unn hochgelaadni Datein) – fer se se sichere odder die Band uff en annere Server umzeziehe. E Wiederherstelle legt immer e neii Band aa, nix werd iwwerschriwwe.",
       "download": "Backup runnerlaade"
+    },
+    "memberPermissions": {
+      "title": "Rechte fer Mitglieder unn Gäscht",
+      "hint": "Leg fescht, was Mitglieder (Roll „Mitglied“) unn Gäscht in de einzelne Bereiche derfe. Aagucke kenne all immer alles.",
+      "presets": "Vorlaache:",
+      "presetDefault": "Standard (wie bisher)",
+      "presetRestricted": "Ingeschränkt",
+      "areas": {
+        "events": {
+          "label": "Termine unn Terminumfraache",
+          "hint": "Termine unn Umfraache aanleje unn bearbeide. Zu- unn Absaache geht immer."
+        },
+        "lineup": {
+          "label": "Besetzung",
+          "hint": "Die Besetzung bei Termine feschtleje."
+        },
+        "songs": {
+          "label": "Songs",
+          "hint": "Songdaate, Dateie fer die Band, Links, Tonart unn BPM bearbeide. Vorschlaa unn Abstimme geht immer."
+        },
+        "setlists": {
+          "label": "Setlischte",
+          "hint": "Setlischte aanleje, bearbeide, lösche unn mit Termine verknüpfe. Aagucke, Drucke unn eigne Notize gehn immer."
+        },
+        "equipment": {
+          "label": "Equipment unn Packlischte",
+          "hint": "Band-Equipment unn Packlischte verwalte. Eignes Equipment bearbeide unn Packlischte abhake geht immer."
+        },
+        "locations": {
+          "label": "Orte",
+          "hint": "Orte aanleje, bearbeide unn lösche."
+        },
+        "files": {
+          "label": "Dateie",
+          "hint": "Dateie hochlade unn mit Termine, Orte oder Equipment verknüpfe."
+        },
+        "finance": {
+          "label": "Finanze",
+          "hint": "Die eigne Gaasche sehn Mitglieder immer. Verwalte bleibt bei de Finanzadmins."
+        }
+      },
+      "levels": {
+        "VIEW": "Aagucke",
+        "CONTRIBUTE": "Mitmache",
+        "EDIT": "Bearbeide"
+      },
+      "financeLevels": {
+        "OWN": "Nur eigne Gaasche",
+        "ALL": "Ganz Uwwersicht aagucke"
+      },
+      "levelsExplained": "Aagucke: nur lese. Mitmache: Neies aanleje unn Eignes bearbeide. Bearbeide: alles bearbeide.",
+      "alwaysAllowed": "Fer Mitglieder geht immer: bei Termine zu- oder absaache, eigne Abwesenheite pflege, Songs vorschlaa unn abstimme, persönliche Notize unn Ibbungsschleife.",
+      "notAffected": "Admins unn Finanzadmins betrifft's net. Songs freigebbe oder lösche, Mitglieder unn Instellunge bleiwe bei de Admins.",
+      "save": "Sichere",
+      "saving": "Werd gespeichert…",
+      "saved": "Gesichert.",
+      "unsaved": "Net gesicherte Ännerunge",
+      "ownEquipment": "Eignes Equipment aanleje",
+      "ownEquipmentHint": "„Eignes Equipment aanleje“ erlaabt das aach dann, wenn's Band-Equipment nur aageguckt werre derf. Eignes Equipment bearbeide geht immer.",
+      "presetGuestsViewOnly": "Gäscht: nur aagucke",
+      "guestNoFinance": "Gäscht sinn kaa Finanze.",
+      "columns": {
+        "area": "Bereich",
+        "member": "Mitglieder",
+        "guest": "Gäscht"
+      }
     }
   },
   "auth": {
@@ -330,7 +414,10 @@
       "passwordTooShort": "S'Passwort muss mindeschtens 8 Zeiche hann",
       "invalidInput": "Des passt net",
       "emailTaken": "Die E-Mail-Adress werd schunn benutzt",
-      "loginFailedAfterRegister": "Registrierung hot geklappt, Aamelde awwer net"
+      "loginFailedAfterRegister": "Registrierung hot geklappt, Aamelde awwer net",
+      "closedTitle": "Registriere geht net",
+      "closedBody": "Uff dem Server is die freii Registrierung abgschalt. Neii Mitglieder brauche e Einladungslink vun ere Band-Admin odder me Band-Admin.",
+      "registrationClosed": "Uff dem Server is die freii Registrierung abgschalt. E Konto kannscht nur iwwer e Einladungslink aaleje."
     },
     "forgotPassword": {
       "title": "Passwort vergesse",
@@ -569,7 +656,8 @@
       "guestsCannotChangeKey": "Gäscht dürfe die Tonart net ännere",
       "guestsCannotChangeBpm": "Gäscht dürfe s'Tempo net ännere",
       "proposalSubject": "Neier Songvorschlaa: {title}",
-      "proposalBody": "{name} schlägt en neie Song vor:\n\n{title}{artistSuffix}\n\nDe kannscht driwwer abstimme."
+      "proposalBody": "{name} schlägt en neie Song vor:\n\n{title}{artistSuffix}\n\nDe kannscht driwwer abstimme.",
+      "noPermission": "Dodefer fehlt dir die Berechtigung."
     }
   },
   "practicePlayer": {
@@ -707,7 +795,8 @@
       "invalidEquipment": "Des Equipment passt net",
       "invalidLocation": "Dää Ort passt net",
       "newFileSubject": "Neie Datei: {filename}",
-      "newFileBody": "{name} hot e Datei uffgelade:\n\n{filename}"
+      "newFileBody": "{name} hot e Datei uffgelade:\n\n{filename}",
+      "noPermission": "Dodefer fehlt dir die Berechtigung."
     }
   },
   "fileEdit": {
@@ -853,7 +942,30 @@
       "noPacklistLinked": "Noch kaa Packlist verknüppt.",
       "linkExistingPacklist": "Bestehendi Packlist verknüppe…",
       "files": "Dateie",
-      "linkExistingFile": "Bestehendi Datei verknüppe…"
+      "linkExistingFile": "Bestehendi Datei verknüppe…",
+      "gigStatusValues": {
+        "INQUIRY": "Aafroog",
+        "CONFIRMED": "Feschtgemacht",
+        "CANCELLED": "Abgsaat",
+        "DONE": "Erledischt"
+      },
+      "gigArrivalAt": "Aakunft: {time}",
+      "gigSoundcheckAt": "Soundcheck: {time}",
+      "settlementOpen": "Abrechnung offe",
+      "settlementDone": "Abrechnung abgschloss",
+      "lineup": {
+        "title": "Besetzung",
+        "hint": "Wer spielt bei dem Uftritt welschi Rolle – kannscht frei aapasse, unabhängisch vum globale Rolle-Katalog in de Bandeistellunge.",
+        "rolePlaceholder": "z. B. Bass",
+        "unassigned": "Net zugeteilt",
+        "freeText": "Frei (Text)…",
+        "freeTextPlaceholder": "Name vun de Aushilf",
+        "remove": "Fottmache",
+        "addRole": "Rolle dezu",
+        "noEntries": "Noch kaa Besetzung eigetraa.",
+        "saving": "Werd gsichert…",
+        "save": "Sichere"
+      }
     },
     "availability": {
       "YES": "Zusaa",
@@ -870,7 +982,8 @@
       "notifyEventChangedSubject": "Termin geännert: {title}",
       "notifyEventChangedBody": "{name} hot e Termin geännert:\n\n{title}\n{date}{locationSuffix}",
       "notifyEventCancelledSubject": "Termin abgsaad: {title}",
-      "notifyEventCancelledBody": "{name} hot e Termin fottgemacht:\n\n{title}\n{date}"
+      "notifyEventCancelledBody": "{name} hot e Termin fottgemacht:\n\n{title}\n{date}",
+      "noPermissionToCreateLocation": "Du derfscht kaa neie Orte aanleje. Nemm e Ort, der's schunn gebbt, oder gebb de Ort als Text in."
     }
   },
   "event": {
@@ -890,7 +1003,20 @@
     "you": " (du)",
     "repeatWeekly": "Wöchentlich widderhole",
     "repeatUntil": "Widderhole bis",
-    "saving": "Werd gespeichert…"
+    "saving": "Werd gespeichert…",
+    "gig": {
+      "arrivalAt": "Aakunftszeit",
+      "soundcheckAt": "Soundcheck",
+      "status": "Status",
+      "statusValues": {
+        "INQUIRY": "Aafroog",
+        "CONFIRMED": "Feschtgemacht",
+        "CANCELLED": "Abgsaat",
+        "DONE": "Erledischt"
+      },
+      "technicalRequirements": "Technischi Aaforderunge",
+      "technicalRequirementsPlaceholder": "z. B. de Veranstalter stellt die PA, mir bringe nur Monitore mit…"
+    }
   },
   "availabilityButtons": { "YES": "Zusaa", "MAYBE": "Vielleicht", "NO": "Absaa" },
   "availabilityPage": {
@@ -1158,7 +1284,8 @@
       "event": "Termin",
       "eventType": "Uftrittsart",
       "description": "Beschreibung"
-    }
+    },
+    "readOnlyOverviewHint": "Du kannscht die Finanzuwwersicht vun de Band nur aagucke. Buchunge mache die Finanzadmins."
   },
   "equipment": {
     "title": "Equipment",
@@ -1283,7 +1410,9 @@
       "noPermissionToEdit": "Kaa Recht, des Equipment ze ännere",
       "noPermissionToUpload": "Kaa Recht, Dateie fer des Equipment uffzelade",
       "packlistsDisabled": "Packliste sinn fer die Band aus",
-      "guestsCannotCreatePacklist": "Gäscht dürfe kaa Packliste aalege"
+      "guestsCannotCreatePacklist": "Gäscht dürfe kaa Packliste aalege",
+      "noPermission": "Dodefer fehlt dir die Berechtigung.",
+      "onlyOwnEquipment": "Du derfscht nur eignes Equipment aanleje – nemm disch selbscht als Besitzer."
     }
   },
   "locations": {
@@ -1325,7 +1454,8 @@
       "disabledForBand": "Ortschafte sinn fer die Band aus",
       "guestsCannotCreate": "Gäscht dürfe kaa Ortschafte aalege",
       "guestsCannotEdit": "Gäscht dürfe Ortschafte net ännere",
-      "noPermissionToUpload": "Kaa Recht, Dateie fer dää Ort uffzelade"
+      "noPermissionToUpload": "Kaa Recht, Dateie fer dää Ort uffzelade",
+      "noPermission": "Dodefer fehlt dir die Berechtigung."
     }
   },
   "packlists": {
@@ -1393,7 +1523,10 @@
     "reason": "Grund (optional)",
     "reasonPlaceholder": "z. B. Urlaub",
     "saving": "Werd gespeichert…",
-    "submit": "Eidraage"
+    "submit": "Eidraage",
+    "save": "Sichere",
+    "cancel": "Abbreche",
+    "edit": "Bearbeide"
   },
   "chat": {
     "groupChat": "Gruppechat",
@@ -1450,7 +1583,9 @@
     "tabs": {
       "settings": "Einstellunge & Konte",
       "bands": "Bands",
-      "backups": "Backups"
+      "backups": "Backups",
+      "update": "Updates",
+      "updateAvailable": "Update is do"
     },
     "bands": {
       "title": "Bands ({count})",
@@ -1567,6 +1702,45 @@
         "wrongPassword": "Es Passwort is falsch.",
         "failed": "Die Wiederherschtellung hot net vorgemerkt were kinne.",
         "scheduled": "Vorgemerkt. Start jetzt de Server (Container) neu, dass es Backup eingespielt werd."
+      }
+    },
+    "update": {
+      "installed": "Installiert",
+      "latest": "Neiste Version",
+      "lastCheck": "Zuletzt geprüft",
+      "neverChecked": "nooch nie",
+      "checkFailed": "GitHub war net se erreiche. Hot de Server Internet?",
+      "checkInvalid": "Die Antwort vun GitHub war komisch. Probier's speeder nommo.",
+      "upToDate": "BandPlaner is uff em neiste Stand.",
+      "updateAvailable": "Version {version} is do{count, plural, =1 {} other { (# neiere Versione)}}.",
+      "checkNow": "Jetzt prüfe",
+      "checking": "Am Prüfe…",
+      "checkFoundUpdate": "Es gebbt e neiere Version.",
+      "checkUpToDate": "Kaa neiere Version gefunn.",
+      "autoCheck": "Automatisch uff Updates prüfe",
+      "autoCheckHint": "Heegschtens all 12 Stunn, wenn die Server-Administration uffgemacht werd.",
+      "autoCheckSaved": "Instellung gesichert.",
+      "privacy": "Fer die Prüfung werd nur die öffentlich Release-Lischt bei GitHub geles. Iwwer Bands, Konte oder de Server werd nix iwwertraa.",
+      "notesTitle": "Was is neu?",
+      "noNotes": "Kaa Versionshinweise do.",
+      "openOnGitHub": "Uff GitHub aagucke",
+      "howTo": "Update mache",
+      "step1": {
+        "title": "1. Backup mache",
+        "hint": "Wenn die neu Version startet, werd die Datebank automatisch umgestellt. Zerick zur alt Version geht's dann nur mit em Backup. Es Server-Backup sichert all Bands, Konte unn Dateie (ohne .env).",
+        "done": "Backup is do: {name}",
+        "create": "Server-Backup mache",
+        "creating": "Backup werd gemacht…",
+        "created": "Backup gemacht",
+        "skip": "Isch will ohne Backup weitermache unn wees, dass isch dann net zerick kann."
+      },
+      "step2": {
+        "title": "2. Uff Version {version} aktualisiere",
+        "locked": "Mach erscht e Backup oder bestätich, dass de ohne Backup weitermache willscht.",
+        "hint": "Uff em Server im Ordner mit de docker-compose.yml ausfiehre:",
+        "pinned": "Steht in de docker-compose.yml e feschti Version statt „latest“, trag vorher {image}:{version} in.",
+        "migrations": "De Container startet neu, stellt die Datebank um unn is nooch ungefähr ener Minut widder se erreiche.",
+        "rollback": "Zerick zur bisherich Version: {image}:{version} intraa, neu starte unn es Backup unner Backups inspiele."
       }
     }
   }

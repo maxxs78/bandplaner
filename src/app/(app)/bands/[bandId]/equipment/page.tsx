@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Pencil, Users } from "lucide-react";
+import { canCreateOwnEquipment } from "@/lib/band-permissions";
 import { getTranslations } from "next-intl/server";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
@@ -23,10 +24,11 @@ export default async function EquipmentPage({
   searchParams: Promise<{ owner?: string }>;
 }) {
   const { bandId } = await params;
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, perms, can } = await requireMembership(bandId);
   const features = getEnabledFeatures(membership.band);
   if (!features.equipment) redirect(`/bands/${bandId}`);
-  const canManage = canManageContent(membership.role);
+  const canManage = can("equipment", "EDIT");
+  const canCreateOwn = canCreateOwnEquipment(perms);
   const { owner } = await searchParams;
   const t = await getTranslations("equipment");
   const equipmentCategoryLabels = getEquipmentCategoryLabels(t);
@@ -69,7 +71,7 @@ export default async function EquipmentPage({
         <EquipmentSubNav bandId={bandId} active="catalog" showPacklists={features.packlists} />
       </div>
 
-      {canManage && (
+      {(canManage || canCreateOwn) && (
         <Card className="mt-4">
           <h2 className="font-semibold text-foreground">{t("addTitle")}</h2>
           <div className="mt-3">
@@ -77,6 +79,7 @@ export default async function EquipmentPage({
               action={createEquipmentAction.bind(null, bandId)}
               members={members}
               submitLabel={t("addSubmit")}
+              ownOnlyUserId={canManage ? undefined : user.id}
             />
           </div>
         </Card>

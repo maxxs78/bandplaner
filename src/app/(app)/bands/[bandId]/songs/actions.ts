@@ -252,10 +252,10 @@ export async function updateSongAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, isFinanceAdmin, can } = await requireMembership(bandId);
   const t = await getTranslations("songs.actions");
-  if (!canManageContent(membership.role)) {
-    return { error: t("guestsCannotEdit") };
+  if (!can("songs", "EDIT")) {
+    return { error: t("noPermission") };
   }
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
 
@@ -408,9 +408,10 @@ export async function uploadSongFileAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, can } = await requireMembership(bandId);
   const t = await getTranslations("songs.actions");
-  if (!canManageContent(membership.role)) {
+  // Gaeste nur mit "Songs bearbeiten" (Gaeste-Matrix).
+  if (!canManageContent(membership.role) && !can("songs", "EDIT")) {
     return { error: t("guestsCannotUpload") };
   }
 
@@ -419,6 +420,11 @@ export async function uploadSongFileAction(
     return { error: t("selectFile") };
   }
   const visibility = formData.get("visibility") === "PRIVATE" ? "PRIVATE" : "BAND";
+  // Private Dateien sind persoenlich und immer erlaubt; fuer die ganze Band
+  // sichtbare Dateien braucht es "Songs bearbeiten" (Rechte-Matrix).
+  if (visibility === "BAND" && !can("songs", "EDIT")) {
+    return { error: t("noPermission") };
+  }
 
   const result = await saveSongFileWithCoverFallback(songId, user.id, file, visibility);
   if ("error" in result) return { error: result.error };
@@ -448,7 +454,7 @@ export async function updateSongFileAction(
   fileId: string,
   data: { filename: string; visibility: string }
 ) {
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, isFinanceAdmin, can } = await requireMembership(bandId);
 
   const filename = data.filename.trim();
   if (!filename) return;
@@ -459,6 +465,8 @@ export async function updateSongFileAction(
 
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
   if (!isAdmin && file.uploadedById !== user.id) return;
+  // Eine private Datei fuer die Band freizugeben entspricht einem Upload fuer alle.
+  if (data.visibility === "BAND" && file.visibility !== "BAND" && !can("songs", "EDIT")) return;
 
   await prisma.songFile.update({
     where: { id: fileId },
@@ -474,13 +482,13 @@ export async function addSongLinkAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { membership } = await requireMembership(bandId);
+  const { can } = await requireMembership(bandId);
   const [t, tValidation] = await Promise.all([
     getTranslations("songs.actions"),
     getTranslations("validation"),
   ]);
-  if (!canManageContent(membership.role)) {
-    return { error: t("guestsCannotAddLinks") };
+  if (!can("songs", "EDIT")) {
+    return { error: t("noPermission") };
   }
 
   const parsed = getSongLinkSchema(tValidation).safeParse({
@@ -504,8 +512,8 @@ export async function addSongLinkAction(
 }
 
 export async function deleteSongLinkAction(bandId: string, songId: string, linkId: string) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("songs", "EDIT")) return;
 
   await prisma.songLink.delete({ where: { id: linkId, songId } });
   revalidatePath(`/bands/${bandId}/songs/${songId}`);
@@ -517,10 +525,10 @@ export async function updateSongKeyAction(
   songId: string,
   key: string
 ): Promise<{ error?: string } | undefined> {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) {
+  const { can } = await requireMembership(bandId);
+  if (!can("songs", "EDIT")) {
     const t = await getTranslations("songs.actions");
-    return { error: t("guestsCannotChangeKey") };
+    return { error: t("noPermission") };
   }
 
   await prisma.song.update({ where: { id: songId, bandId }, data: { key } });
@@ -534,10 +542,10 @@ export async function updateSongBpmAction(
   songId: string,
   bpm: number
 ): Promise<{ error?: string } | undefined> {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) {
+  const { can } = await requireMembership(bandId);
+  if (!can("songs", "EDIT")) {
     const t = await getTranslations("songs.actions");
-    return { error: t("guestsCannotChangeBpm") };
+    return { error: t("noPermission") };
   }
 
   await prisma.song.update({ where: { id: songId, bandId }, data: { bpm } });
@@ -554,10 +562,10 @@ export async function updateSongClickSettingsAction(
   songId: string,
   settings: { countInBeats?: number | null; clickOffsetMs?: number | null }
 ): Promise<{ error?: string } | undefined> {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) {
+  const { can } = await requireMembership(bandId);
+  if (!can("songs", "EDIT")) {
     const t = await getTranslations("songs.actions");
-    return { error: t("guestsCannotChangeBpm") };
+    return { error: t("noPermission") };
   }
 
   const data: { countInBeats?: number | null; clickOffsetMs?: number | null } = {};
@@ -610,7 +618,7 @@ export async function deletePracticeLoopAction(
   songId: string,
   loopId: string
 ): Promise<{ error?: string } | undefined> {
-  const { user, membership } = await requireMembership(bandId);
+  const { user, can } = await requireMembership(bandId);
   const t = await getTranslations("songs.actions");
 
   const loop = await prisma.practiceLoop.findFirst({
@@ -618,8 +626,8 @@ export async function deletePracticeLoopAction(
     select: { createdById: true },
   });
   if (!loop) return { error: t("songNotFound") };
-  if (loop.createdById !== user.id && !canManageContent(membership.role)) {
-    return { error: t("guestsCannotCreate") };
+  if (loop.createdById !== user.id && !can("songs", "EDIT")) {
+    return { error: t("noPermission") };
   }
 
   await prisma.practiceLoop.delete({ where: { id: loopId } });
@@ -853,8 +861,8 @@ export async function refreshSongMetadataAction(
   bandId: string,
   songId: string
 ): Promise<{ found: boolean }> {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return { found: false };
+  const { can } = await requireMembership(bandId);
+  if (!can("songs", "EDIT")) return { found: false };
 
   const song = await prisma.song.findUnique({
     where: { id: songId, bandId },
@@ -953,10 +961,10 @@ export async function updateSongCoverAction(
   _prevState: ImageFormState,
   formData: FormData
 ): Promise<ImageFormState> {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) {
+  const { can } = await requireMembership(bandId);
+  if (!can("songs", "EDIT")) {
     const t = await getTranslations("songs.actions");
-    return { error: t("guestsCannotEdit") };
+    return { error: t("noPermission") };
   }
 
   const file = formData.get("image") as File | null;
@@ -985,8 +993,8 @@ export async function updateSongCoverAction(
 }
 
 export async function removeSongCoverAction(bandId: string, songId: string) {
-  const { membership } = await requireMembership(bandId);
-  if (!canManageContent(membership.role)) return;
+  const { can } = await requireMembership(bandId);
+  if (!can("songs", "EDIT")) return;
 
   const previous = await prisma.song.findUnique({
     where: { id: songId, bandId },

@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import { requireMembership, canManageContent, isGuestAccessExpired } from "@/lib/access";
+import { requireMembership, isGuestAccessExpired } from "@/lib/access";
 import { canManagePoll } from "@/lib/date-poll-access";
 import { getEnabledFeatures } from "@/lib/features";
 import { notifyBand } from "@/lib/notifications";
@@ -25,11 +25,11 @@ export async function createDatePollAction(
   _prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
-  const { user, membership } = await requireMembership(bandId);
+  const { user, membership, can } = await requireMembership(bandId);
   const t = await getTranslations("datePolls.actions");
   const features = getEnabledFeatures(membership.band);
   if (!features.datePolls) return { error: t("disabled") };
-  if (!canManageContent(membership.role)) return { error: t("guestsCannotCreate") };
+  if (!can("events", "CONTRIBUTE")) return { error: t("guestsCannotCreate") };
 
   const title = String(formData.get("title") ?? "").trim();
   if (title.length < 2) return { error: t("titleRequired") };
@@ -145,7 +145,7 @@ export async function voteDatePollAction(
  * uebernimmt die Antworten als Verfuegbarkeit und schliesst die Umfrage ab.
  */
 export async function finalizeDatePollAction(bandId: string, pollId: string, optionId: string) {
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, perms } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).datePolls) return;
 
   const poll = await prisma.datePoll.findUnique({
@@ -155,7 +155,7 @@ export async function finalizeDatePollAction(bandId: string, pollId: string, opt
       options: { include: { votes: { select: { userId: true, status: true } } } },
     },
   });
-  if (!poll || !canManagePoll(membership.role, isFinanceAdmin, user.id, poll)) return;
+  if (!poll || !canManagePoll(perms, user.id, poll)) return;
   const option = poll.options.find((o) => o.id === optionId);
   if (!option || poll.status !== "OPEN") return;
 
@@ -226,10 +226,10 @@ export async function finalizeDatePollAction(bandId: string, pollId: string, opt
 }
 
 export async function closeDatePollAction(bandId: string, pollId: string) {
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, perms } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).datePolls) return;
   const poll = await prisma.datePoll.findUnique({ where: { id: pollId, bandId }, select: { createdById: true } });
-  if (!poll || !canManagePoll(membership.role, isFinanceAdmin, user.id, poll)) return;
+  if (!poll || !canManagePoll(perms, user.id, poll)) return;
 
   await prisma.datePoll.updateMany({
     where: { id: pollId, bandId, status: "OPEN" },
@@ -242,10 +242,10 @@ export async function closeDatePollAction(bandId: string, pollId: string) {
 
 /** Nur fuer ohne Termin abgeschlossene Umfragen - eine Umfrage mit Termin bleibt abgeschlossen. */
 export async function reopenDatePollAction(bandId: string, pollId: string) {
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, perms } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).datePolls) return;
   const poll = await prisma.datePoll.findUnique({ where: { id: pollId, bandId }, select: { createdById: true } });
-  if (!poll || !canManagePoll(membership.role, isFinanceAdmin, user.id, poll)) return;
+  if (!poll || !canManagePoll(perms, user.id, poll)) return;
 
   await prisma.datePoll.updateMany({
     where: { id: pollId, bandId, status: "CLOSED", eventId: null },
@@ -257,10 +257,10 @@ export async function reopenDatePollAction(bandId: string, pollId: string) {
 }
 
 export async function deleteDatePollAction(bandId: string, pollId: string) {
-  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, perms } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).datePolls) return;
   const poll = await prisma.datePoll.findUnique({ where: { id: pollId, bandId }, select: { createdById: true } });
-  if (!poll || !canManagePoll(membership.role, isFinanceAdmin, user.id, poll)) return;
+  if (!poll || !canManagePoll(perms, user.id, poll)) return;
 
   await prisma.datePoll.delete({ where: { id: pollId } });
   revalidatePath(pollsPath(bandId));

@@ -137,6 +137,8 @@ No `git pull` needed – for the image variant, `docker-compose.yml` and `.env` 
 
 *(Build-it-yourself variant: `git pull`, then `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.)*
 
+**Update notice in the app:** **Server administration → Updates** shows the installed and the latest version with release notes. You can create a server backup there before updating; the instructions above appear afterwards. To do this, the app reads the public release list on GitHub at most every 12 hours. No data is sent, and the automatic check can be switched off there. The app does not run the update itself: that would require giving the container access to Docker, which is a security risk.
+
 ### 2.7 Backup (generic)
 
 The three volumes contain all production data. Simplest way to take an ad-hoc backup:

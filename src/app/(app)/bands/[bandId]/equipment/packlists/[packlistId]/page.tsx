@@ -29,9 +29,11 @@ export default async function PacklistDetailPage({
 }) {
   const { bandId, packlistId } = await params;
   const { eventId: requestedEventId } = await searchParams;
-  const { membership } = await requireMembership(bandId);
+  const { membership, can } = await requireMembership(bandId);
   if (!getEnabledFeatures(membership.band).packlists) redirect(`/bands/${bandId}`);
-  const canManage = canManageContent(membership.role);
+  const canManage = can("equipment", "EDIT");
+  // Abhaken bleibt fuer alle Nicht-Gaeste erlaubt (siehe togglePacklistItemAction).
+  const canToggle = canManageContent(membership.role) || canManage;
   const t = await getTranslations("packlists.detail");
 
   const packlist = await prisma.packlist.findUnique({
@@ -216,6 +218,7 @@ export default async function PacklistDetailPage({
             catalogEquipment={catalogEquipment}
             members={members}
             readOnly={!canManage || isPastActiveEvent}
+            canToggle={canToggle && !isPastActiveEvent}
             onToggle={async (itemId, checked) => {
               "use server";
               await togglePacklistItemAction(bandId, packlistId, itemId, activeEventId, checked);

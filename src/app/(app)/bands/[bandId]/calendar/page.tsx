@@ -13,7 +13,7 @@ import {
 import { de, enUS } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Download, Plus, Vote } from "lucide-react";
 import { getLocale, getTranslations, getFormatter } from "next-intl/server";
-import { requireMembership, canManageContent } from "@/lib/access";
+import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { hasAnsweredAll } from "@/lib/date-polls";
@@ -39,8 +39,8 @@ export default async function CalendarPage({
   searchParams: Promise<{ view?: string; month?: string }>;
 }) {
   const { bandId } = await params;
-  const { user, membership } = await requireMembership(bandId);
-  const canCreate = canManageContent(membership.role);
+  const { user, membership, can } = await requireMembership(bandId);
+  const canCreate = can("events", "CONTRIBUTE");
   // Terminumfragen: Einstieg im Kalender, mit Hinweis auf offene Umfragen, bei denen noch Antworten von mir fehlen.
   const pollsEnabled = getEnabledFeatures(membership.band).datePolls;
   const openPolls = pollsEnabled
