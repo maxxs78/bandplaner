@@ -352,7 +352,9 @@ footer.end {
   <div class="side-group">
     <div class="side-group-title">Administration</div>
     <a class="side-link" href="#band-settings"><span class="dot"></span>Band, members & features</a>
+<a class="side-link" href="#permissions"><span class="dot"></span>Member & guest permissions</a>
 <a class="side-link" href="#profile"><span class="dot"></span>Your profile & account</a>
+<a class="side-link" href="#server-admin"><span class="dot"></span>Server administration</a>
   </div>
 
   </nav>
@@ -399,15 +401,15 @@ footer.end {
     </tr>
     <tr>
       <td><span class="tag tag-member">Member</span></td>
-      <td>View everything, respond to their own availability, propose songs, edit their own notes/files, and — where an admin has granted it — manage day-to-day content like events or the song library.</td>
+      <td>View everything, respond to their own availability, propose and vote on songs, keep personal notes and practice loops — and, as far as the band's <a href="#permissions">permission matrix</a> allows, manage day-to-day content like events, songs, setlists or locations. By default members may do all of that, exactly as before the matrix existed.</td>
     </tr>
     <tr>
       <td><span class="tag tag-guest">Guest</span></td>
-      <td class="muted">A time-limited, read-mostly membership for subs, crew or one-off helpers. Access can auto-expire on a set date so nobody has to remember to remove it.</td>
+      <td class="muted">A time-limited membership for subs, crew or one-off helpers. By default guests can only view; an admin can grant them more per area in the <a href="#permissions">permission matrix</a>. Access can auto-expire on a set date so nobody has to remember to remove it.</td>
     </tr>
   </table>
   <div class="callout">
-    <b>Two more roles live outside this table:</b> a <em>finance admin</em> flag (see <a href="#finance">Finance</a>) that can be granted to any member independently of Administrator/Member, and the equipment/location "responsible person" fields, which are just assignments, not access levels.
+    <b>Two more roles live outside this table:</b> a <em>finance admin</em> flag (see <a href="#finance">Finance</a>) that can be granted to any member independently of Administrator/Member, and the equipment/location "responsible person" fields, which are just assignments, not access levels. On top of that, a server-wide <em>server admin</em> role — independent of any band — looks after the installation itself (see <a href="#server-admin">Server administration</a>).
   </div>
 </section>
 
@@ -506,7 +508,14 @@ footer.end {
   <ul class="feature-list">
     <li><span class="lbl">Availability matrix</span> — <span class="d">everyone's response to every upcoming event in one grid, so a rehearsal date with too many blanks or crosses jumps out immediately.</span></li>
     <li><span class="lbl">Personal absences</span> — <span class="d">log a vacation or blocked stretch once, by date range, instead of declining every event inside it one by one. Overlapping events flag the conflict automatically on their own page.</span></li>
+    <li><span class="lbl">Editing an absence</span> — <span class="d">plans change: click <strong>Edit</strong> on one of your own absences to adjust the dates or the reason in place, then <strong>Save</strong> or <strong>Cancel</strong>. You can only edit your own absences; the delete button shows on your own entries and, for administrators, on everyone's.</span></li>
   </ul>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/09b-absence-edit.png" alt="Personal absences: the add form, and an existing absence opened for editing with From, To and Reason fields plus Save and Cancel" loading="lazy" />
+    <figcaption>Editing your own absence in place</figcaption>
+  </figure>
+  </div>
 </section>
 
 <section class="mod" id="songs">
@@ -716,18 +725,44 @@ footer.end {
   <h3>Feature management</h3>
   <div class="shots-block">
     <figure class="shot shot-wide">
-    <img src="img/26-band-settings.png" alt="Feature toggle checklist for Equipment, Packing lists, Finance with settlement mode, Communication, Media player with key detection, and Locations, plus finance-admin checkboxes, guest expiry setting, public file links toggle, and a lineup role list" loading="lazy" />
+    <img src="img/26-band-settings.png" alt="Band management page: feature toggles for Equipment, Packing lists, Finance with settlement mode, Communication, Media player with key detection, Locations, Rehearsal tracking, Chat and Date polls; the member and guest permission matrix; finance-admin checkboxes; guest expiry and public file links; lineup roles; and the band backup download" loading="lazy" />
     <figcaption>Turning modules on or off for this band</figcaption>
     
   </figure>
   </div>
-  <p>Every optional module in this manual — Equipment, Packing lists, Finance, Media player (and its key-detection sub-toggle), and Locations — is a simple on/off switch here. Turning one off just hides it from the navigation; nothing is deleted, and all its data comes straight back the moment it's switched back on.</p>
+  <p>Open this page with the <strong>gear icon</strong> next to the band name. Every optional module in this manual — Equipment, Packing lists, Finance, Communication, Media player (and its key-detection sub-toggle), Locations, Rehearsal tracking, Chat and Date polls — is a simple on/off switch here. Turning one off just hides it from the navigation; nothing is deleted, and all its data comes straight back the moment it's switched back on.</p>
   <ul class="feature-list">
     <li><span class="lbl">Finance admins</span> — <span class="d">tick which members see the full Finance ledger — this also grants them admin-equivalent rights for songs, equipment, files and events, but not member management or this settings page itself.</span></li>
     <li><span class="lbl">Guest access expiry</span> — <span class="d">a default number of days that pre-fills new guest invitations, still freely editable per invite; leave blank for unlimited access by default.</span></li>
     <li><span class="lbl">Public file links</span> — <span class="d">the band-wide kill switch described in <a href="#files">Files</a>.</span></li>
     <li><span class="lbl">Lineup roles</span> — <span class="d">a reusable, ordered list of typical roles (Bass, Lead Guitar, …), each with an optional usual player — copied in as a starting point whenever a new gig's lineup is created, and freely edited from there without affecting this master list.</span></li>
+    <li><span class="lbl">Member &amp; guest permissions</span> — <span class="d">what members and guests may change, area by area — see the next chapter, <a href="#permissions">Member &amp; guest permissions</a>.</span></li>
+    <li><span class="lbl">Band backup</span> — <span class="d">download the complete band (all data and uploaded files) as a .zip, to keep as a backup or to move the band to another Bandplaner server. Restoring always creates a new band; nothing is overwritten.</span></li>
   </ul>
+</section>
+
+<section class="mod" id="permissions">
+  <div class="mod-head"><h2>Member &amp; guest permissions</h2><span class="mod-nav-path"><kbd class="path">Band</kbd> → gear icon → <kbd class="path">Permissions</kbd></span></div>
+  <p class="mod-intro">Some bands want everyone to pitch in; others want one person to keep the setlists tidy. The permission matrix lets band administrators decide, per area, what the <strong>Member</strong> role and the <strong>Guest</strong> role may do — for the role as a whole, not person by person.</p>
+
+  <div class="shots-block">
+    <figure class="shot">
+    <img src="img/29-member-permissions.png" alt="Permission matrix with presets Default, Restricted and Guests: view only, and one row per area with a level for members and one for guests" loading="lazy" style="max-width:560px" />
+    <figcaption>One column for members, one for guests</figcaption>
+  </figure>
+  </div>
+
+  <ul class="feature-list">
+    <li><span class="lbl">Areas</span> — <span class="d">events &amp; date polls, lineup, songs, setlists, equipment &amp; packing lists, locations and files.</span></li>
+    <li><span class="lbl">Levels</span> — <span class="d"><strong>View</strong>: read only. <strong>Contribute</strong>: create new items and edit your own (offered where Bandplaner records who created something — events, polls and files). <strong>Edit</strong>: edit everything in that area.</span></li>
+    <li><span class="lbl">Create own equipment</span> — <span class="d">lets people add their personal gear even when band equipment is set to View. Editing your own equipment is always possible.</span></li>
+    <li><span class="lbl">Finances (members only)</span> — <span class="d"><em>Own pay only</em> (members see just their own fees and cost shares) or <em>Read full overview</em> (the complete finance overview, read-only — no entries, no CSV export). Guests never see finances.</span></li>
+    <li><span class="lbl">Presets</span> — <span class="d"><strong>Default (as before)</strong> gives members the same rights they had before the matrix existed, so existing bands don't change. <strong>Restricted</strong> leaves members viewing most areas while they can still manage equipment and upload files. <strong>Guests: view only</strong> resets the guest column.</span></li>
+  </ul>
+
+  <div class="callout">
+    <b>Always allowed for members, whatever the matrix says:</b> responding to events, managing your own absences, proposing and voting on songs, personal notes and practice loops, private song files and ticking off packing lists. <b>Not affected by the matrix:</b> administrators and finance admins keep their full rights; approving or deleting songs, member management and band settings stay with administrators.
+  </div>
 </section>
 
 <section class="mod" id="profile">
@@ -749,7 +784,69 @@ footer.end {
   </ul>
 
   <h3>Language &amp; appearance</h3>
-  <p>The language switcher and the light/dark toggle sit in the header of every page (see the <a href="#overview">band overview</a> screenshots above) — not tucked away in settings — because they're meant to be changed on the fly. Bandplaner currently ships English, German, French and Swedish; your choice is remembered on your account and applied from your very next page load.</p>
+  <p>The language switcher and the light/dark toggle sit in the header of every page (see the <a href="#overview">band overview</a> screenshots above) — not tucked away in settings — because they're meant to be changed on the fly. Bandplaner currently ships English, German, French, Swedish and a Saarland dialect; your choice is remembered on your account and applied from your very next page load.</p>
+</section>
+
+    <section class="mod" id="server-admin">
+  <div class="mod-head"><h2>Server administration</h2><span class="feature-flag">Server admins only</span></div>
+  <p class="mod-intro">Everything so far happens inside a band. The server administration looks after the Bandplaner installation as a whole: who may found bands, all bands on the server, server backups and updates. It is only visible to <strong>server admins</strong> — a role independent of the band roles. On an existing installation the oldest account becomes server admin automatically; on a fresh install it's the first registered account.</p>
+
+  <div class="shots-block">
+    <div class="shot-pair"><figure class="shot">
+    <img src="img/34-header-admin-icon.png" alt="Page header with the shield icon for the server administration highlighted, between the avatar and the language switcher" loading="lazy" />
+    <figcaption>The shield icon in the header opens /admin</figcaption>
+  </figure><figure class="shot">
+    <img src="img/35-header-update-dot.png" alt="Shield icon with a small purple dot" loading="lazy" />
+    <figcaption>A dot on the shield means an update is available</figcaption>
+  </figure></div>
+  </div>
+
+  <h3>Settings &amp; accounts</h3>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/30-admin-settings.png" alt="Server administration, Settings and accounts tab: who may create bands (server admins only, selected people, all users) and a list of all accounts with Server admin and Can create bands checkboxes" loading="lazy" />
+    <figcaption>Who may create bands, and account permissions</figcaption>
+  </figure>
+  </div>
+  <ul class="feature-list">
+    <li><span class="lbl">Creating bands</span> — <span class="d">decide who may found new bands or restore one from a backup: <em>server admins only</em>, <em>selected people</em> (ticked below as "Can create bands") or <em>all users</em> (the previous behaviour, kept for existing installations).</span></li>
+    <li><span class="lbl">Accounts</span> — <span class="d">every account on the server with its number of bands; make further people server admin or allow them to create bands, then save everything with one button. The last server admin can't be removed.</span></li>
+  </ul>
+
+  <h3>Bands</h3>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/31-admin-bands.png" alt="Bands tab listing every band with member count, creation date, storage used and band admins, each with Backup, Message and Delete buttons" loading="lazy" />
+    <figcaption>All bands on the server</figcaption>
+  </figure>
+  </div>
+  <p>Every band with its member count, creation date, storage used and its band admins. Band contents stay private — a server admin only sees them as a member of that band. From here you can download a band backup, send the band admins a message by e-mail, or delete a band; deleting asks for the band name, your password and an explicit confirmation, and always stores an automatic backup first.</p>
+
+  <h3>Backups</h3>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/32-admin-backups.png" alt="Backups tab: create or upload a server backup, restore a band from a band backup, and a list of stored backups with download, restore and delete actions" loading="lazy" />
+    <figcaption>Server backups and band restore</figcaption>
+  </figure>
+  </div>
+  <ul class="feature-list">
+    <li><span class="lbl">Server backup</span> — <span class="d">one .zip with the database and all band files. The <code>.env</code> file (AUTH_SECRET, SMTP credentials) is not included — keep it separately.</span></li>
+    <li><span class="lbl">Restore a band</span> — <span class="d">turns a band backup into a new band with its original members; you don't become a member yourself.</span></li>
+    <li><span class="lbl">Stored backups</span> — <span class="d">created, uploaded and automatic backups (before deleting a band or restoring the server). A full server restore is confirmed with your password and applied at the next container restart, after a safety backup of the current state.</span></li>
+  </ul>
+
+  <h3>Updates</h3>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/33-admin-update.png" alt="Updates tab: installed and latest version, a Check now button, the automatic check switch, the release notes of the newer version, and the two update steps — create a backup, then the docker compose commands" loading="lazy" />
+    <figcaption>Release notes, backup, then the update commands (example with a newer version available)</figcaption>
+  </figure>
+  </div>
+  <ul class="feature-list">
+    <li><span class="lbl">Version check</span> — <span class="d">compares the installed version with the releases on GitHub and shows the release notes of every newer version. The app only reads the public release list, at most every 12 hours when the server administration is opened, and sends no data; the automatic check can be switched off, and <strong>Check now</strong> always works.</span></li>
+    <li><span class="lbl">1. Create a backup</span> — <span class="d">when the new version starts, the database is migrated automatically, so going back is only possible with a backup. A server backup from the last hour counts; skipping this step needs an explicit confirmation.</span></li>
+    <li><span class="lbl">2. Update</span> — <span class="d">only then the commands appear: <code>docker compose pull</code> and <code>docker compose up -d</code> in the folder with <code>docker-compose.yml</code>, plus how to roll back. The app deliberately doesn't run the update itself — that would require giving the container access to Docker.</span></li>
+  </ul>
 </section>
 
     <footer class="end">

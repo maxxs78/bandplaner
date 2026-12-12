@@ -2,14 +2,14 @@ import { Fragment, type ReactNode } from "react";
 
 /**
  * Minimaler Markdown-Renderer fuer GitHub-Versionshinweise: Ueberschriften,
- * Aufzaehlungen, Codebloecke, **fett**, `code` und [Links](https://...).
+ * Aufzaehlungen, Codebloecke, **fett**, *kursiv*, `code` und [Links](https://...).
  * Erzeugt ausschliesslich React-Elemente (kein dangerouslySetInnerHTML), Links
  * nur fuer http(s).
  */
 
 function renderInline(text: string, keyPrefix: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  const pattern = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\))/g;
+  const pattern = /(\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*([^*\s][^*]*)\*)/g;
   let last = 0;
   let match: RegExpExecArray | null;
   let i = 0;
@@ -24,6 +24,8 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
           {match[3]}
         </code>
       );
+    } else if (match[6] !== undefined) {
+      nodes.push(<em key={key}>{match[6]}</em>);
     } else {
       nodes.push(
         <a key={key} href={match[5]} target="_blank" rel="noopener noreferrer" className="text-primary underline">
