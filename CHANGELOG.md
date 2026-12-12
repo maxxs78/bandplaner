@@ -6,6 +6,8 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.6.0] – 2026-12-12
+
 ### Added
 
 - **Update check** – the server administration has a new *Updates* tab showing
@@ -99,6 +101,8 @@ All notable changes to Bandplaner are documented here. The format is based on
 - Added `.npmrc` with `legacy-peer-deps=true`: `next-auth`'s optional
   `nodemailer` peer range (^7 || ^8) made a plain `npm ci` fail, which
   broke the CI install step. Docker already installed with this flag.
+
+[1.6.0]: https://github.com/maxxs78/bandplaner/releases/tag/v1.6.0
 
 ## [1.5.0] – 2026-09-18
 
