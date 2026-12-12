@@ -64,12 +64,13 @@ Prüfungen wie in der CI:
 npm run lint          # ESLint
 npx next typegen      # Next.js-Routen-Typen generieren
 npx tsc --noEmit      # TypeScript-Typprüfung
-npm run check:i18n    # Übersetzungs-Keys in de.json + en.json vorhanden
+npm run check:i18n    # alle Sprachen haben dieselben Keys wie de.json
 npm run build         # Produktions-Build
 ```
 
-Nutzertexte liegen in `src/messages/de.json` und `src/messages/en.json`
-(`de.json` ist die Referenz). Prisma-Schema-Änderungen brauchen eine Migration:
+Nutzertexte liegen in `src/messages/` – `de.json` (die Referenz), `en.json`,
+`fr.json`, `sv.json` und `saarland.json` (Saarländisch, mit eigenen
+Schreibkonventionen). Neue Keys gehören in jede Datei. Prisma-Schema-Änderungen brauchen eine Migration:
 `npx prisma migrate dev --name <kurzbeschreibung>`.
 
 ---

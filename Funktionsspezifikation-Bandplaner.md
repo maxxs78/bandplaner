@@ -1,6 +1,6 @@
 # Funktionsspezifikation: Band-Planer-Software
 
-Version 1.19 — Stand 26.10.2026
+Version 1.20 — Stand 12.12.2026
 
 *Änderungen gegenüber Version 1.0: um bereits in der Anwendung umgesetzte Funktionen ergänzt, die in Version 1.0 noch nicht beschrieben waren — u. a. Songvorschläge mit Abstimmung (3.3), personalisierte Setlist-Kennzeichnung inkl. Bühnen-Hinweis-Icons (3.4), öffentliche Datei-Freigabelinks (3.7), Equipment-Kategorisierung und Zuständigkeiten (3.9) sowie Bandprofil/Stammdaten (3.11, neu).*
 
@@ -40,6 +40,8 @@ Version 1.19 — Stand 26.10.2026
 
 *Änderungen gegenüber Version 1.18: Terminumfragen (Terminfindung, 3.6) umgesetzt — neues, standardmäßig deaktiviertes Modul (Abschnitt 2.1): mehrere Terminoptionen zur Abstimmung stellen, je Option mit Zusage/Vielleicht/Absage antworten, Auswertung als Matrix mit hervorgehobener bester Option und Kennzeichnung von Abwesenheiten, Festlegen einer Option als regulärer Termin (Antworten werden als Verfügbarkeit übernommen). Das Anlegen von Terminen läuft dafür über denselben Baustein wie das Terminformular. Allgemeine Umfragen (z. B. zur Repertoire-Auswahl) sind weiterhin offen.*
 
+*Änderungen gegenüber Version 1.19: Server-Administration ergänzt (Abschnitt 2.2) — serverweite Rolle Server-Admin unabhängig von den Band-Rollen, Steuerung der Band-Erstellung, Kontenverwaltung, Übersicht aller Bands ohne Einblick in deren Inhalte, Server-Backups und Update-Prüfung mit Versionshinweisen. Rechte-Matrix für Mitglieder und Gäste (Abschnitt 2) umgesetzt: Band-Admins legen je Bereich und Rolle fest, was angesehen, mitgestaltet oder bearbeitet werden darf. Gäste sind damit nicht mehr nur zeitlich, sondern auch inhaltlich steuerbar (pro Rolle, nicht pro Termin oder Setlist). Eigene Abwesenheiten (3.2) sind nachträglich bearbeitbar. Die Update-Prüfung ist in 6.2 als ausgehende Verbindung eingeordnet.*
+
 ## 1. Zweck und Zielgruppe
 
 Die Anwendung ist ein webbasierter Dienst, der Bands und anderen Musikgruppen (Chöre, Orchester, DJ-Kollektive, Ensembles) hilft, ihren organisatorischen Alltag an einem zentralen Ort zu bündeln: Termine, Verfügbarkeiten, Repertoire, Setlisten, Kommunikation, Dateien, Finanzen und Equipment. Ziel ist es, die heute oft über E-Mail, Messenger-Gruppen, Tabellen und Papier verstreute Organisation in ein einziges, gemeinsam genutztes System zu überführen.
@@ -57,12 +59,14 @@ Die Spezifikation beschreibt den fachlichen Funktionsumfang der Anwendung, gegli
 - **Mehrere Bands pro Konto**: Ein Benutzerkonto kann Mitglied in mehreren Bands/Gruppen sein und zwischen diesen wechseln.
 - **Rollenmodell** pro Band, mindestens:
   - Administrator (volle Rechte inkl. Mitglieder- und Rollenverwaltung)
-  - Mitglied (Standardrechte: einsehen, mitwirken, eigene Verfügbarkeit pflegen)
-  - Gast/Aushilfe (zeitlich oder inhaltlich eingeschränkter Zugriff, z. B. nur auf einen Termin oder eine Setlist)
+  - Mitglied (Standardrechte: einsehen, mitwirken, eigene Verfügbarkeit pflegen; im Detail über die Rechte-Matrix einstellbar)
+  - Gast/Aushilfe (zeitlich befristeter Zugriff über ein „Zugriff bis"-Datum; standardmäßig nur ansehen, im Detail über die Rechte-Matrix einstellbar)
+- **Rechte-Matrix für Mitglieder und Gäste**: Band-Admins legen in den Band-Einstellungen je Bereich fest, was die Rolle Mitglied und die Rolle Gast dürfen — Termine & Terminumfragen, Besetzung, Songs, Setlisten, Equipment & Packlisten, Orte und Dateien jeweils *Ansehen*, *Mitwirken* (Neues anlegen und Eigenes bearbeiten, wo der Urheber festgehalten wird) oder *Bearbeiten*. Dazu kommen der Schalter „Eigenes Equipment anlegen" und für Mitglieder die Sicht auf die Finanzen (nur eigene Gagen oder Gesamtübersicht lesend); Gäste sehen keine Finanzen. Vorlagen: „Standard (wie bisher)", „Eingeschränkt" und „Gäste: nur ansehen". Der Standard entspricht dem Verhalten vor Einführung der Matrix. Unabhängig von der Matrix bleiben Mitgliedern immer erlaubt: Zu- und Absagen, eigene Abwesenheiten, Songvorschläge und Abstimmungen, persönliche Notizen und Übungsschleifen, private Song-Dateien und das Abhaken von Packlisten. Administrator:innen und Finanzadmin:innen sind nicht betroffen; Songs freigeben oder löschen, Mitgliederverwaltung und Band-Einstellungen bleiben der Administration vorbehalten. Die Rechte gelten pro Rolle, nicht pro Person.
 - **Finanzberechtigung** als eigenständige, von der Rolle unabhängige Kennzeichnung: Beliebig viele Personen einer Band können als Finanzadmin:in markiert werden, zusätzlich zu ihrer Rolle. Dadurch kann dieselbe Person gleichzeitig Administrator:in und Finanzadmin:in sein (Personalunion) und die Finanzverantwortung auf mehrere Personen verteilt werden. Finanzadmin:innen sehen als Einzige die vollständige Finanzübersicht und erhalten zusätzlich admin-gleiche Rechte bei Songs, Equipment, Dateien und Terminen — ausdrücklich jedoch keinen Zugriff auf Mitgliederverwaltung oder die Verwaltung der Band-Funktionen.
 - **Einladungssystem** per E-Mail/Link mit Bestätigung, um neue Mitglieder oder Gäste hinzuzufügen.
 - Granulare Sichtbarkeitseinstellungen für einzelne Bereiche (z. B. Finanzen nur für Administration sichtbar).
 - **Persönliches Benutzerprofil**: eigener Anzeigename, E-Mail-Adresse und Profilbild (Avatar-Upload), kontobezogen und unabhängig von der jeweiligen Bandzugehörigkeit.
+- **Server-Admin** als serverweite Rolle oberhalb der Bands, siehe 2.2.
 
 ### 2.1 Abschaltbare Module
 
@@ -82,6 +86,15 @@ Nicht jede Gruppe benötigt jeden Funktionsbereich. Umfangreichere Module lassen
 
 Leitprinzip: Ein ausgeschaltetes Modul verschwindet aus der Navigation, **löscht aber keine Daten**. Bereits erfasste Inhalte und persönliche Einstellungen bleiben erhalten und stehen unverändert wieder zur Verfügung, sobald das Modul erneut eingeschaltet wird. Einzige bewusste Ausnahme ist die Freigabe öffentlicher Datei-Links (3.7): Da sie als Sicherheitsschranke wirkt, sperrt ihre Deaktivierung auch bereits bestehende Links.
 
+### 2.2 Server-Administration
+
+Über den Bands steht die serverweite Rolle **Server-Admin**, unabhängig von den Band-Rollen. Bei bestehenden Installationen wird beim Update das älteste Konto automatisch Server-Admin, bei einer Neuinstallation das erste registrierte Konto. Der letzte Server-Admin kann weder entzogen werden noch sein Konto löschen. Server-Admins erreichen über ein Schild-Symbol im Kopfbereich den Bereich `/admin` mit vier Reitern:
+
+- **Einstellungen & Konten**: Festlegen, wer neue Bands anlegen oder aus einem Backup wiederherstellen darf — nur Server-Admins, ausgewählte Personen (Berechtigung je Konto) oder alle (bisheriges Verhalten, Standard bei bestehenden Installationen). Liste aller Konten mit Bandanzahl; weitere Server-Admins ernennen.
+- **Bands**: alle Bands des Servers mit Mitgliederzahl, Erstellungsdatum, Speicherverbrauch und Band-Admins. Band-Inhalte bleiben verborgen, außer der Server-Admin ist selbst Mitglied. Aktionen: Band-Backup herunterladen, Nachricht per E-Mail an die Band-Admins, Band löschen (mit Eingabe des Bandnamens, Passwortbestätigung und automatischem Backup vorab).
+- **Backups**: vollständiges Server-Backup (Datenbank und alle Dateien, ohne `.env`) erstellen, hochladen, herunterladen und löschen; einzelne Bands aus einem Band-Backup als neue Band wiederherstellen; ein vollständiges Server-Restore wird mit Passwort bestätigt und beim nächsten Container-Neustart nach einem Sicherheits-Backup eingespielt.
+- **Updates**: Vergleich der installierten Version mit den Releases auf GitHub samt Versionshinweisen. Vor der Update-Anleitung (`docker compose pull` / `up -d`) wird ein Server-Backup angeboten; überspringen nur mit ausdrücklicher Bestätigung. Automatische Prüfung höchstens alle 12 Stunden beim Öffnen der Server-Administration, abschaltbar; ein Punkt am Schild-Symbol weist auf ein verfügbares Update hin. Das Update selbst führt die Anwendung bewusst nicht aus, weil der Container dafür Zugriff auf Docker bräuchte.
+
 ## 3. Kernmodule
 
 ### 3.1 Terminplanung und Kalender
@@ -97,7 +110,7 @@ Leitprinzip: Ein ausgeschaltetes Modul verschwindet aus der Navigation, **lösch
 ### 3.2 Verfügbarkeitsmanagement
 
 - Verfügbarkeitsabfragen zu einzelnen Terminen mit Statusoptionen (z. B. Zusage / Absage / Vielleicht).
-- Eintragen längerfristiger persönlicher Abwesenheiten (Urlaub, Sperrzeiten) unabhängig von konkreten Terminen.
+- Eintragen längerfristiger persönlicher Abwesenheiten (Urlaub, Sperrzeiten) unabhängig von konkreten Terminen; eigene Abwesenheiten lassen sich nachträglich bearbeiten (Zeitraum und Grund).
 - Übersicht/„Matrix", die Verfügbarkeiten aller Mitglieder gemeinsam darstellt, um Terminfindung zu erleichtern.
 - Automatische Erkennung von Terminüberschneidungen mit bereits eingetragenen Abwesenheiten.
 - Erinnerungen und Fristen für ausstehende Rückmeldungen.
@@ -263,7 +276,9 @@ Wird stattdessen außerhalb der EU/EWR gehostet, ist die Verarbeitung der person
 - **EU-US Data Privacy Framework**, sofern der genutzte Hoster in den USA entsprechend zertifiziert ist.
 - **Standardvertragsklauseln (SCCs)** mit dem Hoster, falls keine der beiden vorherigen Grundlagen greift.
 
-Ohne eine dieser Grundlagen wäre ein Hosting außerhalb der EU/EWR nicht DSGVO-konform. Diese Einordnung ersetzt keine rechtliche Beratung im Einzelfall.
+Ohne eine dieser Grundlagen wäre ein Hosting außerhalb der EU/EWR nicht DSGVO-konform.
+
+Unabhängig vom Serverstandort baut die Anwendung nur wenige, jeweils optionale ausgehende Verbindungen auf: die Metadaten-Recherche des Anlageassistenten (MusicBrainz, Discogs, Spotify), die Adresssuche für Orte (OpenStreetMap) und die Update-Prüfung der Server-Administration. Letztere liest nur die öffentliche Release-Liste bei GitHub (USA) und überträgt keine Daten über Bands oder Konten. Technisch bedingt erfährt GitHub dabei die IP-Adresse des Servers. Die automatische Prüfung lässt sich abschalten. Diese Einordnung ersetzt keine rechtliche Beratung im Einzelfall.
 
 ### 6.3 Betroffenenrechte
 

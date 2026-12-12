@@ -1,5 +1,7 @@
 # Bandplaner
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-maxxs78-FFDD00?logo=buymeacoffee&logoColor=black)](https://www.buymeacoffee.com/maxxs78)
+
 > 🇩🇪 Dieses README gibt es auch [auf Deutsch](README.de.md).
 
 **Bandplaner is a self-hosted, open-source band management web app.** Rehearsals and gigs, who's available, the repertoire with keys and sheet music, setlists, equipment and packing lists, the band's finances, venues, and shared files — all in one place, instead of scattered across email, WhatsApp groups, and spreadsheets. It runs on your own server, a NAS, or a Raspberry Pi; there is no cloud and no subscription, and your data stays with you.
@@ -194,6 +196,12 @@ Bandplaner is a **hobby project**, built in spare time.
 **Pull requests are not accepted.** Reviewing and taking responsibility for external code is more than a one-person hobby project can sustain; PRs from forks are closed automatically with a pointer to the issues. Forking and modifying under the AGPL-3.0 is of course allowed. Details: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Please report security vulnerabilities privately – see [SECURITY.md](SECURITY.md), **not** as a public issue. Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+## Support
+
+Bandplaner is free and open source and built in spare time. If it makes life in your band easier, you can support its development with a coffee.
+
+<a href="https://www.buymeacoffee.com/maxxs78" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="60" width="217"></a>
 
 ## License and liability
 

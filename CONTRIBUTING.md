@@ -63,12 +63,13 @@ Sanity checks used by CI:
 npm run lint          # ESLint
 npx next typegen      # generate Next.js route types
 npx tsc --noEmit      # TypeScript type check
-npm run check:i18n    # translation keys present in de.json + en.json
+npm run check:i18n    # all locales have the same keys as de.json
 npm run build         # production build
 ```
 
-User-facing strings live in `src/messages/de.json` and `src/messages/en.json`
-(`de.json` is the reference). Prisma schema changes need a migration:
+User-facing strings live in `src/messages/` – `de.json` (the reference),
+`en.json`, `fr.json`, `sv.json` and `saarland.json` (a Saarland dialect, see
+the spelling conventions there). Add new keys to every file. Prisma schema changes need a migration:
 `npx prisma migrate dev --name <short_description>`.
 
 ---
