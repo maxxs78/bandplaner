@@ -336,6 +336,7 @@ footer.end {
 <a class="side-link" href="#availability"><span class="dot"></span>Availability</a>
 <a class="side-link" href="#songs"><span class="dot"></span>Song library</a>
 <a class="side-link" href="#practice-mode"><span class="dot"></span>Practice Mode</a>
+<a class="side-link" href="#metronome"><span class="dot"></span>Metronome</a>
 <a class="side-link" href="#setlists"><span class="dot"></span>Setlists</a>
   </div>
 
@@ -588,6 +589,30 @@ footer.end {
   <div class="callout">Practice Mode and its key detector are each separate toggles in band settings — an admin can offer tempo/pitch practice without the auto key guesser, or turn off the whole media player if it's not wanted.</div>
 </section>
 
+<section class="mod" id="metronome">
+  <div class="mod-head"><h2>Metronome</h2><span class="feature-flag">Optional module — Metronome</span></div>
+  <p class="mod-intro">A standalone metronome on every song page. It works without an audio file and uses the tempo and time signature stored with the song. If no time signature is stored, it says so and counts in 4/4.</p>
+  <ul class="feature-list">
+    <li><span class="lbl">Tempo</span> — <span class="d">20 to 400 BPM with minus and plus, by typing a number, at half or double tempo, or with <strong>Tap tempo</strong>. A change takes effect from the next beat.</span></li>
+    <li><span class="lbl">Accents</span> — <span class="d">tap a beat to switch it between accented, normal and muted — for example to hear only beats 2 and 4.</span></li>
+    <li><span class="lbl">Subdivision</span> — <span class="d">two, three or four clicks per beat.</span></li>
+    <li><span class="lbl">Tempo counts</span> — <span class="d">in 6/8, 9/8 and 12/8, choose whether the tempo refers to eighth notes or dotted quarter notes.</span></li>
+    <li><span class="lbl">Save for the band</span> — <span class="d">changes stay on your screen until someone who may edit songs saves them. <strong>Reset</strong> returns to the stored settings.</span></li>
+    <li><span class="lbl">Sound and volume</span> — <span class="d">click sound, separate volumes and the count-in are remembered on your device only.</span></li>
+  </ul>
+  <h3>Stage display</h3>
+  <p>Open it with <strong>Stage metronome</strong>: from the setlist overview, a setlist, the setlists of an event or a song page. Opened from a setlist, the songs follow in setlist order. It shows the current beat as large as the screen allows, plus title, key, time signature, tempo, your personal note and the next entry.</p>
+  <ul class="feature-list">
+    <li><span class="lbl">Changing songs</span> — <span class="d">use the arrows, or tap the counter (for example 3 / 14) to jump from the list. The click always stops; the next song starts when you press start.</span></li>
+    <li><span class="lbl">Keyboard and foot pedal</span> — <span class="d">Page Down/→ next, Page Up/← back, Space or Enter start/stop, ↑/↓ tempo, R back to beat one. For pedals with two switches, Page Up can be set to start/stop. The pedal must act as a keyboard.</span></li>
+    <li><span class="lbl">Tempo</span> — <span class="d">changes here are temporary and end when you change songs.</span></li>
+    <li><span class="lbl">Settings</span> — <span class="d">light display, flash on accented beats and a display offset for Bluetooth headphones, remembered on your device.</span></li>
+    <li><span class="lbl">Without a connection</span> — <span class="d">once loaded, the page keeps working as long as it stays open. Changes made by others appear only after <strong>Reload</strong> in the settings.</span></li>
+  </ul>
+  <div class="callout">The screen is kept awake automatically only over HTTPS. Otherwise a note asks you to extend the screen lock time on your device.</div>
+  <div class="callout">Starting the metronome pauses a playing audio file and vice versa. Embedded YouTube and Spotify players have to be paused by hand. Keep the screen on while using it: the click is not guaranteed on a locked phone.</div>
+</section>
+
 <section class="mod" id="setlists">
   <div class="mod-head"><h2>Setlists</h2><span class="mod-nav-path"><kbd class="path">Setlists</kbd> tab</span></div>
   <p class="mod-intro">Running orders built from the song library, reusable across events and exportable for the stage or the tech crew.</p>
@@ -730,7 +755,7 @@ footer.end {
     
   </figure>
   </div>
-  <p>Open this page with the <strong>gear icon</strong> next to the band name. Every optional module in this manual — Equipment, Packing lists, Finance, Communication, Media player (and its key-detection sub-toggle), Locations, Rehearsal tracking, Chat and Date polls — is a simple on/off switch here. Turning one off just hides it from the navigation; nothing is deleted, and all its data comes straight back the moment it's switched back on.</p>
+  <p>Open this page with the <strong>gear icon</strong> next to the band name. Every optional module in this manual — Equipment, Packing lists, Finance, Communication, Media player (and its key-detection sub-toggle), Metronome, Locations, Rehearsal tracking, Chat and Date polls — is a simple on/off switch here. Turning one off just hides it from the navigation; nothing is deleted, and all its data comes straight back the moment it's switched back on.</p>
   <ul class="feature-list">
     <li><span class="lbl">Finance admins</span> — <span class="d">tick which members see the full Finance ledger — this also grants them admin-equivalent rights for songs, equipment, files and events, but not member management or this settings page itself.</span></li>
     <li><span class="lbl">Guest access expiry</span> — <span class="d">a default number of days that pre-fills new guest invitations, still freely editable per invite; leave blank for unlimited access by default.</span></li>

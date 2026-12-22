@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Handy im Querformat: wenig Hoehe, deshalb Inhalte nebeneinander. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
 
-:root {
+/* .light: helle Farben auch innerhalb eines dunklen Bereichs (Buehnenseite). */
+:root,
+.light {
   --background: #f7f6f9;
   --surface: #ffffff;
   --surface-muted: #f0eef5;
@@ -55,4 +59,18 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+/* Buehnenseite: Aufleuchten der ganzen Flaeche auf betonten Schlaegen (Standard aus). */
+@keyframes stage-flash {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.stage-flash {
+  opacity: 0;
+  animation: stage-flash 180ms ease-out;
 }

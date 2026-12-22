@@ -36,6 +36,7 @@ export async function updateBandFeaturesAction(
   const keyDetectionEnabled = formData.get("keyDetectionEnabled") === "on";
   const locationsEnabled = formData.get("locationsEnabled") === "on";
   const rehearsalTrackingEnabled = formData.get("rehearsalTrackingEnabled") === "on";
+  const metronomeEnabled = formData.get("metronomeEnabled") === "on";
   const chatEnabled = formData.get("chatEnabled") === "on";
   const datePollsEnabled = formData.get("datePollsEnabled") === "on";
   const wasFinanceEnabled = membership.band.financeEnabled;
@@ -63,6 +64,7 @@ export async function updateBandFeaturesAction(
       keyDetectionEnabled,
       locationsEnabled,
       rehearsalTrackingEnabled,
+      metronomeEnabled,
       chatEnabled,
       datePollsEnabled,
     },

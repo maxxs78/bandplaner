@@ -227,6 +227,10 @@ model Band {
   /// mit Historie auf der Song-Detailseite. Neues Feature, Standard aus.
   rehearsalTrackingEnabled Boolean @default(false)
 
+  /// Metronom am Song (Karte auf der Song-Seite), unabhaengig vom Medienplayer.
+  /// Die Klick-Spur im Uebungsmodus bleibt davon unberuehrt. Standard aus.
+  metronomeEnabled Boolean @default(false)
+
   /// Bandinterner Chat: genau ein Gruppenchat pro Band plus private 1:1-Nachrichten
   /// zwischen Mitgliedern. Kein Anlegen weiterer Gruppen, kein banduebergreifender
   /// Chat - siehe ChatMessage/DirectMessage. "Advanced Feature", daher Standard aus.
@@ -578,6 +582,16 @@ model Song {
   /// Wird beim Analysieren automatisch aus der Beat-Erkennung vorbelegt, im
   /// Übungsmodus manuell nachjustierbar und übernehmbar.
   clickOffsetMs Int?
+  /// Betonungsmuster des Metronoms, eine Ziffer je Zählzeit: 2 = betont,
+  /// 1 = normal, 0 = stumm, z. B. "0101". null = nur die Eins betont.
+  /// Passt die Länge nicht (mehr) zur Taktart, gilt ebenfalls der Standard
+  /// (siehe src/lib/metronome.ts).
+  clickPattern     String?
+  /// Klicks je Zählzeit (1-4), null = 1.
+  clickSubdivision Int?
+  /// Worauf sich bpm bei 6/8, 9/8 und 12/8 bezieht: null = Achtel (Nenner der
+  /// Taktart), "DOTTED" = punktierte Viertel. Bei anderen Taktarten wirkungslos.
+  clickBeatUnit    String?
   createdAt     DateTime   @default(now())
 
   band   Band   @relation(fields: [bandId], references: [id], onDelete: Cascade)

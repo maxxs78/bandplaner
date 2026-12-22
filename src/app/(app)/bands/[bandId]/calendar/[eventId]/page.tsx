@@ -5,6 +5,7 @@ import { getTranslations, getFormatter } from "next-intl/server";
 import { requireMembership } from "@/lib/access";
 import { canEditOwned } from "@/lib/band-permissions";
 import { prisma } from "@/lib/prisma";
+import { StageMetronomeLink } from "@/components/stage-metronome-link";
 import { getEnabledFeatures } from "@/lib/features";
 import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -367,6 +368,9 @@ export default async function EventDetailPage({
               >
                 {s.name}
               </Link>
+              {features.metronome && (
+                <StageMetronomeLink href={`/stage/setlists/${s.id}?eventId=${eventId}`} />
+              )}
               {canLinkSetlists && (
                 <form action={unlinkSetlistFromEventAction.bind(null, bandId, s.id, eventId)}>
                   <button type="submit" className="text-xs text-muted hover:text-danger">

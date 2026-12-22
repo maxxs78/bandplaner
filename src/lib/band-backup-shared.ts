@@ -60,6 +60,8 @@ export interface BackupBand {
   publicFileLinksEnabled: boolean;
   locationsEnabled: boolean;
   rehearsalTrackingEnabled: boolean;
+  /** Fehlt in aelteren Backups. */
+  metronomeEnabled?: boolean;
   chatEnabled: boolean;
   datePollsEnabled: boolean;
   /** Rechte-Matrix (JSON, siehe band-permissions.ts) - fehlt in aelteren Backups. */
@@ -145,6 +147,10 @@ export interface BackupSong {
   techNotes: string | null;
   countInBeats: number | null;
   clickOffsetMs: number | null;
+  /** Metronom-Einstellungen - fehlen in aelteren Backups. */
+  clickPattern?: string | null;
+  clickSubdivision?: number | null;
+  clickBeatUnit?: string | null;
   createdAt: string;
   proposedById: string | null;
 }

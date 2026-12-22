@@ -47,6 +47,7 @@ async function dispatch(options: {
         keyDetectionEnabled: true,
         locationsEnabled: true,
         rehearsalTrackingEnabled: true,
+        metronomeEnabled: true,
         chatEnabled: true,
         datePollsEnabled: true,
       },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Minus,
@@ -21,6 +21,8 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { transposeKey, keysMatch, keySemitoneDiff } from "@/lib/music-key";
+import { resolveMeter } from "@/lib/metronome";
+import { announcePlayerStart, onMetronomeStart } from "@/lib/audio-focus";
 import { detectKey, type DetectedKey } from "@/lib/key-detection";
 import { updateSongKeyAction, updateSongBpmAction } from "@/app/(app)/bands/[bandId]/songs/actions";
 
@@ -79,12 +81,6 @@ export type PracticeLoopItem = {
   canDelete: boolean;
 };
 
-/** Parst den Zähler einer Taktart-Angabe wie "4/4" oder "3/4"; Fallback 4. */
-function beatsPerBarFrom(timeSignature?: string | null) {
-  const n = Number(String(timeSignature ?? "").split("/")[0]);
-  return Number.isFinite(n) && n >= 1 && n <= 16 ? Math.round(n) : 4;
-}
-
 export function PracticePlayer({
   src,
   songKey,
@@ -96,6 +92,8 @@ export function PracticePlayer({
   timeSignature,
   countInBeats,
   clickOffsetMs,
+  clickPattern,
+  clickBeatUnit,
   canManageSong = false,
   practiceLoops = [],
   saveLoopAction,
@@ -119,6 +117,9 @@ export function PracticePlayer({
   countInBeats?: number | null;
   /** Song.clickOffsetMs - Feinversatz der Klick-Spur zum Downbeat. */
   clickOffsetMs?: number | null;
+  /** Song.clickPattern / Song.clickBeatUnit - Betonung und Zählweise (siehe src/lib/metronome.ts). */
+  clickPattern?: string | null;
+  clickBeatUnit?: string | null;
   /** Darf der Nutzer die Klick-Einstellungen dauerhaft am Song speichern? */
   canManageSong?: boolean;
   /** Bandweit gespeicherte Übungsabschnitte. */
@@ -163,7 +164,12 @@ export function PracticePlayer({
   const [adoptBpmPending, startAdoptBpm] = useTransition();
   const t = useTranslations("practicePlayer");
 
-  const beatsPerBar = beatsPerBarFrom(timeSignature);
+  // Unterteilungen bleiben hier bewusst aussen vor: zur Aufnahme zählen nur die
+  // Zählzeiten. Das Tempo kommt weiterhin zuerst aus der Aufnahme (clickBpm).
+  const { beats: beatsPerBar, pattern: beatPattern } = useMemo(
+    () => resolveMeter({ timeSignature, clickPattern, clickBeatUnit }),
+    [timeSignature, clickPattern, clickBeatUnit]
+  );
 
   // --- Klick-Spur / Einzähler / Tempo-Treppe / gespeicherte Loops ------------
   const [clickEnabled, setClickEnabled] = useState(false);
@@ -494,6 +500,16 @@ export function PracticePlayer({
     runCountIn,
   ]);
 
+  // Metronom-Karte und Übungsmodus laufen nie gleichzeitig.
+  useEffect(() => {
+    if (!playing) return;
+    announcePlayerStart();
+  }, [playing]);
+  useEffect(() => {
+    if (!playing) return;
+    return onMetronomeStart(() => pauseAt(currentPosition()));
+  }, [playing, pauseAt, currentPosition]);
+
   const seek = useCallback(
     (target: number) => {
       const context = contextRef.current;
@@ -665,12 +681,13 @@ export function PracticePlayer({
         const ctxTime = anchor.contextTime + (bt - anchor.offset) / tempo;
         if (ctxTime <= ctx.currentTime + 0.01) continue;
         const beatInBar = ((n % beatsPerBar) + beatsPerBar) % beatsPerBar;
-        playClick(ctxTime, beatInBar === 0);
+        const level = beatPattern[beatInBar];
+        if (level > 0) playClick(ctxTime, level === 2);
         lastBeat = bt;
       }
     }, 25);
     return () => window.clearInterval(id);
-  }, [status, clickEnabled, clickBpm, clickOffsetSec, beatsPerBar, currentPosition, playClick]);
+  }, [status, clickEnabled, clickBpm, clickOffsetSec, beatsPerBar, beatPattern, currentPosition, playClick]);
 
   // Loop-Supervisor: nur bei manuell nachgetriggerter Schleife (Tempo-Treppe
   // oder Einzähler pro Durchlauf) aktiv - erkennt das Erreichen des Loop-Endes

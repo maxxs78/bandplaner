@@ -51,6 +51,8 @@ export function SongFileList({
   songTimeSignature,
   songCountInBeats,
   songClickOffsetMs,
+  songClickPattern,
+  songClickBeatUnit,
   canManageSong = false,
   practiceLoops = [],
 }: {
@@ -67,6 +69,8 @@ export function SongFileList({
   songTimeSignature?: string | null;
   songCountInBeats?: number | null;
   songClickOffsetMs?: number | null;
+  songClickPattern?: string | null;
+  songClickBeatUnit?: string | null;
   canManageSong?: boolean;
   practiceLoops?: PracticeLoopItem[];
 }) {
@@ -147,6 +151,8 @@ export function SongFileList({
                 timeSignature={songTimeSignature}
                 countInBeats={songCountInBeats}
                 clickOffsetMs={songClickOffsetMs}
+                clickPattern={songClickPattern}
+                clickBeatUnit={songClickBeatUnit}
                 canManageSong={canManageSong}
                 practiceLoops={practiceLoops}
                 saveLoopAction={savePracticeLoopAction.bind(null, bandId, songId)}

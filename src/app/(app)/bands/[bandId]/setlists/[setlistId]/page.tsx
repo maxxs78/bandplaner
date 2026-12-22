@@ -4,6 +4,8 @@ import { ArrowLeft, Clock, Printer, Save, ClipboardList } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import { StageMetronomeLink } from "@/components/stage-metronome-link";
+import { resolveActiveEventId } from "@/lib/stage-data";
 import { getEnabledFeatures } from "@/lib/features";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { SetlistBuilder } from "@/components/setlist-builder";
@@ -88,15 +90,8 @@ export default async function SetlistDetailPage({
 
   // Termin-Kontext: explizite Auswahl aus der URL, sonst der naechste anstehende
   // verknuepfte Termin, sonst terminlos (siehe EventContextSelector).
-  const linkedEventIds = new Set(setlist.events.map((e) => e.id));
   const now = new Date();
-  const upcomingEvent = setlist.events.find((e) => e.startsAt >= now);
-  const activeEventId =
-    requestedEventId === "none"
-      ? null
-      : requestedEventId && linkedEventIds.has(requestedEventId)
-        ? requestedEventId
-        : (upcomingEvent?.id ?? null);
+  const activeEventId = resolveActiveEventId(setlist.events, requestedEventId, now);
   const activeEvent = activeEventId ? setlist.events.find((e) => e.id === activeEventId) : null;
   // Eingefrorener "wie gespielt"-Stand statt der Live-Liste, sobald der aktive
   // Termin vergangen ist und bereits eine Aenderung danach eingefroren wurde
@@ -190,6 +185,12 @@ export default async function SetlistDetailPage({
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {features.metronome && (
+              <StageMetronomeLink
+                href={`/stage/setlists/${setlistId}?eventId=${activeEventId ?? "none"}`}
+                variant="primary"
+              />
+            )}
             {features.communication && <WhatsAppShareButton text={shareText} label={t("share")} />}
             <Link href={`/print/setlists/${setlistId}`} target="_blank">
               <Button variant="secondary" size="sm">

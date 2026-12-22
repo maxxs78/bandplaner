@@ -6,6 +6,24 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **Metronome** – a standalone metronome on the song page, even without an audio
+  file. Tempo (including tap tempo), accents per beat, subdivision and the
+  counting unit in 6/8, 9/8 and 12/8 are stored with the song for the whole
+  band; sound, volume and count-in are kept per device. New optional module,
+  off by default. The click track in practice mode follows the stored accents
+  and counting unit; songs without them sound exactly as before. The card shows
+  the song's time signature and says so when none is stored and 4/4 is assumed.
+- **Stage display** – a full-screen page for a setlist or a single song with a
+  large beat number, key, time signature, tempo, your personal note and the next
+  entry. Opens from the setlist overview, a setlist, an event or a song (*Stage
+  metronome*). Move between songs by tap, keyboard or a foot pedal that acts as a
+  keyboard; changing songs always stops the click. Tempo changes are temporary.
+  Dark by default, optional light display and beat flash, adjustable display
+  offset for Bluetooth headphones. Once loaded, it works without a connection as
+  long as it stays open. Part of the *Metronome* module.
+
 ### Fixed
 
 - **Band overview** – events starting at noon or later were labelled one day too

@@ -24,6 +24,8 @@ export function SongAudioPlayer({
   timeSignature,
   countInBeats,
   clickOffsetMs,
+  clickPattern,
+  clickBeatUnit,
   canManageSong = false,
   practiceLoops = [],
   saveLoopAction,
@@ -41,6 +43,8 @@ export function SongAudioPlayer({
   timeSignature?: string | null;
   countInBeats?: number | null;
   clickOffsetMs?: number | null;
+  clickPattern?: string | null;
+  clickBeatUnit?: string | null;
   canManageSong?: boolean;
   practiceLoops?: PracticeLoopItem[];
   saveLoopAction?: (input: { name: string; startSec: number; endSec: number }) => Promise<{ error?: string; id?: string } | undefined>;
@@ -63,6 +67,8 @@ export function SongAudioPlayer({
         timeSignature={timeSignature}
         countInBeats={countInBeats}
         clickOffsetMs={clickOffsetMs}
+        clickPattern={clickPattern}
+        clickBeatUnit={clickBeatUnit}
         canManageSong={canManageSong}
         practiceLoops={practiceLoops}
         saveLoopAction={saveLoopAction}

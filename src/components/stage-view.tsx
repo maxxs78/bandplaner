@@ -1,0 +1,512 @@
+"use client";
+
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Maximize,
+  Minus,
+  Play,
+  Plus,
+  RefreshCw,
+  Settings,
+  SkipBack,
+  Square,
+  X,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
+import clsx from "clsx";
+import { Button } from "@/components/ui/button";
+import { Label, Select } from "@/components/ui/input";
+import { MetronomeDeviceSettings } from "@/components/metronome-device-settings";
+import {
+  PEDAL_MODES,
+  useMetronome,
+  useMetronomePrefs,
+  type PedalMode,
+} from "@/components/use-metronome";
+import { MAX_BPM, MIN_BPM, isValidBpm, resolveMeter } from "@/lib/metronome";
+import type { StagePacket, StageStation } from "@/lib/stage-data";
+
+const NO_SONG = {
+  bpm: null,
+  timeSignature: null,
+  clickPattern: null,
+  clickSubdivision: null,
+  clickBeatUnit: null,
+  countInBeats: null,
+};
+
+const noopSubscribe = () => () => {};
+
+/** Haelt das Display wach, solange die Seite sichtbar ist; false = nicht moeglich. */
+function useWakeLock() {
+  // Gibt es nur ueber HTTPS (und auf localhost). Beim Server-Rendern unbekannt
+  // -> als vorhanden annehmen, damit der Hinweis nicht kurz aufblitzt.
+  const supported = useSyncExternalStore(noopSubscribe, () => "wakeLock" in navigator, () => true);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!supported) return;
+    let lock: WakeLockSentinel | null = null;
+    let active = true;
+    const request = async () => {
+      if (document.visibilityState !== "visible" || (lock && !lock.released)) return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (!active) {
+          void next.release();
+          return;
+        }
+        lock = next;
+        setFailed(false);
+      } catch {
+        // z. B. Energiesparmodus. Wurde die Seite nur verdeckt, folgt beim
+        // naechsten Einblenden ein neuer Versuch.
+        if (active && document.visibilityState === "visible") setFailed(true);
+      }
+    };
+    void request();
+    document.addEventListener("visibilitychange", request);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", request);
+      void lock?.release();
+    };
+  }, [supported]);
+  return supported && !failed;
+}
+
+export function StageView({ packet }: { packet: StagePacket }) {
+  const t = useTranslations("stage");
+  const router = useRouter();
+  const [prefs, updatePrefs] = useMetronomePrefs();
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  // Nur voruebergehend, gilt bis zum naechsten Songwechsel.
+  const [tempBpm, setTempBpm] = useState<number | null>(null);
+  const [panel, setPanel] = useState<"list" | "settings" | null>(null);
+  const [reload, setReload] = useState<"idle" | "loading" | "error">("idle");
+  const [hintDismissed, setHintDismissed] = useState(false);
+  const awake = useWakeLock();
+  const canFullscreen = useSyncExternalStore(
+    noopSubscribe,
+    () => document.fullscreenEnabled === true,
+    () => false
+  );
+
+  const { stations } = packet;
+  const index = Math.max(0, stations.findIndex((s) => s.id === currentId));
+  const station = stations[index] as StageStation | undefined;
+  const next = stations[index + 1] as StageStation | undefined;
+  const song = station?.song ?? NO_SONG;
+  const meter = useMemo(() => resolveMeter(station?.song ?? NO_SONG), [station]);
+  const bpm = tempBpm ?? song.bpm;
+  const { ready, running, visible, failed, start, stop } = useMetronome({
+    bpm,
+    meter,
+    countInBeats: song.countInBeats,
+    prefs,
+  });
+
+  /** Ein Wechsel haelt den Klick immer an; der naechste Song startet erst auf Start. */
+  function goTo(target: number) {
+    if (target < 0 || target >= stations.length || target === index) return;
+    stop();
+    setTempBpm(null);
+    setCurrentId(stations[target].id);
+  }
+
+  function toggle() {
+    if (running) stop();
+    else start();
+  }
+
+  function nudgeBpm(delta: number) {
+    // Vom letzten Stand aus rechnen, damit schnelle Tastenfolgen nicht verloren gehen.
+    setTempBpm((prev) => {
+      const current = prev ?? song.bpm;
+      return isValidBpm(current) ? Math.max(MIN_BPM, Math.min(MAX_BPM, current + delta)) : prev;
+    });
+  }
+
+  async function handleReload() {
+    setReload("loading");
+    // Erst pruefen, ob der Server erreichbar und die Anmeldung gueltig ist: Ein
+    // fehlgeschlagenes refresh() koennte die geladene Setlist sonst wegwerfen.
+    try {
+      const response = await fetch(window.location.href, { cache: "no-store" });
+      if (!response.ok || response.redirected) throw new Error("unreachable");
+      stop();
+      setTempBpm(null);
+      router.refresh();
+      setReload("idle");
+    } catch {
+      setReload("error");
+    }
+  }
+
+  function handleClose() {
+    if (!navigator.onLine && !window.confirm(t("leaveOffline"))) return;
+    stop();
+    if (document.fullscreenElement) void document.exitFullscreen();
+    router.push(packet.backHref);
+  }
+
+  // Tastatur und Fusspedale, die sich als Tastatur anmelden. Ohne
+  // Abhaengigkeitsliste, damit der Handler immer den aktuellen Stand sieht.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (panel) {
+        if (e.key === "Escape") setPanel(null);
+        return;
+      }
+      const isActivation = e.key === " " || e.key === "Enter";
+      // Per Tab angesteuerte Knoepfe behalten ihr normales Verhalten.
+      if (isActivation && (e.target as Element | null)?.closest?.("button, a")) return;
+      const twoPedals = prefs.pedalMode === "nextToggle";
+      let action: (() => void) | null = null;
+      // Gehaltene Tasten duerfen nur das Tempo wiederholt aendern.
+      let repeatable = false;
+      if (e.key === "PageDown" || e.key === "ArrowRight") action = () => goTo(index + 1);
+      else if (e.key === "PageUp" || e.key === "ArrowLeft")
+        action = twoPedals ? toggle : () => goTo(index - 1);
+      else if (isActivation) action = toggle;
+      else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        action = () => nudgeBpm(e.key === "ArrowUp" ? 1 : -1);
+        repeatable = true;
+      } else if (e.key === "r" || e.key === "R") {
+        action = () => running && start({ countIn: false });
+      }
+      if (!action) return;
+      e.preventDefault();
+      if (!e.repeat || repeatable) action();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  const level = visible && !visible.countIn ? meter.pattern[visible.beat] : null;
+  const accent = visible !== null && (visible.countIn ? visible.beat % meter.beats === 0 : level === 2);
+  const status = !station
+    ? null
+    : !station.song
+      ? t("noMetronome")
+      : song.bpm === null && tempBpm === null
+        ? t("noTempo")
+        : !isValidBpm(bpm)
+          ? t("invalidTempo", { min: MIN_BPM, max: MAX_BPM })
+          : null;
+  const details = station?.song
+    ? [
+        station.key,
+        meter.timeSignatureStatus === "ok" ? song.timeSignature : t("assumedMeter"),
+        meter.beatUnit === "DOTTED" ? t("dottedBeats") : null,
+      ].filter(Boolean)
+    : [];
+  const stationLabel = (s: StageStation) => (s.number !== null ? `${s.number}. ${s.title}` : s.title);
+
+  return (
+    <main
+      className={clsx(
+        prefs.light ? "light" : "dark",
+        "fixed inset-0 z-50 flex touch-manipulation flex-col overflow-hidden bg-background text-foreground select-none"
+      )}
+      style={{
+        height: "100dvh",
+        padding:
+          "env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)",
+      }}
+      // Nach einem Tipp darf kein Knopf den Fokus behalten, sonst wuerde die
+      // Leertaste des Pedals ihn noch einmal ausloesen.
+      onClick={(e) => {
+        const focused = document.activeElement;
+        // Nur Knoepfe: Auswahllisten wuerden sich sonst sofort wieder schliessen.
+        if (e.detail > 0 && focused instanceof HTMLButtonElement) focused.blur();
+      }}
+    >
+      {prefs.flash && visible && accent && (
+        <div
+          key={visible.id}
+          aria-hidden
+          className="stage-flash pointer-events-none absolute inset-0 bg-primary"
+        />
+      )}
+
+      <header className="relative flex shrink-0 items-center gap-1 px-2 py-1">
+        <StageButton label={t("close")} onClick={handleClose}>
+          <X className="h-6 w-6" />
+        </StageButton>
+        {stations.length > 1 && (
+          <Button variant="secondary" size="sm" onClick={() => setPanel("list")} aria-label={t("openList")}>
+            {index + 1} / {stations.length}
+          </Button>
+        )}
+        <span className="min-w-0 flex-1 truncate px-1 text-sm text-muted">{packet.title}</span>
+        {canFullscreen && (
+          <StageButton
+            label={t("fullscreen")}
+            onClick={() => {
+              if (document.fullscreenElement) void document.exitFullscreen();
+              else void document.documentElement.requestFullscreen().catch(() => {});
+            }}
+          >
+            <Maximize className="h-5 w-5" />
+          </StageButton>
+        )}
+        <StageButton label={t("settings")} onClick={() => setPanel("settings")}>
+          <Settings className="h-5 w-5" />
+        </StageButton>
+      </header>
+
+      {!awake && !hintDismissed && (
+        <div className="relative flex shrink-0 items-center gap-2 bg-surface-muted px-3 py-1.5 text-xs text-warning">
+          <span className="flex-1">{t("noWakeLock")}</span>
+          <button type="button" className="cursor-pointer p-1" aria-label={t("dismiss")} onClick={() => setHintDismissed(true)}>
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {!station ? (
+        <p className="flex flex-1 items-center justify-center p-6 text-center text-muted">{t("empty")}</p>
+      ) : (
+        <div className="relative flex min-h-0 flex-1 flex-col short:grid short:grid-cols-2 short:grid-rows-[minmax(0,1fr)_auto_auto]">
+          <div className="relative shrink-0 px-4 text-center short:min-w-0 short:self-center">
+            <h1
+              className="truncate leading-tight font-bold"
+              style={{ fontSize: "clamp(1.5rem, min(9vw, 9dvh), 4.5rem)" }}
+            >
+              {station.title}
+            </h1>
+            <div className="flex flex-wrap items-center justify-center gap-x-3 text-base sm:text-xl">
+              {details.length > 0 && <span className="text-muted">{details.join(" · ")}</span>}
+              {isValidBpm(bpm) && (
+                <span className="inline-flex items-center gap-1">
+                  <StageButton label={t("slower")} onClick={() => nudgeBpm(-1)}>
+                    <Minus className="h-5 w-5" />
+                  </StageButton>
+                  <span className={clsx("font-semibold tabular-nums", tempBpm !== null && "text-warning")}>
+                    {bpm} BPM
+                  </span>
+                  <StageButton label={t("faster")} onClick={() => nudgeBpm(1)}>
+                    <Plus className="h-5 w-5" />
+                  </StageButton>
+                </span>
+              )}
+            </div>
+            {tempBpm !== null && tempBpm !== song.bpm && (
+              <p className="text-xs text-warning">{t("tempTempo", { bpm: song.bpm ?? 0 })}</p>
+            )}
+            {station.note && <p className="line-clamp-2 text-sm text-muted sm:text-base">{station.note}</p>}
+          </div>
+
+          {/* Die Zahl fuellt den verbleibenden Platz, unabhaengig von Hoch- oder Querformat. */}
+          <div
+            className="relative min-h-0 flex-1 short:col-start-2 short:row-span-3 short:row-start-1"
+            style={{ containerType: "size" }}
+          >
+            <div className="flex h-full items-center justify-center" aria-hidden>
+              {visible ? (
+                <span
+                  className={clsx(
+                    "flex items-center justify-center border-[0.04em] leading-none font-bold tabular-nums",
+                    // Betonung auch an der Form erkennbar, nicht nur an der Farbe.
+                    accent
+                      ? "rounded-[0.12em] border-primary bg-primary text-primary-foreground"
+                      : "rounded-full border-border",
+                    level === 0 && "opacity-40",
+                    visible.countIn && "border-dashed"
+                  )}
+                  style={{ fontSize: "min(72cqh, 62cqw)", width: "1.25em", height: "1.25em" }}
+                >
+                  <span style={{ fontSize: visible.beat >= 9 ? "0.75em" : undefined }}>{visible.beat + 1}</span>
+                </span>
+              ) : (
+                <span className="px-6 text-center text-lg text-muted">
+                  {failed ? t("audioError") : (status ?? t("ready"))}
+                </span>
+              )}
+            </div>
+            {visible?.countIn && (
+              <span className="absolute inset-x-0 top-0 text-center text-lg font-medium text-warning">{t("countIn")}</span>
+            )}
+          </div>
+
+          {station.song && (
+            <div className="relative flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 py-2 short:col-start-1" aria-hidden>
+              {meter.pattern.map((l, i) => (
+                <span
+                  key={i}
+                  className={clsx(
+                    "h-4 w-4 border-2 sm:h-5 sm:w-5",
+                    l === 2 ? "rounded-sm border-primary" : "rounded-full border-muted",
+                    l === 0 && "border-dashed opacity-50",
+                    visible && visible.beat % meter.beats === i && (l === 2 ? "bg-primary" : "bg-foreground")
+                  )}
+                />
+              ))}
+            </div>
+          )}
+
+          {next && (
+            <p className="relative shrink-0 truncate px-4 pb-1 text-center text-sm text-muted sm:text-base short:col-start-1">
+              {t(station.segueToNext ? "nextSegue" : "next", { title: stationLabel(next) })}
+              {next.song?.bpm ? ` · ${next.song.bpm} BPM` : ""}
+            </p>
+          )}
+        </div>
+      )}
+
+      <footer className="relative flex shrink-0 items-stretch gap-2 p-2">
+        {stations.length > 1 && (
+          <Button
+            variant="secondary"
+            className="w-1/5 py-3"
+            aria-label={t("previous")}
+            disabled={index === 0}
+            onClick={() => goTo(index - 1)}
+          >
+            <ChevronLeft className="h-7 w-7" />
+          </Button>
+        )}
+        <Button className="flex-1 py-3 text-lg" disabled={!running && !ready} onClick={toggle}>
+          {running ? <Square className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+          {running ? t("stop") : t("start")}
+        </Button>
+        {running && (
+          <Button variant="secondary" className="py-3" aria-label={t("restart")} title={t("restart")} onClick={() => start({ countIn: false })}>
+            <SkipBack className="h-5 w-5" />
+            1
+          </Button>
+        )}
+        {stations.length > 1 && (
+          <Button
+            variant="secondary"
+            className="w-1/5 py-3"
+            aria-label={t("nextButton")}
+            disabled={index === stations.length - 1}
+            onClick={() => goTo(index + 1)}
+          >
+            <ChevronRight className="h-7 w-7" />
+          </Button>
+        )}
+      </footer>
+
+      {panel && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={panel === "list" ? t("list") : t("settings")}
+          className="absolute inset-0 z-10 flex flex-col bg-background"
+        >
+          <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-2">
+            <h2 className="font-semibold">{panel === "list" ? t("list") : t("settings")}</h2>
+            <StageButton label={t("closePanel")} onClick={() => setPanel(null)}>
+              <X className="h-6 w-6" />
+            </StageButton>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            {panel === "list" ? (
+              <ol className="mx-auto max-w-2xl space-y-1">
+                {stations.map((s, i) => (
+                  <li key={s.id}>
+                    {s.section !== null && (
+                      <div className="mt-3 border-t border-border pt-2 text-xs font-semibold text-muted uppercase">
+                        {s.section}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      aria-current={i === index ? "true" : undefined}
+                      onClick={() => {
+                        goTo(i);
+                        setPanel(null);
+                      }}
+                      className={clsx(
+                        "flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-left",
+                        i === index ? "bg-primary text-primary-foreground" : "hover:bg-surface-muted"
+                      )}
+                    >
+                      <span className="min-w-0 flex-1 truncate font-medium">{stationLabel(s)}</span>
+                      <span className="shrink-0 text-sm tabular-nums">
+                        {s.song ? (s.song.bpm ? `${s.song.bpm} BPM` : t("noTempoShort")) : ""}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div className="mx-auto max-w-2xl space-y-5">
+                <p className="text-xs text-muted">{t("settingsHint")}</p>
+                <MetronomeDeviceSettings prefs={prefs} onChange={updatePrefs} />
+                <div>
+                  <Label htmlFor="stage-pedal">{t("pedal")}</Label>
+                  <Select
+                    id="stage-pedal"
+                    value={prefs.pedalMode}
+                    onChange={(e) => updatePrefs({ pedalMode: e.target.value as PedalMode })}
+                  >
+                    {PEDAL_MODES.map((mode) => (
+                      <option key={mode} value={mode}>
+                        {t(`pedalModes.${mode}`)}
+                      </option>
+                    ))}
+                  </Select>
+                  <p className="mt-1 text-xs text-muted">{t("pedalHint")}</p>
+                </div>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={prefs.light}
+                    onChange={(e) => updatePrefs({ light: e.target.checked })}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  {t("light")}
+                </label>
+                <div>
+                  <label className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={prefs.flash}
+                      onChange={(e) => updatePrefs({ flash: e.target.checked })}
+                      className="h-4 w-4 accent-primary"
+                    />
+                    {t("flash")}
+                  </label>
+                  <p className="mt-1 text-xs text-warning">{t("flashWarning")}</p>
+                </div>
+                <div className="border-t border-border pt-4">
+                  <Button variant="secondary" size="sm" onClick={handleReload} disabled={reload === "loading"}>
+                    <RefreshCw className="h-4 w-4" />
+                    {t("reload")}
+                  </Button>
+                  <p className="mt-1 text-xs text-muted">{t("reloadHint")}</p>
+                  {reload === "error" && (
+                    <p role="alert" className="mt-1 text-sm text-danger">
+                      {t("reloadError")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function StageButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg text-foreground hover:bg-surface-muted"
+    >
+      {children}
+    </button>
+  );
+}

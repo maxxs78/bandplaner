@@ -19,6 +19,7 @@ export function FeatureTogglesForm({
   initialKeyDetectionEnabled,
   initialLocationsEnabled,
   initialRehearsalTrackingEnabled,
+  initialMetronomeEnabled,
   initialChatEnabled,
   initialDatePollsEnabled,
 }: {
@@ -32,6 +33,7 @@ export function FeatureTogglesForm({
   initialKeyDetectionEnabled: boolean;
   initialLocationsEnabled: boolean;
   initialRehearsalTrackingEnabled: boolean;
+  initialMetronomeEnabled: boolean;
   initialChatEnabled: boolean;
   initialDatePollsEnabled: boolean;
 }) {
@@ -45,6 +47,7 @@ export function FeatureTogglesForm({
   const [keyDetectionEnabled, setKeyDetectionEnabled] = useState(initialKeyDetectionEnabled);
   const [locationsEnabled, setLocationsEnabled] = useState(initialLocationsEnabled);
   const [rehearsalTrackingEnabled, setRehearsalTrackingEnabled] = useState(initialRehearsalTrackingEnabled);
+  const [metronomeEnabled, setMetronomeEnabled] = useState(initialMetronomeEnabled);
   const [chatEnabled, setChatEnabled] = useState(initialChatEnabled);
   const [datePollsEnabled, setDatePollsEnabled] = useState(initialDatePollsEnabled);
   const t = useTranslations("bandSettings");
@@ -143,6 +146,13 @@ export function FeatureTogglesForm({
           />
         </div>
       )}
+      <ToggleRow
+        name="metronomeEnabled"
+        label={t("features.metronome.label")}
+        description={t("features.metronome.description")}
+        checked={metronomeEnabled}
+        onChange={setMetronomeEnabled}
+      />
       <ToggleRow
         name="locationsEnabled"
         label={t("features.locations.label")}

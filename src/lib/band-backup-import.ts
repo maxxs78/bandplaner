@@ -300,6 +300,7 @@ async function createBandFromManifest(
       publicFileLinksEnabled: band.publicFileLinksEnabled,
       locationsEnabled: band.locationsEnabled,
       rehearsalTrackingEnabled: band.rehearsalTrackingEnabled,
+      metronomeEnabled: band.metronomeEnabled ?? false,
       chatEnabled: band.chatEnabled,
       datePollsEnabled: band.datePollsEnabled ?? false,
       // Ungueltige Werte fallen beim Lesen ohnehin auf den Standard zurueck.
@@ -447,6 +448,10 @@ async function createBandFromManifest(
         techNotes: s.techNotes,
         countInBeats: s.countInBeats,
         clickOffsetMs: s.clickOffsetMs,
+        // Fehlen in aelteren Backups; ungueltige Werte faengt resolveMeter ab.
+        clickPattern: s.clickPattern ?? null,
+        clickSubdivision: s.clickSubdivision ?? null,
+        clickBeatUnit: s.clickBeatUnit ?? null,
         createdAt: new Date(s.createdAt),
         proposedById: remapUser(s.proposedById),
       },

@@ -17,6 +17,7 @@ import {
   voteSongAction,
   adminDecideProposalAction,
   refreshSongMetadataAction,
+  updateSongMetronomeAction,
 } from "../actions";
 import { hasRefreshableSongGaps } from "@/lib/song-metadata-lookup";
 import { DeleteButton } from "@/components/delete-button";
@@ -25,6 +26,7 @@ import { CueAnnotationEditor } from "@/components/cue-annotation-editor";
 import { SongLinkForm } from "@/components/song-link-form";
 import { SongLinkDeleteButton } from "@/components/song-link-delete-button";
 import { SongFileUpload } from "@/components/song-file-upload";
+import { SongMetronome } from "@/components/song-metronome";
 import { SongFileList } from "@/components/song-file-list";
 import { SongVoteForm } from "@/components/song-vote-form";
 import { SongVoteList } from "@/components/song-vote-list";
@@ -252,6 +254,26 @@ export default async function SongDetailPage({
         )}
       </Card>
 
+      {features.metronome && (
+        <Card>
+          <h2 className="font-semibold text-foreground">{t("metronome.title")}</h2>
+          <SongMetronome
+            key={song.id}
+            timeSignature={song.timeSignature}
+            countInBeats={song.countInBeats}
+            stored={{
+              bpm: song.bpm,
+              clickPattern: song.clickPattern,
+              clickSubdivision: song.clickSubdivision,
+              clickBeatUnit: song.clickBeatUnit,
+            }}
+            canSave={canEditSong}
+            stageHref={`/stage/songs/${songId}`}
+            saveAction={updateSongMetronomeAction.bind(null, bandId, songId)}
+          />
+        </Card>
+      )}
+
       <Card>
         <h2 className="font-semibold text-foreground">{td("links")}</h2>
         <div className="mt-3 space-y-2">
@@ -312,6 +334,8 @@ export default async function SongDetailPage({
             songTimeSignature={song.timeSignature}
             songCountInBeats={song.countInBeats}
             songClickOffsetMs={song.clickOffsetMs}
+            songClickPattern={song.clickPattern}
+            songClickBeatUnit={song.clickBeatUnit}
             canManageSong={canEditSong}
             practiceLoops={song.practiceLoops.map((l) => ({
               id: l.id,

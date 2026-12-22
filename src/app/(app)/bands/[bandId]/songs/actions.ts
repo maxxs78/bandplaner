@@ -18,6 +18,8 @@ import {
 import type { ImageFormState } from "@/components/image-upload-form";
 import { previewAudioMetadata, previewStoredAudioMetadata, type AudioMetadataPreview } from "@/lib/audio-metadata";
 import { isPlayableAudio } from "@/lib/media";
+import { getEnabledFeatures } from "@/lib/features";
+import { isValidBpm, toStoredClickSettings } from "@/lib/metronome";
 import {
   searchMusicBrainzCandidates,
   searchDiscogsCandidates,
@@ -578,6 +580,46 @@ export async function updateSongClickSettingsAction(
     data.clickOffsetMs = n === null ? null : Math.max(-2000, Math.min(2000, Math.round(n)));
   }
   await prisma.song.update({ where: { id: songId, bandId }, data });
+  revalidatePath(`/bands/${bandId}/songs/${songId}`);
+  return undefined;
+}
+
+/** Speichert Tempo, Betonungsmuster, Unterteilung und Zählweise der Metronom-Karte am Song. */
+export async function updateSongMetronomeAction(
+  bandId: string,
+  songId: string,
+  settings: {
+    bpm: number | null;
+    clickPattern: string | null;
+    clickSubdivision: number | null;
+    clickBeatUnit: string | null;
+  }
+): Promise<{ error?: string } | undefined> {
+  const { membership, can } = await requireMembership(bandId);
+  const t = await getTranslations("songs.actions");
+  if (!getEnabledFeatures(membership.band).metronome || !can("songs", "EDIT")) {
+    return { error: t("noPermission") };
+  }
+  if (settings.bpm !== null && !isValidBpm(settings.bpm)) return { error: t("invalidInput") };
+
+  const song = await prisma.song.findUnique({
+    where: { id: songId, bandId },
+    select: { timeSignature: true },
+  });
+  if (!song) return { error: t("songNotFound") };
+
+  // Gegen die gespeicherte Taktart normalisiert: Ein Muster, das nicht (mehr)
+  // dazu passt, wird verworfen statt gespeichert.
+  const click = toStoredClickSettings({
+    timeSignature: song.timeSignature,
+    clickPattern: settings.clickPattern,
+    clickSubdivision: settings.clickSubdivision,
+    clickBeatUnit: settings.clickBeatUnit,
+  });
+  await prisma.song.update({
+    where: { id: songId, bandId },
+    data: { bpm: settings.bpm, ...click },
+  });
   revalidatePath(`/bands/${bandId}/songs/${songId}`);
   return undefined;
 }
