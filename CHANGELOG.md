@@ -6,6 +6,8 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.7.0] – 2026-12-22
+
 ### Added
 
 - **Metronome** – a standalone metronome on the song page, even without an audio
@@ -61,6 +63,11 @@ All notable changes to Bandplaner are documented here. The format is based on
 - **Weekly series** – an event falling on the *Repeat until* date itself was left
   out; the time shifted by an hour across daylight saving changes; and every gig
   in a series got the arrival and soundcheck date of the first one.
+
+### Security
+
+- `mysql2` updated to 3.27.0 (CVE-2026-139877). It is only an indirect dependency
+  of Prisma; Bandplaner uses SQLite and never connects to MySQL servers.
 
 ## [1.6.0] – 2026-12-12
 
@@ -158,6 +165,7 @@ All notable changes to Bandplaner are documented here. The format is based on
   `nodemailer` peer range (^7 || ^8) made a plain `npm ci` fail, which
   broke the CI install step. Docker already installed with this flag.
 
+[1.7.0]: https://github.com/maxxs78/bandplaner/releases/tag/v1.7.0
 [1.6.0]: https://github.com/maxxs78/bandplaner/releases/tag/v1.6.0
 
 ## [1.5.0] – 2026-09-18
