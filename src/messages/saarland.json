@@ -176,9 +176,11 @@
       "avatarLabel": "Profilbild",
       "name": "wie de heischd",
       "email": "E-Mail",
-      "notificationsTitle": "E-Mail-Bscheid",
-      "notificationsHint": "Leg fer jedi Band fescht, iwwer was de per E-Mail Bscheid wisse willscht.",
-      "mailNotConfigured": "Fer die Installation is noch kaa Mailversand inngericht. Dei Innstellunge werre gespeichert, awwer E-Mails gebbt's noch kaa.",
+      "notificationsTitle": "Bscheid",
+      "appTitle": "App innrichte",
+      "appHint": "Gilt fer es Gerät, wo de grad benutzt.",
+      "notificationsHint": "Leg fer jedi Band fescht, iwwer was de Bscheid wisse willscht. Das gilt fer E-Mails unn fer Bscheid uff deine Geräte.",
+      "mailNotConfigured": "Uff dem Server is weder E-Mail noch Push inngericht. Dei Innstellunge werre gespeichert, awwer verschickt werd noch nix.",
       "changePasswordTitle": "Passwort ännere",
       "dataExportTitle": "Meini Date",
       "dataExportHint": "Lad dir alli personebezoene Date runner, die zu deim Konto gespeichert sinn (Profil, Mitgliedschafte, persönlichi Notize unn Hiweise, hochgeladeni Dateie als Liste, Finanzzuordnunge u. a.) als JSON-Datei.",
@@ -205,6 +207,7 @@
         "SONG_PROPOSAL": { "label": "Neier Songvorschlaa", "description": "Wann jemand e Song zum Abstimme vorschlägt." },
         "NEW_FILE": { "label": "Neie Datei", "description": "Wann e Datei fer die Band uffgelade werd." },
         "FINANCE_ALLOCATION": { "label": "Meini Gage unn Kosteaadeel", "description": "Wann dir e Betraa zugeordnet werd odder e Bestätigung noch aussteht." },
+        "RESPONSE_REMINDER": { "label": "Erinnerung an die Rickmeldung", "description": "Wenn dei Antwort zu em Termin noch fehlt." },
         "NEW_POLL": { "label": "Neie Terminumfroog", "description": "Wenn en Terminumfroog zur Abstimmung gstart werd." }
       }
     },
@@ -227,6 +230,37 @@
       "lastServerAdminBlocked": "Es Konto kann net gelöscht were: De bisch de eenzischt Server-Admin. Ernenn zuerscht im Admin-Bereich noch aaner."
     }
   },
+  "appSetup": {
+    "checking": "Werd geprüft…",
+    "needsHttps": "App-Installation unn Bscheid uffs Gerät gehn nur iwwer e sicheri Verbindung (https://). Mach de Bandplaner iwwer sei https-Adress uff odder frooch die Person, wo de Server betreibt.",
+    "installTitle": "Als App installiere",
+    "installHint": "De Bandplaner kriet e eigenes Symbol uffm Startbildschirm unn geht ohne Browserleist uff.",
+    "installButton": "App installiere",
+    "installed": "Die App is uff dem Gerät installiert.",
+    "steps": {
+      "ios": "Tipp im Browser uff „Teilen“ (Quadrat mit Pfeil nooch owwe; in neiere Versione erscht iwwer „⋯“ newe de Adressleist), dann uff „Zum Home-Bildschirm“ unn „Hinzufügen“. Wenn e Schalter zum Uffmache als Web-App kummt, loss ne aan. Mach de Bandplaner dann iwwer es neie Symbol uff unn meld disch dort äämol aan.",
+      "android": "Mach es Menü vum Browser uff (⋮ odder ≡) unn wähl „App installieren“ odder „Zum Startbildschirm hinzufügen“.",
+      "mac": "Wähl in Safari in de Menüleist „Ablage“ unn dann „Zum Dock hinzufügen“.",
+      "desktop": "In Chrome unn Edge: Klick rechts in de Adressleist uff es Installationssymbol odder wähl im Browsermenü „App installieren“. Firefox kann das net iwwerall."
+    },
+    "pushTitle": "Bscheid uff dem Gerät",
+    "pushHint": "De kriescht Neiichkeite vun deine Bands direkt uffs Gerät, aach wenn de Bandplaner zu is. Iwwer was de Bscheid kriescht, legscht de unne fer jedi Band fescht.",
+    "pushActive": "Bscheid uff dem Gerät is aan.",
+    "pushEnable": "Bscheid aanschalte",
+    "pushDisable": "Abschalte",
+    "pushEnabled": "Bscheid is jetzt aan.",
+    "pushDenied": "De Browser hot de Bscheid blockiert. Erlaab ne in de Innstellunge vum Browser odder Gerät fer die Seit unn probier's nochmol.",
+    "pushFailed": "Das hot net geklappt. Guck nooch deiner Internetverbindung unn probier's nochmol.",
+    "pushUnsupported": "Der Browser kann kaa Bscheid uffs Gerät schicke.",
+    "pushNeedsInstall": "Uff iPhone unn iPad geht das nur in de installierte App (ab iOS 16.4). Installier se erscht, mach se iwwer es neie Symbol uff unn schalt de Bscheid dort aan.",
+    "testButton": "Test schicke",
+    "testTitle": "Bandplaner",
+    "testBody": "Es klappt! So sieht de Bscheid uff dem Gerät aus.",
+    "testSent": "Testnachricht is verschickt. Se müsst gleich komme.",
+    "testFailed": "Die Testnachricht hot net verschickt werre kenne. Schalt de Bscheid ab unn widder aan.",
+    "devicesTitle": "Aagemeldete Geräte",
+    "deviceRemove": "{device} fottmache"
+  },
   "imageUpload": {
     "uploading": "Werd uffgelade…",
     "change": "Bild ännere",
@@ -234,6 +268,9 @@
     "imageRequired": "Bitte e Bild aussuche"
   },
   "bandMembers": {
+    "appSetup": "App innrichte",
+    "inviteShareLabel": "Per WhatsApp innlade",
+    "inviteShareText": "Hallo! De bischt in die Band „{band}“ beim Bandplaner inngelad. Meld disch bitte mit de E-Mail-Adress {email} aan odder registrier disch domit:\n{url}\n\nDe Link gilt bis {date}.",
     "profileTitle": "Bandprofil",
     "membersTitle": "Mitglieder",
     "inviteTitle": "Person eiladen",
@@ -311,7 +348,7 @@
         "descriptionOn": "Einame, Ausgabe unn Gage vun de Band. Nur fer Finanzadmins sichtbar; alli annere sehn nur ihri eigne Poschte.",
         "descriptionOff": "Einame, Ausgabe unn Gage vun de Band. Wammer's aaschaltscht, werscht de automatisch Finanzadmin, wann die Band noch kaa hot."
       },
-      "communication": { "label": "Kommunikation", "description": "E-Mail-Bscheid zu Termine, Songvorschläh, Dateie unn Gage, unn Teile per WhatsApp. Jeder legt im eigne Profil fescht, iwwer was er Bscheid will." },
+      "communication": { "label": "Kommunikation", "description": "Bscheid per E-Mail unn Push zu Termine, fehlende Rickmeldunge, Songvorschläh, Dateie unn Gage, unn Teile per WhatsApp. Jeder legt im eigne Profil fescht, iwwer was er Bscheid will." },
       "mediaPlayer": { "label": "Medieplayer", "description": "Hinterlegti Audiodateie direkt in de App abspiele, mit Ibbungsmodus fer Tempo, Transponiere unn Abschnitts-Loop. Verlinkti YouTube- unn Spotify-Quelle werre eigebettet." },
       "keyDetection": { "label": "Tonart-Erkennung", "description": "Schätzt im Ibbungsmodus per Knopfdruck die Tonart vun de Audiodatei (nur ungefähr, net immer sicher – Dur/Moll-Paralleltonarte kann mer algorithmisch kaum unnerscheide). Ännert nie automatisch die Songdate, s'Ergebnis muss mer selwer iwwernemme." },
       "locations": { "label": "Ortschafte", "description": "Katalog vun Uftrittsortschafte mit Adress, Kaart, Kontakt- unn Technik-Infos unn Dateie – kannscht mit Termine verknüppe." },
@@ -910,6 +947,7 @@
     "cancel": "Abbreche"
   },
   "validation": {
+    "deadlineAfterStart": "Die Rickmeldefrist derf net nooch em Termin leie",
     "invalidInput": "Des passt net",
     "titleRequired": "Titel muss sei",
     "nameRequired": "Name muss sei",
@@ -993,6 +1031,24 @@
     }
   },
   "calendar": {
+    "reminders": {
+      "deadline": "Rickmeldung bis: {date}",
+      "deadlinePassed": "Rickmeldefrist abgelaaf: {date}",
+      "button": "Jetzt erinnere ({count})",
+      "sending": "Werd verschickt…",
+      "hint": "Erinnert all, die noch net geantwort hann, per E-Mail unn uff ihre aagemeldete Geräte. Wer in der Zeit abwesend gemeldet is, werd ausgeloss.",
+      "noMail": "Uff dem Server is weder E-Mail noch Push inngericht.",
+      "lastSent": "Zuletscht erinnert: {date}",
+      "sent": "{count, plural, =0 {Es gebt niemand zum Erinnere.} one {# Person is erinnert worr.} other {# Leit sinn erinnert worr.}}",
+      "notPossible": "Fer de Termin sinn kaa Erinnerunge meechlich.",
+      "tooSoon": "Es is grad erscht erinnert worr. Waart bitte 12 Stunne bis zur nächschte Erinnerung.",
+      "failed": "Es is niemand erreicht worr. Entweder hann die Leit Erinnerunge abgeschalt odder kaa Gerät aagemeldet, odder es Verschicke klappt grad net.",
+      "mailSubject": "Rickmeldung fehlt: {title}",
+      "mailIntro": "Zu dem Termin fehlt noch dei Rickmeldung:",
+      "mailIntroManual": "{name} hätt gern dei Rickmeldung zu dem Termin:",
+      "mailDeadline": "Antwort bitte bis: {date}",
+      "mailOutro": "Saach korz Bscheid, ob de debei bischt:"
+    },
     "back": "Zerick zum Kalenner",
     "viewList": "Liste",
     "viewMonth": "Monat",
@@ -1088,6 +1144,10 @@
     }
   },
   "event": {
+    "responseDeadline": "Rickmeldung bis (optional)",
+    "responseDeadlineHint": "Wer noch net geantwort hot, werd zwei Daache vorher unn am letschte Daach erinnert.",
+    "responseDeadlineNoMail": "Nur zur Aanzeig: Erinnerunge gebbt's erscht mit inngeschalter Kommunikation unn inngerichtem E-Mail- odder Push-Versand.",
+    "responseDeadlineSeries": "Bei ner Serie wannert die Frist Woch fer Woch mit.",
     "title": "Titel",
     "type": "Art",
     "location": "Ort",
@@ -1645,6 +1705,19 @@
     "recipientNotAMember": "Die Person is kaa Mitglied vun dere Band."
   },
   "admin": {
+    "app": {
+      "title": "App unn Bscheid",
+      "hint": "Allebeides braucht e Adress mit https://. Die Mitglieder richte's im eigne Profil unner „App innrichte“ inn.",
+      "pwa": {
+        "label": "Installation als App erlaabe",
+        "description": "Die Mitglieder kenne de Bandplaner uff Handy, Tablet unn Computer wie e App installiere. Beim Abschalte laafe schunn installierte Apps weiter."
+      },
+      "push": {
+        "label": "Push-Bscheid erlaabe",
+        "description": "Bscheid direkt uffs Gerät, zusätzlich zur E-Mail. Das laaft verschlüsselt iwwer die Dienschte vun Google, Apple, Mozilla odder Microsoft. Beim Abschalte werd sofort nix meh verschickt."
+      },
+      "iosNeedsPwa": "Uff iPhone unn iPad geht Push nur in de installierte App. Schalt dodefer aach die Installation aan."
+    },
     "title": "Server-Verwaltung",
     "intro": "Einstellunge unn Berechtigunge fer de ganze Server. Nur Server-Admins sehn dess.",
     "invalidInput": "Ungültigi Eingab.",

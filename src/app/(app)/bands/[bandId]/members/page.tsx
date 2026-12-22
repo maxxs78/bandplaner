@@ -1,12 +1,18 @@
 import { getTranslations, getFormatter } from "next-intl/server";
 import { requireMembership, canManageBand } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
+import Link from "next/link";
+import { Smartphone } from "lucide-react";
+import { getAppSettings } from "@/lib/server-settings";
+import { buttonClassName } from "@/components/ui/button";
 import { Card, Badge } from "@/components/ui/card";
 import { Avatar } from "@/components/avatar";
 import { ImageUploadForm } from "@/components/image-upload-form";
 import { BandProfileForm } from "@/components/band-profile-form";
 import { InviteForm } from "@/components/invite-form";
 import { MemberRowActions } from "@/components/member-row-actions";
+import { WhatsAppShareButton } from "@/components/whatsapp-share-button";
+import { appUrl } from "@/lib/app-url";
 import { RevokeInvitationButton } from "@/components/revoke-invitation-button";
 import {
   updateBandImageAction,
@@ -32,6 +38,7 @@ export default async function MembersPage({
     GUEST: tRoles("GUEST"),
   };
 
+  const { pwaEnabled, pushEnabled } = await getAppSettings();
   const [members, invitations] = await Promise.all([
     prisma.membership.findMany({
       where: { bandId },
@@ -46,9 +53,10 @@ export default async function MembersPage({
       : Promise.resolve([]),
   ]);
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const now = new Date();
+  const inviteUrl = (token: string) => appUrl(`/invite/${token}`);
   const defaultGuestUntil = membership.band.defaultGuestAccessDays
-    ? new Date(new Date().getTime() + membership.band.defaultGuestAccessDays * 24 * 60 * 60 * 1000)
+    ? new Date(now.getTime() + membership.band.defaultGuestAccessDays * 24 * 60 * 60 * 1000)
         .toISOString()
         .slice(0, 10)
     : undefined;
@@ -80,12 +88,18 @@ export default async function MembersPage({
         <h2 className="font-semibold text-foreground">{t("membersTitle")}</h2>
         <div className="mt-3 space-y-2">
           {members.map((m) => (
-            <Card key={m.id} className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+            <Card key={m.id} className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <Avatar src={m.user.avatarUrl} name={m.user.name} size="sm" />
                 <div>
                   <p className="font-medium text-foreground">{m.user.name}</p>
                   <p className="text-sm text-muted">{m.user.email}</p>
+                  {m.userId === user.id && (pwaEnabled || pushEnabled) && (
+                    <Link href="/profile#app" className={buttonClassName("secondary", "sm", "mt-2 whitespace-nowrap")}>
+                      <Smartphone className="h-4 w-4" />
+                      {t("appSetup")}
+                    </Link>
+                  )}
                 </div>
               </div>
               {isAdmin ? (
@@ -137,8 +151,21 @@ export default async function MembersPage({
                   <RevokeInvitationButton bandId={bandId} invitationId={inv.id} />
                 </div>
                 <p className="mt-2 truncate rounded-md bg-surface-muted px-2 py-1.5 font-mono text-xs text-muted">
-                  {appUrl}/invite/{inv.token}
+                  {inviteUrl(inv.token)}
                 </p>
+                {inv.expiresAt > now && (
+                  <div className="mt-3">
+                    <WhatsAppShareButton
+                      label={t("inviteShareLabel")}
+                      text={t("inviteShareText", {
+                        band: membership.band.name,
+                        email: inv.email,
+                        url: inviteUrl(inv.token),
+                        date: format.dateTime(inv.expiresAt, { dateStyle: "medium" }),
+                      })}
+                    />
+                  </div>
+                )}
               </Card>
             ))}
           </div>

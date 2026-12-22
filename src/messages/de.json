@@ -176,9 +176,11 @@
       "avatarLabel": "Profilbild",
       "name": "Name",
       "email": "E-Mail",
-      "notificationsTitle": "E-Mail-Benachrichtigungen",
-      "notificationsHint": "Lege je Band fest, worüber du per E-Mail informiert werden möchtest.",
-      "mailNotConfigured": "Für diese Installation ist noch kein Mailversand eingerichtet. Deine Einstellungen werden gespeichert, es werden aber noch keine E-Mails verschickt.",
+      "notificationsTitle": "Benachrichtigungen",
+      "appTitle": "App einrichten",
+      "appHint": "Gilt für das Gerät, das du gerade benutzt.",
+      "notificationsHint": "Lege je Band fest, worüber du informiert werden möchtest. Die Auswahl gilt für E-Mails und für Benachrichtigungen auf deinen Geräten.",
+      "mailNotConfigured": "Auf diesem Server sind weder E-Mail noch Push eingerichtet. Deine Einstellungen werden gespeichert, es wird aber noch nichts verschickt.",
       "changePasswordTitle": "Passwort ändern",
       "dataExportTitle": "Meine Daten",
       "dataExportHint": "Lade alle personenbezogenen Daten herunter, die zu deinem Konto gespeichert sind (Profil, Mitgliedschaften, persönliche Notizen und Hinweise, hochgeladene Dateien als Liste, Finanzzuordnungen u. a.) als JSON-Datei.",
@@ -205,6 +207,7 @@
         "SONG_PROPOSAL": { "label": "Neuer Songvorschlag", "description": "Wenn jemand einen Song zur Abstimmung vorschlägt." },
         "NEW_FILE": { "label": "Neue Datei", "description": "Wenn eine Datei für die Band hochgeladen wird." },
         "FINANCE_ALLOCATION": { "label": "Meine Gagen und Kostenanteile", "description": "Wenn dir ein Betrag zugeordnet wird oder eine Bestätigung aussteht." },
+        "RESPONSE_REMINDER": { "label": "Erinnerung an Rückmeldung", "description": "Wenn deine Antwort zu einem Termin noch fehlt." },
         "NEW_POLL": { "label": "Neue Terminumfrage", "description": "Wenn eine Terminumfrage zur Abstimmung gestartet wird." }
       }
     },
@@ -227,6 +230,37 @@
       "lastServerAdminBlocked": "Konto kann nicht gelöscht werden: Du bist die einzige Server-Administratorperson. Ernenne zuerst im Admin-Bereich eine weitere."
     }
   },
+  "appSetup": {
+    "checking": "Wird geprüft…",
+    "needsHttps": "App-Installation und Benachrichtigungen funktionieren nur über eine sichere Verbindung (https://). Öffne den Bandplaner über seine https-Adresse oder frag die Person, die den Server betreibt.",
+    "installTitle": "Als App installieren",
+    "installHint": "Der Bandplaner bekommt ein eigenes Symbol auf dem Startbildschirm und öffnet sich ohne Browserleiste.",
+    "installButton": "App installieren",
+    "installed": "Die App ist auf diesem Gerät installiert.",
+    "steps": {
+      "ios": "Tippe im Browser auf „Teilen“ (Quadrat mit Pfeil nach oben; in neueren Versionen erst über „⋯“ neben der Adressleiste), dann auf „Zum Home-Bildschirm“ und „Hinzufügen“. Falls ein Schalter zum Öffnen als Web-App erscheint, lass ihn eingeschaltet. Öffne den Bandplaner danach über das neue Symbol und melde dich dort einmal an.",
+      "android": "Öffne das Menü des Browsers (⋮ oder ≡) und wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.",
+      "mac": "Wähle in Safari in der Menüleiste „Ablage“ und dann „Zum Dock hinzufügen“.",
+      "desktop": "In Chrome und Edge: Klicke rechts in der Adressleiste auf das Installationssymbol oder wähle im Browsermenü „App installieren“. Firefox unterstützt das nicht überall."
+    },
+    "pushTitle": "Benachrichtigungen auf diesem Gerät",
+    "pushHint": "Du bekommst Neuigkeiten deiner Bands direkt als Mitteilung, auch wenn der Bandplaner geschlossen ist. Worüber du informiert wirst, legst du unten je Band fest.",
+    "pushActive": "Benachrichtigungen sind auf diesem Gerät eingeschaltet.",
+    "pushEnable": "Benachrichtigungen einschalten",
+    "pushDisable": "Ausschalten",
+    "pushEnabled": "Benachrichtigungen sind jetzt eingeschaltet.",
+    "pushDenied": "Der Browser hat Benachrichtigungen blockiert. Erlaube sie in den Einstellungen des Browsers oder Geräts für diese Seite und versuche es noch einmal.",
+    "pushFailed": "Das hat nicht geklappt. Prüfe deine Internetverbindung und versuche es noch einmal.",
+    "pushUnsupported": "Dieser Browser unterstützt keine Benachrichtigungen.",
+    "pushNeedsInstall": "Auf iPhone und iPad gehen Benachrichtigungen nur in der installierten App (ab iOS 16.4). Installiere sie zuerst, öffne sie über das neue Symbol und schalte die Benachrichtigungen dort ein.",
+    "testButton": "Test senden",
+    "testTitle": "Bandplaner",
+    "testBody": "Es funktioniert! So sehen Benachrichtigungen auf diesem Gerät aus.",
+    "testSent": "Testnachricht verschickt. Sie sollte gleich erscheinen.",
+    "testFailed": "Die Testnachricht konnte nicht verschickt werden. Schalte die Benachrichtigungen aus und wieder ein.",
+    "devicesTitle": "Angemeldete Geräte",
+    "deviceRemove": "{device} entfernen"
+  },
   "imageUpload": {
     "uploading": "Wird hochgeladen…",
     "change": "Bild ändern",
@@ -234,6 +268,9 @@
     "imageRequired": "Bitte ein Bild auswählen"
   },
   "bandMembers": {
+    "appSetup": "App einrichten",
+    "inviteShareLabel": "Per WhatsApp einladen",
+    "inviteShareText": "Hallo! Du bist in die Band „{band}“ beim Bandplaner eingeladen. Bitte melde dich mit der E-Mail-Adresse {email} an oder registriere dich damit:\n{url}\n\nDer Link gilt bis {date}.",
     "profileTitle": "Bandprofil",
     "membersTitle": "Mitglieder",
     "inviteTitle": "Person einladen",
@@ -311,7 +348,7 @@
         "descriptionOn": "Einnahmen, Ausgaben und Gagen der Band. Sichtbar nur für Finanzadmin:innen; alle anderen sehen nur ihre eigenen Posten.",
         "descriptionOff": "Einnahmen, Ausgaben und Gagen der Band. Beim Aktivieren wirst du automatisch Finanzadmin:in, falls die Band noch keine:n hat."
       },
-      "communication": { "label": "Kommunikation", "description": "E-Mail-Benachrichtigungen zu Terminen, Songvorschlägen, Dateien und Gagen sowie Teilen per WhatsApp. Jede Person legt im eigenen Profil fest, worüber sie informiert wird." },
+      "communication": { "label": "Kommunikation", "description": "Benachrichtigungen per E-Mail und Push zu Terminen, fehlenden Rückmeldungen, Songvorschlägen, Dateien und Gagen sowie Teilen per WhatsApp. Jede Person legt im eigenen Profil fest, worüber sie informiert wird." },
       "mediaPlayer": { "label": "Medienplayer", "description": "Hinterlegte Audiodateien direkt in der App abspielen, inkl. Übungsmodus mit Tempo, Transponieren und Abschnitts-Loop. Verlinkte YouTube- und Spotify-Quellen werden eingebettet." },
       "keyDetection": { "label": "Tonart-Erkennung", "description": "Schätzt im Übungsmodus auf Knopfdruck die Tonart der Audiodatei (Näherungswert, nicht immer zuverlässig – Dur/Moll-Paralleltonarten lassen sich algorithmisch kaum unterscheiden). Ändert nie automatisch Songdaten, das Ergebnis muss aktiv übernommen werden." },
       "locations": { "label": "Orte", "description": "Katalog von Auftrittsorten mit Adresse, Karte, Kontakt- und Technik-Infos sowie Dateien – verknüpfbar mit Terminen." },
@@ -910,6 +947,7 @@
     "cancel": "Abbrechen"
   },
   "validation": {
+    "deadlineAfterStart": "Die Rückmeldefrist darf nicht nach dem Termin liegen",
     "invalidInput": "Ungültige Eingabe",
     "titleRequired": "Titel ist erforderlich",
     "nameRequired": "Name ist erforderlich",
@@ -993,6 +1031,24 @@
     }
   },
   "calendar": {
+    "reminders": {
+      "deadline": "Rückmeldung bis: {date}",
+      "deadlinePassed": "Rückmeldefrist abgelaufen: {date}",
+      "button": "Jetzt erinnern ({count})",
+      "sending": "Wird verschickt…",
+      "hint": "Erinnert alle, die noch nicht geantwortet haben, per E-Mail und auf ihren angemeldeten Geräten. Wer im Zeitraum abwesend gemeldet ist, wird ausgelassen.",
+      "noMail": "Auf diesem Server sind weder E-Mail noch Push eingerichtet.",
+      "lastSent": "Zuletzt erinnert: {date}",
+      "sent": "{count, plural, =0 {Es gibt niemanden zu erinnern.} one {# Person wurde erinnert.} other {# Personen wurden erinnert.}}",
+      "notPossible": "Für diesen Termin sind keine Erinnerungen möglich.",
+      "tooSoon": "Es wurde gerade erst erinnert. Bitte warte 12 Stunden bis zur nächsten Erinnerung.",
+      "failed": "Es wurde niemand erreicht. Entweder haben die Betroffenen Erinnerungen abgeschaltet oder kein Gerät angemeldet, oder der Versand ist gerade gestört.",
+      "mailSubject": "Rückmeldung fehlt: {title}",
+      "mailIntro": "Zu diesem Termin fehlt noch deine Rückmeldung:",
+      "mailIntroManual": "{name} bittet um deine Rückmeldung zu diesem Termin:",
+      "mailDeadline": "Bitte antworte bis: {date}",
+      "mailOutro": "Sag kurz Bescheid, ob du dabei bist:"
+    },
     "back": "Zurück zum Kalender",
     "viewList": "Liste",
     "viewMonth": "Monat",
@@ -1088,6 +1144,10 @@
     }
   },
   "event": {
+    "responseDeadline": "Rückmeldung bis (optional)",
+    "responseDeadlineHint": "Wer noch nicht geantwortet hat, wird zwei Tage vorher und am letzten Tag erinnert.",
+    "responseDeadlineNoMail": "Nur zur Anzeige: Erinnerungen gibt es erst mit eingeschalteter Kommunikation und eingerichtetem E-Mail- oder Push-Versand.",
+    "responseDeadlineSeries": "Bei einer Serie wandert die Frist Woche für Woche mit.",
     "title": "Titel",
     "type": "Art",
     "location": "Ort",
@@ -1645,6 +1705,19 @@
     "recipientNotAMember": "Diese Person ist kein Mitglied dieser Band."
   },
   "admin": {
+    "app": {
+      "title": "App und Benachrichtigungen",
+      "hint": "Beides braucht eine Adresse mit https://. Mitglieder richten es im eigenen Profil unter „App einrichten“ ein.",
+      "pwa": {
+        "label": "Installation als App erlauben",
+        "description": "Mitglieder können den Bandplaner auf Handy, Tablet und Computer wie eine App installieren. Beim Abschalten bleiben bereits installierte Apps benutzbar."
+      },
+      "push": {
+        "label": "Push-Benachrichtigungen erlauben",
+        "description": "Mitteilungen direkt auf dem Gerät, zusätzlich zur E-Mail. Die Zustellung läuft verschlüsselt über die Dienste von Google, Apple, Mozilla oder Microsoft. Beim Abschalten wird sofort nichts mehr verschickt."
+      },
+      "iosNeedsPwa": "Auf iPhone und iPad funktioniert Push nur in der installierten App. Schalte dafür auch die Installation ein."
+    },
     "title": "Server-Administration",
     "intro": "Einstellungen und Berechtigungen für den gesamten Server. Nur Server-Admins sehen diesen Bereich.",
     "invalidInput": "Ungültige Eingabe.",

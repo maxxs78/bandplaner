@@ -56,6 +56,7 @@ export async function GET() {
     financeAllocations,
     createdFinanceEntries,
     invitationsSent,
+    pushDevices,
   ] = await Promise.all([
     prisma.membership.findMany({
       where: { userId },
@@ -70,6 +71,7 @@ export async function GET() {
         notifyOnNewFile: true,
         notifyOnFinanceAllocation: true,
         notifyOnNewPoll: true,
+        notifyOnResponseReminder: true,
         band: { select: { name: true } },
       },
       orderBy: { createdAt: "asc" },
@@ -269,6 +271,11 @@ export async function GET() {
       },
       orderBy: { createdAt: "asc" },
     }),
+    prisma.pushSubscription.findMany({
+      where: { userId },
+      select: { deviceLabel: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
 
   const exportData = {
@@ -311,6 +318,7 @@ export async function GET() {
       selbstErstellteEintraege: createdFinanceEntries,
     },
     versendeteEinladungen: invitationsSent,
+    pushGeraete: pushDevices,
   };
 
   const filename = `bandplaner-daten-${new Date().toISOString().slice(0, 10)}.json`;

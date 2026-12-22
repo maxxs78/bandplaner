@@ -9,6 +9,17 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "30mb",
     },
   },
+  // Laeuft nur auf dem Server und soll unveraendert aus node_modules geladen werden.
+  serverExternalPackages: ["web-push"],
+  async headers() {
+    return [
+      {
+        // Aenderungen am Service Worker sollen sofort ankommen.
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }],
+      },
+    ];
+  },
   webpack: (config) => {
     // Deterministische, gehashte Modul-IDs koennen bei diesem Modulgraphen
     // kollidieren: der Server-Build hat vereinzelt "use client"-Komponenten

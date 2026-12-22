@@ -176,9 +176,11 @@
       "avatarLabel": "Profilbild",
       "name": "Namn",
       "email": "E-post",
-      "notificationsTitle": "E-postaviseringar",
-      "notificationsHint": "Ställ in per band vad du vill bli meddelad om via e-post.",
-      "mailNotConfigured": "E-postutskick är inte konfigurerat för den här installationen än. Dina inställningar sparas, men inga e-postmeddelanden skickas ännu.",
+      "notificationsTitle": "Aviseringar",
+      "appTitle": "Konfigurera appen",
+      "appHint": "Gäller enheten du använder just nu.",
+      "notificationsHint": "Ställ in per band vad du vill bli meddelad om. Valet gäller både e-post och aviseringar på dina enheter.",
+      "mailNotConfigured": "Varken e-post eller push är konfigurerat på den här servern. Dina inställningar sparas, men inget skickas ännu.",
       "changePasswordTitle": "Ändra lösenord",
       "dataExportTitle": "Mina uppgifter",
       "dataExportHint": "Ladda ner alla personuppgifter som sparats för ditt konto (profil, medlemskap, personliga anteckningar och markeringar, en lista över dina uppladdade filer, ekonomifördelningar med mera) som en JSON-fil.",
@@ -205,6 +207,7 @@
         "SONG_PROPOSAL": { "label": "Nytt låtförslag", "description": "När någon föreslår en låt för omröstning." },
         "NEW_FILE": { "label": "Ny fil", "description": "När en fil laddas upp för bandet." },
         "FINANCE_ALLOCATION": { "label": "Mina gager och kostnadsandelar", "description": "När ett belopp tilldelas dig eller en bekräftelse väntar." },
+        "RESPONSE_REMINDER": { "label": "Påminnelse om svar", "description": "När ditt svar på en händelse fortfarande saknas." },
         "NEW_POLL": { "label": "Ny datumomröstning", "description": "När en datumomröstning startas." }
       }
     },
@@ -227,6 +230,37 @@
       "lastServerAdminBlocked": "Kontot kan inte tas bort: du är den enda serveradministratören. Utse först en till i administrationsområdet."
     }
   },
+  "appSetup": {
+    "checking": "Kontrollerar…",
+    "needsHttps": "Installation som app och aviseringar fungerar bara via en säker anslutning (https://). Öppna Bandplaner via dess https-adress eller fråga den som driver servern.",
+    "installTitle": "Installera som app",
+    "installHint": "Bandplaner får en egen ikon på hemskärmen och öppnas utan webbläsarens adressfält.",
+    "installButton": "Installera appen",
+    "installed": "Appen är installerad på den här enheten.",
+    "steps": {
+      "ios": "Tryck på ”Dela” (fyrkanten med en uppåtpil; i nyare versioner öppnar du först ”⋯” bredvid adressfältet) i webbläsaren, sedan på ”Lägg till på hemskärmen” och ”Lägg till”. Om ett reglage för att öppna som webbapp visas låter du det vara på. Öppna sedan Bandplaner via den nya ikonen och logga in där en gång.",
+      "android": "Öppna webbläsarens meny (⋮ eller ≡) och välj ”Installera app” eller ”Lägg till på startskärmen”.",
+      "mac": "Välj ”Arkiv” i menyraden i Safari och sedan ”Lägg till i Dock”.",
+      "desktop": "I Chrome och Edge: klicka på installationsikonen till höger i adressfältet eller välj ”Installera app” i menyn. Firefox stöder inte detta överallt."
+    },
+    "pushTitle": "Aviseringar på den här enheten",
+    "pushHint": "Få nyheter från dina band direkt till enheten, även när Bandplaner är stängd. Vad du får aviseringar om väljer du per band längre ned.",
+    "pushActive": "Aviseringar är på för den här enheten.",
+    "pushEnable": "Slå på aviseringar",
+    "pushDisable": "Stäng av",
+    "pushEnabled": "Aviseringar är nu på.",
+    "pushDenied": "Webbläsaren blockerade aviseringar. Tillåt dem för den här sidan i webbläsarens eller enhetens inställningar och försök igen.",
+    "pushFailed": "Det fungerade inte. Kontrollera internetanslutningen och försök igen.",
+    "pushUnsupported": "Den här webbläsaren stöder inte aviseringar.",
+    "pushNeedsInstall": "På iPhone och iPad fungerar aviseringar bara i den installerade appen (från iOS 16.4). Installera den först, öppna den via den nya ikonen och slå på aviseringar där.",
+    "testButton": "Skicka test",
+    "testTitle": "Bandplaner",
+    "testBody": "Det fungerar! Så här ser aviseringar ut på den här enheten.",
+    "testSent": "Testavisering skickad. Den bör snart visas.",
+    "testFailed": "Testaviseringen kunde inte skickas. Stäng av aviseringarna och slå på dem igen.",
+    "devicesTitle": "Registrerade enheter",
+    "deviceRemove": "Ta bort {device}"
+  },
   "imageUpload": {
     "uploading": "Laddar upp…",
     "change": "Byt bild",
@@ -234,6 +268,9 @@
     "imageRequired": "Välj en bild"
   },
   "bandMembers": {
+    "appSetup": "Konfigurera appen",
+    "inviteShareLabel": "Bjud in via WhatsApp",
+    "inviteShareText": "Hej! Du är inbjuden till bandet ”{band}” på Bandplaner. Logga in eller registrera dig med e-postadressen {email}:\n{url}\n\nLänken gäller till {date}.",
     "profileTitle": "Bandprofil",
     "membersTitle": "Medlemmar",
     "inviteTitle": "Bjud in en person",
@@ -311,7 +348,7 @@
         "descriptionOn": "Intäkter, utgifter och gager för bandet. Synligt endast för ekonomiadministratörer; alla andra ser bara sina egna poster.",
         "descriptionOff": "Intäkter, utgifter och gager för bandet. Om du aktiverar detta blir du automatiskt ekonomiadministratör om bandet inte redan har någon."
       },
-      "communication": { "label": "Kommunikation", "description": "E-postaviseringar om händelser, låtförslag, filer och gager, samt delning via WhatsApp. Varje person bestämmer i sin egen profil vad de vill bli meddelade om." },
+      "communication": { "label": "Kommunikation", "description": "Aviseringar via e-post och push om händelser, saknade svar, låtförslag, filer och gager, samt delning via WhatsApp. Varje person bestämmer i sin egen profil vad de vill bli meddelade om." },
       "mediaPlayer": { "label": "Mediaspelare", "description": "Spela upp sparade ljudfiler direkt i appen, inklusive övningsläge med tempo, transponering och sektionsloop. Länkade YouTube- och Spotify-källor bäddas in." },
       "keyDetection": { "label": "Tonartsigenkänning", "description": "Uppskattar ljudfilens tonart med ett klick i övningsläget (en approximation, inte alltid tillförlitlig – parallella dur-/molltonarter är svåra att skilja algoritmiskt). Ändrar aldrig låtdata automatiskt; resultatet måste aktivt tillämpas." },
       "locations": { "label": "Platser", "description": "Katalog över spelplatser med adress, karta, kontakt- och teknisk information samt filer – kan länkas till händelser." },
@@ -910,6 +947,7 @@
     "cancel": "Avbryt"
   },
   "validation": {
+    "deadlineAfterStart": "Sista svarsdag får inte vara efter händelsen",
     "invalidInput": "Ogiltig inmatning",
     "titleRequired": "Titel krävs",
     "nameRequired": "Namn krävs",
@@ -993,6 +1031,24 @@
     }
   },
   "calendar": {
+    "reminders": {
+      "deadline": "Svara senast: {date}",
+      "deadlinePassed": "Svarstiden har gått ut: {date}",
+      "button": "Påminn nu ({count})",
+      "sending": "Skickar…",
+      "hint": "Påminner alla som inte har svarat än, via e-post och på deras registrerade enheter. Den som har anmält frånvaro under tiden hoppas över.",
+      "noMail": "Varken e-post eller push är konfigurerat på den här servern.",
+      "lastSent": "Senaste påminnelse: {date}",
+      "sent": "{count, plural, =0 {Det finns ingen att påminna.} one {# person har påmints.} other {# personer har påmints.}}",
+      "notPossible": "Det går inte att skicka påminnelser för den här händelsen.",
+      "tooSoon": "En påminnelse skickades nyligen. Vänta 12 timmar innan du skickar nästa.",
+      "failed": "Ingen kunde nås. Antingen har de berörda stängt av påminnelser eller inte registrerat någon enhet, eller så fungerar utskicket inte just nu.",
+      "mailSubject": "Svar saknas: {title}",
+      "mailIntro": "Ditt svar på den här händelsen saknas fortfarande:",
+      "mailIntroManual": "{name} ber om ditt svar på den här händelsen:",
+      "mailDeadline": "Svara senast: {date}",
+      "mailOutro": "Meddela bandet om du kommer:"
+    },
     "back": "Tillbaka till kalendern",
     "viewList": "Lista",
     "viewMonth": "Månad",
@@ -1088,6 +1144,10 @@
     }
   },
   "event": {
+    "responseDeadline": "Svara senast (valfritt)",
+    "responseDeadlineHint": "Den som inte har svarat får en påminnelse två dagar innan och sista dagen.",
+    "responseDeadlineNoMail": "Visas bara: påminnelser kräver modulen Kommunikation och fungerande e-post eller push.",
+    "responseDeadlineSeries": "I en serie flyttas svarstiden med vecka för vecka.",
     "title": "Titel",
     "type": "Typ",
     "location": "Plats",
@@ -1645,6 +1705,19 @@
     "recipientNotAMember": "Den här personen är inte medlem i detta band."
   },
   "admin": {
+    "app": {
+      "title": "App och aviseringar",
+      "hint": "Båda kräver en adress med https://. Medlemmarna ställer in det i sin egen profil under ”Konfigurera appen”.",
+      "pwa": {
+        "label": "Tillåt installation som app",
+        "description": "Medlemmar kan installera Bandplaner som en app på mobil, surfplatta och dator. Redan installerade appar fungerar även efter avstängning."
+      },
+      "push": {
+        "label": "Tillåt push-aviseringar",
+        "description": "Aviseringar direkt på enheten, utöver e-post. De levereras krypterat via tjänster från Google, Apple, Mozilla eller Microsoft. När du stänger av skickas inget mer."
+      },
+      "iosNeedsPwa": "På iPhone och iPad fungerar push bara i den installerade appen. Slå även på installation."
+    },
     "title": "Serveradministration",
     "intro": "Inställningar och behörigheter för hela servern. Bara serveradministratörer ser det här området.",
     "invalidInput": "Ogiltig inmatning.",

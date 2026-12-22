@@ -1,7 +1,8 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
-import type { Membership, Role } from "@/generated/prisma/client";
+import { isGuestAccessExpired } from "@/lib/guest-access";
+import type { Role } from "@/generated/prisma/client";
 import {
   hasPermission,
   permissionsForRole,
@@ -9,6 +10,8 @@ import {
   type PermissionContext,
   type PermissionLevel,
 } from "@/lib/band-permissions";
+
+export { isGuestAccessExpired };
 
 export async function requireUser() {
   const session = await auth();
@@ -42,14 +45,6 @@ export async function requireActiveUser() {
     redirect("/profile?passwordReset=1");
   }
   return user;
-}
-
-export function isGuestAccessExpired(membership: Pick<Membership, "role" | "guestUntil">) {
-  return (
-    membership.role === "GUEST" &&
-    membership.guestUntil !== null &&
-    membership.guestUntil < new Date()
-  );
 }
 
 /**

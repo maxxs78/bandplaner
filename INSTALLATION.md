@@ -90,7 +90,15 @@ For mail to actually be sent, **both** conditions must be met:
 1. SMTP is configured as above, **and**
 2. the **Communication** module is enabled for the band in question (Band → Management → Features; off by default).
 
-If either is not met, the app keeps working normally – it just sends no notifications. Which notifications someone receives is then set by each person in their own profile, per band (new event, event change, song proposal, new file, one's own fees/cost shares). If the mail server is missing, the profile page points this out explicitly.
+If either is not met, the app keeps working normally – it just sends no notifications. Which notifications someone receives is then set by each person in their own profile, per band (new event, event change, song proposal, new file, one's own fees/cost shares, date poll, reply reminder). If neither mail nor push is available, the profile page points this out explicitly.
+
+**Reply reminders** need no cron job: the running server checks every 15 minutes and sends between 8 am and 8 pm server time. Containers usually run in UTC, so in Central Europe the window is one or two hours later.
+
+**App and push notifications (optional):**
+
+- Both need **HTTPS** (see section 5). Set `NEXT_PUBLIC_APP_URL` to the https address as well.
+- Switch them on or off under *Server administration → Settings & accounts → App and notifications*. Installation is on by default, push is off. No environment variables are needed; the key pair is generated when push is first switched on and stored in the database (and therefore in server backups).
+- For push, the server must be able to reach the push services of the browser vendors (Google, Apple, Mozilla, Microsoft) over the internet on port 443. Message contents are encrypted end to end between server and device. The services see the device address and the server's IP address. Inbound access from the internet is not required for sending.
 
 `DATABASE_URL` and `AUTH_TRUST_HOST` are already set fixed in `docker-compose.yml` and do not need changing. `AUTH_TRUST_HOST=true` is needed because the host (IP, hostname, domain) varies by network – otherwise NextAuth would abort in production mode with "There was a problem with the server configuration".
 

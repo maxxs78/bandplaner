@@ -176,9 +176,11 @@
       "avatarLabel": "Profile picture",
       "name": "Name",
       "email": "Email",
-      "notificationsTitle": "Email notifications",
-      "notificationsHint": "Choose per band what you want to be notified about by email.",
-      "mailNotConfigured": "This installation doesn't have email sending set up yet. Your settings will be saved, but no emails will be sent yet.",
+      "notificationsTitle": "Notifications",
+      "appTitle": "Set up the app",
+      "appHint": "Applies to the device you’re using right now.",
+      "notificationsHint": "Choose per band what you want to be notified about. Your choice applies to emails and to notifications on your devices.",
+      "mailNotConfigured": "Neither email nor push is set up on this server. Your settings are saved, but nothing will be sent yet.",
       "changePasswordTitle": "Change password",
       "dataExportTitle": "My data",
       "dataExportHint": "Download all personal data stored for your account (profile, memberships, personal notes and cues, a list of your uploaded files, finance allocations, and more) as a JSON file.",
@@ -205,6 +207,7 @@
         "SONG_PROPOSAL": { "label": "New song proposal", "description": "When someone proposes a song for voting." },
         "NEW_FILE": { "label": "New file", "description": "When a file is uploaded for the band." },
         "FINANCE_ALLOCATION": { "label": "My fees and cost shares", "description": "When an amount is allocated to you or a confirmation is pending." },
+        "RESPONSE_REMINDER": { "label": "Reply reminder", "description": "When your reply to an event is still missing." },
         "NEW_POLL": { "label": "New date poll", "description": "When a date poll is started for voting." }
       }
     },
@@ -227,6 +230,37 @@
       "lastServerAdminBlocked": "Your account cannot be deleted: you are the only server administrator. Appoint another one in the admin area first."
     }
   },
+  "appSetup": {
+    "checking": "Checking…",
+    "needsHttps": "App installation and notifications only work over a secure connection (https://). Open Bandplaner at its https address or ask the person who runs the server.",
+    "installTitle": "Install as an app",
+    "installHint": "Bandplaner gets its own icon on your home screen and opens without the browser bar.",
+    "installButton": "Install app",
+    "installed": "The app is installed on this device.",
+    "steps": {
+      "ios": "In your browser, tap “Share” (the square with an upward arrow; in newer versions open “⋯” next to the address bar first), then “Add to Home Screen” and “Add”. If you see a switch to open it as a web app, leave it on. Then open Bandplaner from the new icon and sign in there once.",
+      "android": "Open the browser menu (⋮ or ≡) and choose “Install app” or “Add to Home screen”.",
+      "mac": "In Safari, choose “File” in the menu bar, then “Add to Dock”.",
+      "desktop": "In Chrome and Edge: click the install icon on the right of the address bar or choose “Install app” from the browser menu. Firefox doesn’t support this everywhere."
+    },
+    "pushTitle": "Notifications on this device",
+    "pushHint": "Get your bands’ news straight to this device, even when Bandplaner is closed. You choose what you’re notified about per band below.",
+    "pushActive": "Notifications are turned on for this device.",
+    "pushEnable": "Turn on notifications",
+    "pushDisable": "Turn off",
+    "pushEnabled": "Notifications are now on.",
+    "pushDenied": "The browser blocked notifications. Allow them for this site in your browser or device settings, then try again.",
+    "pushFailed": "That didn’t work. Check your internet connection and try again.",
+    "pushUnsupported": "This browser doesn’t support notifications.",
+    "pushNeedsInstall": "On iPhone and iPad, notifications only work in the installed app (iOS 16.4 or later). Install it first, open it from the new icon, and turn on notifications there.",
+    "testButton": "Send test",
+    "testTitle": "Bandplaner",
+    "testBody": "It works! This is what notifications look like on this device.",
+    "testSent": "Test notification sent. It should appear shortly.",
+    "testFailed": "The test notification couldn’t be sent. Turn notifications off and on again.",
+    "devicesTitle": "Registered devices",
+    "deviceRemove": "Remove {device}"
+  },
   "imageUpload": {
     "uploading": "Uploading…",
     "change": "Change picture",
@@ -234,6 +268,9 @@
     "imageRequired": "Please select an image"
   },
   "bandMembers": {
+    "appSetup": "Set up the app",
+    "inviteShareLabel": "Invite via WhatsApp",
+    "inviteShareText": "Hi! You’re invited to join the band “{band}” on Bandplaner. Please sign in or register with the email address {email}:\n{url}\n\nThe link is valid until {date}.",
     "profileTitle": "Band profile",
     "membersTitle": "Members",
     "inviteTitle": "Invite a person",
@@ -311,7 +348,7 @@
         "descriptionOn": "Income, expenses, and fees for the band. Visible only to finance admins; everyone else sees only their own entries.",
         "descriptionOff": "Income, expenses, and fees for the band. Enabling this makes you a finance admin automatically if the band doesn't have one yet."
       },
-      "communication": { "label": "Communication", "description": "Email notifications for events, song proposals, files, and fees, plus sharing via WhatsApp. Each person decides in their own profile what they're notified about." },
+      "communication": { "label": "Communication", "description": "Email and push notifications for events, missing replies, song proposals, files, and fees, plus sharing via WhatsApp. Each person decides in their own profile what they're notified about." },
       "mediaPlayer": { "label": "Media player", "description": "Play stored audio files directly in the app, including practice mode with tempo, transposition, and section looping. Linked YouTube and Spotify sources are embedded." },
       "keyDetection": { "label": "Key detection", "description": "Estimates the audio file's key at the press of a button in practice mode (an approximation, not always reliable – major/minor relative keys are hard to distinguish algorithmically). Never changes song data automatically; the result must be actively applied." },
       "locations": { "label": "Locations", "description": "Catalog of gig venues with address, map, contact and technical info, and files – can be linked to events." },
@@ -910,6 +947,7 @@
     "cancel": "Cancel"
   },
   "validation": {
+    "deadlineAfterStart": "The reply deadline can’t be after the event",
     "invalidInput": "Invalid input",
     "titleRequired": "Title is required",
     "nameRequired": "Name is required",
@@ -993,6 +1031,24 @@
     }
   },
   "calendar": {
+    "reminders": {
+      "deadline": "Reply by: {date}",
+      "deadlinePassed": "Reply deadline passed: {date}",
+      "button": "Remind now ({count})",
+      "sending": "Sending…",
+      "hint": "Reminds everyone who hasn’t replied yet, by email and on their registered devices. Anyone with a logged absence for that time is left out.",
+      "noMail": "Neither email nor push is set up on this server.",
+      "lastSent": "Last reminder: {date}",
+      "sent": "{count, plural, =0 {There is nobody to remind.} one {# person was reminded.} other {# people were reminded.}}",
+      "notPossible": "Reminders aren’t possible for this event.",
+      "tooSoon": "A reminder was sent recently. Please wait 12 hours before sending another.",
+      "failed": "Nobody was reached. Either the people concerned have turned off reminders or haven’t registered a device, or sending isn’t working right now.",
+      "mailSubject": "Reply missing: {title}",
+      "mailIntro": "Your reply to this event is still missing:",
+      "mailIntroManual": "{name} is asking for your reply to this event:",
+      "mailDeadline": "Please reply by: {date}",
+      "mailOutro": "Let the band know whether you’re in:"
+    },
     "back": "Back to Calendar",
     "viewList": "List",
     "viewMonth": "Month",
@@ -1088,6 +1144,10 @@
     }
   },
   "event": {
+    "responseDeadline": "Reply by (optional)",
+    "responseDeadlineHint": "Anyone who hasn’t replied is reminded two days before and on the last day.",
+    "responseDeadlineNoMail": "For display only: reminders require the Communication module and working email or push.",
+    "responseDeadlineSeries": "In a series, the deadline moves along week by week.",
     "title": "Title",
     "type": "Type",
     "location": "Location",
@@ -1645,6 +1705,19 @@
     "recipientNotAMember": "This person is not a member of this band."
   },
   "admin": {
+    "app": {
+      "title": "App and notifications",
+      "hint": "Both require an https:// address. Members set this up in their own profile under “Set up the app”.",
+      "pwa": {
+        "label": "Allow installation as an app",
+        "description": "Members can install Bandplaner like an app on phones, tablets and computers. Apps that are already installed keep working when you turn this off."
+      },
+      "push": {
+        "label": "Allow push notifications",
+        "description": "Notifications straight to the device, in addition to email. They are delivered encrypted through the services of Google, Apple, Mozilla or Microsoft. When you turn this off, nothing more is sent."
+      },
+      "iosNeedsPwa": "On iPhone and iPad, push only works in the installed app. Turn on installation as well."
+    },
     "title": "Server administration",
     "intro": "Settings and permissions for the whole server. Only server admins can see this area.",
     "invalidInput": "Invalid input.",

@@ -50,6 +50,7 @@
     "react-hook-form": "^7.85.0",
     "uuid": "^14.0.1",
     "web-audio-beat-detector": "^8.2.38",
+    "web-push": "^3.6.7",
     "yauzl": "^3.4.0",
     "zod": "^4.6.7"
   },
@@ -60,6 +61,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "@types/yauzl": "^3.4.0",
     "dotenv": "^17.4.2",
     "eslint": "^9",

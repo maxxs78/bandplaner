@@ -5,12 +5,13 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireServerAdmin } from "@/lib/access";
 import { isBandCreationPolicy } from "@/lib/server-settings";
+import { ensureVapidKeys } from "@/lib/push";
 
 export type AdminFormState = { error?: string; success?: string } | undefined;
 
 /**
  * Speichert alle Einstellungen des Admin-Bereichs auf einmal: die Regel fuer
- * die Band-Erstellung und die Berechtigungen aller Konten. Das Formular schickt
+ * die Band-Erstellung, die App-Schalter und die Berechtigungen aller Konten. Das Formular schickt
  * je Konto ein `userId`-Feld sowie die Checkboxen `isServerAdmin:<id>` und
  * `canCreateBands:<id>` (nur gesetzt, wenn angehakt).
  */
@@ -53,11 +54,16 @@ export async function saveServerAdminSettingsAction(
     return { error: t("lastServerAdmin") };
   }
 
+  const app = {
+    pwaEnabled: formData.get("pwaEnabled") === "on",
+    pushEnabled: formData.get("pushEnabled") === "on",
+  };
+
   await prisma.$transaction([
     prisma.serverSettings.upsert({
       where: { id: "singleton" },
-      update: { bandCreationPolicy: policy },
-      create: { id: "singleton", bandCreationPolicy: policy },
+      update: { bandCreationPolicy: policy, ...app },
+      create: { id: "singleton", bandCreationPolicy: policy, ...app },
     }),
     ...updates.map((u) =>
       prisma.user.update({
@@ -67,7 +73,9 @@ export async function saveServerAdminSettingsAction(
     ),
   ]);
 
-  revalidatePath("/admin");
-  revalidatePath("/dashboard");
+  if (app.pushEnabled) await ensureVapidKeys();
+
+  // Das Manifest wird im Root-Layout verlinkt.
+  revalidatePath("/", "layout");
   return { success: t("saved") };
 }

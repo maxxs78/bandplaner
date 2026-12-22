@@ -13,6 +13,7 @@ export const notificationEvents = {
   NEW_FILE: "notifyOnNewFile",
   FINANCE_ALLOCATION: "notifyOnFinanceAllocation",
   NEW_POLL: "notifyOnNewPoll",
+  RESPONSE_REMINDER: "notifyOnResponseReminder",
 } as const;
 
 export type NotificationEvent = keyof typeof notificationEvents;

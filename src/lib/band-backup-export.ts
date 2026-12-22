@@ -188,6 +188,7 @@ export async function buildBandBackupArchive(
       notifyOnNewFile: m.notifyOnNewFile,
       notifyOnFinanceAllocation: m.notifyOnFinanceAllocation,
       notifyOnNewPoll: m.notifyOnNewPoll,
+      notifyOnResponseReminder: m.notifyOnResponseReminder,
     })),
     bandFinanceAdmins: bandFinanceAdmins.map((a) => ({
       id: a.id,
@@ -349,6 +350,7 @@ export async function buildBandBackupArchive(
       soundcheckAt: e.soundcheckAt?.toISOString() ?? null,
       technicalRequirements: e.technicalRequirements,
       gigStatus: e.gigStatus,
+      responseDeadline: e.responseDeadline?.toISOString() ?? null,
       createdById: e.createdById,
       locationId: e.locationId,
     })),

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/input";
+import { ToggleRow } from "@/components/ui/toggle-row";
 import type { AdminFormState } from "@/app/(app)/admin/actions";
 
 type Policy = "ALL" | "SELECTED" | "ADMINS_ONLY";
@@ -19,6 +20,8 @@ export type AdminUserRow = {
   isServerAdmin: boolean;
   canCreateBands: boolean;
 };
+
+type AppSwitches = { pwaEnabled: boolean; pushEnabled: boolean };
 
 type Permissions = Record<string, { isServerAdmin: boolean; canCreateBands: boolean }>;
 
@@ -40,18 +43,21 @@ function toPermissions(users: AdminUserRow[]): Permissions {
 export function ServerAdminForm({
   action,
   initialPolicy,
+  initialApp,
   users,
 }: {
   action: (prevState: AdminFormState, formData: FormData) => Promise<AdminFormState>;
   initialPolicy: Policy;
+  initialApp: AppSwitches;
   users: AdminUserRow[];
 }) {
   const t = useTranslations("admin");
 
   const [policy, setPolicy] = useState<Policy>(initialPolicy);
+  const [app, setApp] = useState<AppSwitches>(initialApp);
   const [permissions, setPermissions] = useState<Permissions>(() => toPermissions(users));
   // Zuletzt erfolgreich gespeicherter Stand - Grundlage fuer "ungespeicherte Aenderungen".
-  const [saved, setSaved] = useState({ policy: initialPolicy, permissions: toPermissions(users) });
+  const [saved, setSaved] = useState({ policy: initialPolicy, app: initialApp, permissions: toPermissions(users) });
   const submitted = useRef(saved);
 
   const [state, formAction, pending] = useActionState(
@@ -65,6 +71,8 @@ export function ServerAdminForm({
 
   const dirty =
     policy !== saved.policy ||
+    app.pwaEnabled !== saved.app.pwaEnabled ||
+    app.pushEnabled !== saved.app.pushEnabled ||
     users.some(
       (u) =>
         permissions[u.id]?.isServerAdmin !== saved.permissions[u.id]?.isServerAdmin ||
@@ -78,7 +86,7 @@ export function ServerAdminForm({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    submitted.current = { policy, permissions };
+    submitted.current = { policy, app, permissions };
     startTransition(() => {
       formAction(formData);
     });
@@ -115,6 +123,28 @@ export function ServerAdminForm({
               </div>
             </label>
           ))}
+        </Card>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-semibold text-foreground">{t("app.title")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("app.hint")}</p>
+        <Card className="mt-4 space-y-3">
+          <ToggleRow
+            name="pwaEnabled"
+            label={t("app.pwa.label")}
+            description={t("app.pwa.description")}
+            checked={app.pwaEnabled}
+            onChange={(pwaEnabled) => setApp((prev) => ({ ...prev, pwaEnabled }))}
+          />
+          <ToggleRow
+            name="pushEnabled"
+            label={t("app.push.label")}
+            description={t("app.push.description")}
+            checked={app.pushEnabled}
+            onChange={(pushEnabled) => setApp((prev) => ({ ...prev, pushEnabled }))}
+          />
+          {app.pushEnabled && !app.pwaEnabled && <p className="text-xs text-warning">{t("app.iosNeedsPwa")}</p>}
         </Card>
       </section>
 

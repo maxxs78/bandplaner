@@ -1,8 +1,11 @@
 import { Download } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { requireUser } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
-import { isMailConfigured } from "@/lib/mail";
+import { hasNotificationChannel } from "@/lib/notification-channels";
+import { getAppSettings } from "@/lib/server-settings";
+import { getPushPublicKey } from "@/lib/push";
+import { AppSetup } from "@/components/app-setup";
 import { Card } from "@/components/ui/card";
 import { ImageUploadForm } from "@/components/image-upload-form";
 import { ChangePasswordForm } from "@/components/change-password-form";
@@ -31,7 +34,17 @@ export default async function ProfilePage({
     include: { band: { select: { id: true, name: true } } },
     orderBy: { createdAt: "asc" },
   });
-  const mailConfigured = isMailConfigured();
+  const [canNotify, { pwaEnabled }, pushPublicKey, devices] = await Promise.all([
+    hasNotificationChannel(),
+    getAppSettings(),
+    getPushPublicKey(),
+    prisma.pushSubscription.findMany({
+      where: { userId: sessionUser.id },
+      select: { id: true, deviceLabel: true, createdAt: true },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+  const format = await getFormatter();
   const t = await getTranslations("profile.page");
 
   return (
@@ -64,11 +77,29 @@ export default async function ProfilePage({
         </dl>
       </Card>
 
+      {(pwaEnabled || pushPublicKey) && (
+        <div id="app" className="mt-6 scroll-mt-20">
+          <h2 className="text-lg font-semibold text-foreground">{t("appTitle")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("appHint")}</p>
+          <Card className="mt-4">
+            <AppSetup
+              installEnabled={pwaEnabled}
+              pushPublicKey={pushPublicKey}
+              devices={devices.map((d) => ({
+                id: d.id,
+                label: d.deviceLabel,
+                addedAt: format.dateTime(d.createdAt, { dateStyle: "medium" }),
+              }))}
+            />
+          </Card>
+        </div>
+      )}
+
       {memberships.length > 0 && (
         <div className="mt-6">
           <h2 className="text-lg font-semibold text-foreground">{t("notificationsTitle")}</h2>
           <p className="mt-1 text-sm text-muted">{t("notificationsHint")}</p>
-          {!mailConfigured && (
+          {!canNotify && (
             <Card className="mt-4 border-warning/40 bg-warning/10 text-sm text-foreground">
               {t("mailNotConfigured")}
             </Card>
@@ -86,6 +117,7 @@ export default async function ProfilePage({
                     notifyOnNewFile: m.notifyOnNewFile,
                     notifyOnFinanceAllocation: m.notifyOnFinanceAllocation,
                     notifyOnNewPoll: m.notifyOnNewPoll,
+                    notifyOnResponseReminder: m.notifyOnResponseReminder,
                   }}
                 />
               </Card>

@@ -11,6 +11,7 @@ import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
   respondAvailabilityAction,
+  sendReminderAction,
   deleteEventAction,
   uploadEventFileAction,
   saveLineupAction,
@@ -29,6 +30,11 @@ import {
 import { linkSetlistToEventAction, unlinkSetlistFromEventAction } from "../../setlists/actions";
 import { linkPacklistToEventAction, unlinkPacklistFromEventAction } from "../../equipment/actions";
 import { AvailabilityButtons } from "@/components/availability-buttons";
+import { ReminderButton } from "@/components/reminder-button";
+import { findOpenResponders } from "@/lib/event-reminders";
+import { canRemind } from "@/lib/reminder-rules";
+import { hasNotificationChannel } from "@/lib/notification-channels";
+import { absenceOverlapsOption } from "@/lib/date-polls";
 import { DeleteButton } from "@/components/delete-button";
 import { WhatsAppShareButton } from "@/components/whatsapp-share-button";
 import { MinimalFileUpload } from "@/components/band-file-upload";
@@ -61,6 +67,7 @@ export default async function EventDetailPage({
   const t = await getTranslations("calendar.detail");
   const tLocationForm = await getTranslations("locations.form");
   const tAvailability = await getTranslations("calendar.availability");
+  const tReminders = await getTranslations("calendar.reminders");
   const tEventTypes = await getTranslations("calendar.eventTypes");
   const eventTypeLabels = getEventTypeLabels(tEventTypes);
   const format = await getFormatter();
@@ -105,14 +112,8 @@ export default async function EventDetailPage({
   const respondedIds = new Set(relevantAvailabilities.map((a) => a.userId));
   const noResponse = participantMembers.filter((m) => !respondedIds.has(m.userId));
 
-  const myAbsence = await prisma.absence.findFirst({
-    where: {
-      bandId,
-      userId: user.id,
-      startDate: { lte: event.endsAt },
-      endDate: { gte: event.startsAt },
-    },
-  });
+  const myAbsences = await prisma.absence.findMany({ where: { bandId, userId: user.id } });
+  const myAbsence = myAbsences.find((a) => absenceOverlapsOption(a, event));
 
   const canLinkSetlists = can("setlists", "EDIT");
   const canLinkPacklists = can("equipment", "EDIT");
@@ -144,6 +145,13 @@ export default async function EventDetailPage({
       })
     : [];
   const canEdit = canEditOwned(perms, "events", event.createdById, user.id);
+  const now = new Date();
+  const deadlinePassed = event.responseDeadline !== null && event.responseDeadline < now;
+  const canNotify = await hasNotificationChannel();
+  const remindableCount =
+    canEdit && features.communication && canRemind(event, now)
+      ? (await findOpenResponders(event)).filter((id) => id !== user.id).length
+      : 0;
   const isAdmin = perms.role === "ADMIN" || perms.isFinanceAdmin;
 
   const showRehearsalSongs = features.rehearsalTracking && event.type === "REHEARSAL";
@@ -305,6 +313,13 @@ export default async function EventDetailPage({
       <Card>
         <h2 className="font-semibold text-foreground">{t("responses")}</h2>
         <p className="mt-1 text-sm text-muted">{t("affectsMembers", { count: participantMembers.length })}</p>
+        {event.responseDeadline && (
+          <p className={deadlinePassed && noResponse.length > 0 ? "text-sm text-warning" : "text-sm text-muted"}>
+            {tReminders(deadlinePassed ? "deadlinePassed" : "deadline", {
+              date: format.dateTime(event.responseDeadline, { dateStyle: "full" }),
+            })}
+          </p>
+        )}
         <div className="mt-3 space-y-2">
           {relevantAvailabilities.map((a) => (
             <div key={a.id} className="flex items-center justify-between text-sm">
@@ -319,6 +334,24 @@ export default async function EventDetailPage({
             </div>
           ))}
         </div>
+        {remindableCount > 0 && (
+          <div className="mt-4 border-t border-border pt-3">
+            <ReminderButton
+              action={sendReminderAction.bind(null, bandId, eventId)}
+              count={remindableCount}
+              disabled={!canNotify}
+            />
+            <p className="mt-1 text-xs text-muted">
+              {!canNotify
+                ? tReminders("noMail")
+                : event.lastManualReminderAt
+                  ? tReminders("lastSent", {
+                      date: format.dateTime(event.lastManualReminderAt, { dateStyle: "medium", timeStyle: "short" }),
+                    })
+                  : tReminders("hint")}
+            </p>
+          </div>
+        )}
       </Card>
 
       {isGig && (

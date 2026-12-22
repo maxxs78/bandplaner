@@ -83,6 +83,8 @@ export interface BackupMembership {
   notifyOnNewFile: boolean;
   notifyOnFinanceAllocation: boolean;
   notifyOnNewPoll: boolean;
+  /** Fehlt in aelteren Backups. */
+  notifyOnResponseReminder?: boolean;
 }
 
 export interface BackupBandFinanceAdmin {
@@ -260,6 +262,8 @@ export interface BackupEvent {
   soundcheckAt: string | null;
   technicalRequirements: string | null;
   gigStatus: string | null;
+  /** Fehlt in aelteren Backups. */
+  responseDeadline?: string | null;
   createdById: string | null;
   locationId: string | null;
 }

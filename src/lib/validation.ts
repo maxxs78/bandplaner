@@ -87,10 +87,18 @@ export function getEventSchema(t: (key: string) => string) {
       soundcheckAt: z.string().optional(),
       technicalRequirements: z.string().optional(),
       gigStatus: z.enum(["INQUIRY", "CONFIRMED", "CANCELLED", "DONE"]).optional(),
+      responseDeadline: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, t("invalidInput"))
+        .optional(),
     })
     .refine((data) => new Date(data.endsAt) > new Date(data.startsAt), {
       message: t("endAfterStart"),
       path: ["endsAt"],
+    })
+    .refine((data) => !data.responseDeadline || data.responseDeadline <= data.startsAt.slice(0, 10), {
+      message: t("deadlineAfterStart"),
+      path: ["responseDeadline"],
     });
 }
 

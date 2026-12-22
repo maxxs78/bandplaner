@@ -110,6 +110,7 @@ model User {
   songNotes               SongNote[]
   createdEvents           Event[]                 @relation("EventCreatedBy")
   eventParticipations     EventParticipant[]
+  eventReminders          EventReminder[]
   invitationsSent         Invitation[]            @relation("InvitationInvitedBy")
   setlistNotes            SetlistNote[]
   setlistItemAnnotations  SetlistItemAnnotation[]
@@ -133,6 +134,7 @@ model User {
   practiceLoopsCreated              PracticeLoop[]               @relation("PracticeLoopCreatedBy")
 
   passwordResetTokens PasswordResetToken[]
+  pushSubscriptions   PushSubscription[]
 
   chatMessagesAuthored   ChatMessage[]
   chatReadMarkers        ChatReadMarker[]
@@ -141,6 +143,21 @@ model User {
 
   datePollsCreated DatePoll[]     @relation("DatePollCreatedBy")
   datePollVotes    DatePollVote[]
+}
+
+/// Ein fuer Push-Benachrichtigungen angemeldetes Geraet (Browser bzw. installierte App).
+model PushSubscription {
+  id          String   @id @default(cuid())
+  endpoint    String   @unique
+  p256dh      String
+  auth        String
+  deviceLabel String
+  createdAt   DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  @@index([userId])
 }
 
 /// Self-Service-Passwort-Reset per E-Mail-Link (siehe src/lib/password-reset.ts).
@@ -386,6 +403,7 @@ model Membership {
   notifyOnNewFile           Boolean @default(true)
   notifyOnFinanceAllocation Boolean @default(true)
   notifyOnNewPoll           Boolean @default(true)
+  notifyOnResponseReminder  Boolean @default(true)
 
   @@unique([userId, bandId])
 }
@@ -435,6 +453,12 @@ model Event {
   technicalRequirements String?
   gigStatus             GigStatus?
 
+  /// Rueckmeldefrist (Ende des gewaehlten Tages, optional). Nur Termine mit
+  /// Frist loesen automatische Erinnerungen aus - siehe src/lib/event-reminders.ts.
+  responseDeadline     DateTime?
+  /// Letztes "Jetzt erinnern" - Sperre gegen mehrfaches Ausloesen.
+  lastManualReminderAt DateTime?
+
   band   Band   @relation(fields: [bandId], references: [id], onDelete: Cascade)
   bandId String
 
@@ -462,6 +486,24 @@ model Event {
   lineup                      EventLineupEntry[]
   datePoll                    DatePoll?
   rehearsalSongs              RehearsalSong[]
+  reminders                   EventReminder[]
+
+  @@index([responseDeadline])
+}
+
+/// Verschickte automatische Erinnerungen: verhindert doppelte Mails, auch nach
+/// einem Neustart. stage 1 = vor Fristende, 2 = am letzten Tag.
+model EventReminder {
+  id     String   @id @default(cuid())
+  stage  Int
+  sentAt DateTime @default(now())
+
+  event   Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId  String
+
+  @@unique([eventId, userId, stage])
 }
 
 /// Mitglieder, für die ein Termin gilt. Standard: bei Probe/Auftritt alle Mitglieder,
@@ -1250,5 +1292,13 @@ model ServerSettings {
   /// siehe src/lib/update-check.ts).
   updateCheckedAt    DateTime?
   updateCheckResult  String?
+  /// Installation als Web-App (Manifest) erlauben.
+  pwaEnabled         Boolean            @default(true)
+  /// Push-Benachrichtigungen. Standard aus: Die Zustellung laeuft ueber die
+  /// Push-Dienste der Browserhersteller (Google, Apple, Mozilla, Microsoft).
+  pushEnabled        Boolean            @default(false)
+  /// Schluesselpaar fuer Web-Push, beim ersten Einschalten erzeugt (src/lib/push.ts).
+  vapidPublicKey     String?
+  vapidPrivateKey    String?
   updatedAt          DateTime           @updatedAt
 }

@@ -468,6 +468,7 @@ footer.end {
     <li><span class="lbl">Location</span> — <span class="d">free text, or — once the Locations module is on — pick a saved venue from the catalog instead.</span></li>
     <li><span class="lbl">Participants</span> — <span class="d">rehearsals and gigs default to the whole band; meetings and other events default to just you. Adjust the checklist either way before saving.</span></li>
     <li><span class="lbl">Repeat weekly</span> — <span class="d">spins up a whole series of events in one go, e.g. a standing Thursday rehearsal.</span></li>
+    <li><span class="lbl">Reply by</span> — <span class="d">an optional deadline. Anyone who hasn't answered is reminded two days before and on the last day; in a weekly series the deadline moves along. People with a logged absence are left out.</span></li>
   </ul>
 
   <h3>Event detail: a rehearsal</h3>
@@ -478,7 +479,7 @@ footer.end {
     
   </figure>
   </div>
-  <p>Every event page opens with your own <strong>Yes / Maybe / No</strong> button and a live list of who else has answered. Below that: setlists, packing lists and files can each be linked straight to this event (created fresh or picked from an existing one), and <strong>Share via WhatsApp</strong> drops a ready-made message with date, time and location into your chat app.</p>
+  <p>Every event page opens with your own <strong>Yes / Maybe / No</strong> button and a live list of who else has answered. Below that: setlists, packing lists and files can each be linked straight to this event (created fresh or picked from an existing one), and <strong>Share via WhatsApp</strong> drops a ready-made message with date, time and location into your chat app. If replies are missing, anyone who may edit the event can press <strong>Remind now</strong> (at most every 12 hours). Reminders need the Communication module and e-mail or push.</p>
 
   <h3>Event detail: a gig</h3>
   <div class="shots-block">
@@ -744,7 +745,7 @@ footer.end {
   <ul class="feature-list">
     <li><span class="lbl">Band profile</span> — <span class="d">name, picture, genre, home city, a short bio, and contact/website/Spotify/Instagram/Facebook links — this is internal band information for the app and its exports, not a public "link-in-bio" page.</span></li>
     <li><span class="lbl">Members</span> — <span class="d">change anyone's role, trigger a password reset for someone who's locked out (works even without an e-mail server configured), or remove them.</span></li>
-    <li><span class="lbl">Invite a person</span> — <span class="d">enter an e-mail and a starting role; they receive a link to accept and set their own password.</span></li>
+    <li><span class="lbl">Invite a person</span> — <span class="d">enter an e-mail and a starting role; this creates a link for that address, valid for 14 days. Under <em>Open invitations</em>, <strong>Invite via WhatsApp</strong> opens a ready-made message with the link; you choose the recipient and send it yourself.</span></li>
   </ul>
 
   <h3>Feature management</h3>
@@ -802,7 +803,9 @@ footer.end {
   </div>
   <ul class="feature-list">
     <li><span class="lbl">Profile picture, name &amp; e-mail</span> — <span class="d">your account identity, shown everywhere from member lists to vote tallies.</span></li>
-    <li><span class="lbl">Email notifications</span> — <span class="d">per band, choose what you're emailed about — new events, event changes, new song proposals, new files, and your own fees or cost shares. (Requires the band's Communication module and a configured mail server; settings still save without one.)</span></li>
+    <li><span class="lbl">Set up the app</span> — <span class="d">install Bandplaner on the device you're using, with its own icon and without the browser bar. If the browser offers no install prompt, the button shows the steps for your device. You'll find the same button next to your name in the member list. Needs an https:// address; pages are not available offline.</span></li>
+    <li><span class="lbl">Notifications on this device</span> — <span class="d">turn on push notifications per device, send yourself a test, and remove devices you no longer use. On iPhone and iPad this only works in the installed app (iOS 16.4 or later), where you sign in once more. Signing out ends notifications on that device. Only visible if the server admin has allowed push.</span></li>
+    <li><span class="lbl">Notifications</span> — <span class="d">per band, choose what you're told about — new events, event changes, missing replies, new song proposals, new files, date polls, and your own fees or cost shares. The choice applies to e-mail and push. (Requires the band's Communication module and a configured mail server or push; settings still save without them.)</span></li>
     <li><span class="lbl">Change password</span> — <span class="d">current password, new password, confirmation.</span></li>
     <li><span class="lbl">My data</span> — <span class="d">download everything stored about you — profile, memberships, personal notes and cues, your uploaded files, finance allocations and more — as a single JSON file.</span></li>
     <li><span class="lbl">Delete account</span> — <span class="d">a permanent, self-service deletion with a double confirmation step. This is genuinely irreversible.</span></li>
@@ -835,6 +838,7 @@ footer.end {
   </div>
   <ul class="feature-list">
     <li><span class="lbl">Creating bands</span> — <span class="d">decide who may found new bands or restore one from a backup: <em>server admins only</em>, <em>selected people</em> (ticked below as "Can create bands") or <em>all users</em> (the previous behaviour, kept for existing installations).</span></li>
+    <li><span class="lbl">App and notifications</span> — <span class="d">allow members to install Bandplaner as an app (on by default) and to receive push notifications (off by default, because they are delivered through Google, Apple, Mozilla or Microsoft). Both need HTTPS; for iPhone and iPad, turn on both.</span></li>
     <li><span class="lbl">Accounts</span> — <span class="d">every account on the server with its number of bands; make further people server admin or allow them to create bands, then save everything with one button. The last server admin can't be removed.</span></li>
   </ul>
 

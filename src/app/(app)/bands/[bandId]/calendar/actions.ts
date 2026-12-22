@@ -8,6 +8,9 @@ import { getEventSchema } from "@/lib/validation";
 import { getEnabledFeatures } from "@/lib/features";
 import { notifyBand } from "@/lib/notifications";
 import { createEventRow, formatEventDate, loadLineupTemplate, notifyNewEvent } from "@/lib/event-creation";
+import { shiftWeeks, weeklyOccurrences } from "@/lib/event-series";
+import { deadlineForOccurrence, parseDeadline } from "@/lib/reminder-rules";
+import { sendManualReminder } from "@/lib/event-reminders";
 import { uploadBandFileAction } from "../files/actions";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -75,6 +78,7 @@ async function parseEventForm(formData: FormData) {
     soundcheckAt: formData.get("soundcheckAt") || undefined,
     technicalRequirements: formData.get("technicalRequirements") || undefined,
     gigStatus: formData.get("gigStatus") || undefined,
+    responseDeadline: formData.get("responseDeadline") || undefined,
   });
 }
 
@@ -110,24 +114,9 @@ export async function createEventAction(
 
   const start = new Date(data.startsAt);
   const end = new Date(data.endsAt);
-  const durationMs = end.getTime() - start.getTime();
 
   const seriesId = data.repeatWeekly ? randomUUID() : null;
-
-  const occurrences: { startsAt: Date; endsAt: Date }[] = [{ startsAt: start, endsAt: end }];
-
-  if (data.repeatWeekly && data.repeatUntil) {
-    const until = new Date(data.repeatUntil);
-    let cursor = new Date(start);
-    for (let i = 0; i < 104; i++) {
-      cursor = new Date(cursor.getTime() + 7 * 24 * 60 * 60 * 1000);
-      if (cursor > until) break;
-      occurrences.push({
-        startsAt: cursor,
-        endsAt: new Date(cursor.getTime() + durationMs),
-      });
-    }
-  }
+  const occurrences = weeklyOccurrences(start, end, data.repeatWeekly ? data.repeatUntil : undefined);
 
   // Vorlage fuer die Besetzung: nur einmal vorab gelesen, damit alle Termine
   // einer wiederkehrenden Serie denselben Ausgangsstand erhalten.
@@ -135,7 +124,7 @@ export async function createEventAction(
 
   const firstEvent = await prisma.$transaction(async (tx) => {
     let first: { id: string } | null = null;
-    for (const occ of occurrences) {
+    for (const [weekIndex, occ] of occurrences.entries()) {
       const created = await createEventRow(
         tx,
         {
@@ -149,10 +138,11 @@ export async function createEventAction(
           locationId: locationResult.locationId,
           description: data.description || null,
           seriesId,
-          arrivalAt: data.arrivalAt ? new Date(data.arrivalAt) : null,
-          soundcheckAt: data.soundcheckAt ? new Date(data.soundcheckAt) : null,
+          arrivalAt: data.arrivalAt ? shiftWeeks(new Date(data.arrivalAt), weekIndex) : null,
+          soundcheckAt: data.soundcheckAt ? shiftWeeks(new Date(data.soundcheckAt), weekIndex) : null,
           technicalRequirements: data.technicalRequirements || null,
           gigStatus: (data.gigStatus as GigStatus | undefined) ?? null,
+          responseDeadline: deadlineForOccurrence(parseDeadline(data.responseDeadline), weekIndex),
           participantIds,
         },
         lineupTemplate
@@ -239,6 +229,13 @@ export async function updateEventAction(
         }
       : {};
 
+  const responseDeadline = parseDeadline(data.responseDeadline);
+  const previous = await prisma.event.findUniqueOrThrow({
+    where: { id: eventId },
+    select: { responseDeadline: true },
+  });
+  const deadlineChanged = previous.responseDeadline?.getTime() !== responseDeadline?.getTime();
+
   await prisma.$transaction([
     prisma.event.update({
       where: { id: eventId, bandId },
@@ -250,9 +247,12 @@ export async function updateEventAction(
         location: locationResult.location,
         locationId: locationResult.locationId,
         description: data.description || null,
+        responseDeadline,
         ...gigFieldUpdates,
       },
     }),
+    // Neue Frist = neue Erinnerungen.
+    ...(deadlineChanged ? [prisma.eventReminder.deleteMany({ where: { eventId } })] : []),
     prisma.eventParticipant.deleteMany({ where: { eventId } }),
     prisma.eventParticipant.createMany({
       data: participantIds.map((userId) => ({ eventId, userId })),
@@ -340,6 +340,20 @@ export async function respondAvailabilityAction(
   });
 
   revalidatePath(`/bands/${bandId}/calendar/${eventId}`);
+}
+
+export type ReminderState = { error?: string; success?: string } | undefined;
+
+/** "Jetzt erinnern": wer den Termin bearbeiten darf, erinnert alle ohne Rueckmeldung. */
+export async function sendReminderAction(bandId: string, eventId: string): Promise<ReminderState> {
+  const { user, membership, perms } = await requireMembership(bandId);
+  const t = await getTranslations("calendar.reminders");
+  if (!getEnabledFeatures(membership.band).communication || !(await canEditEvent(bandId, eventId, user.id, perms))) {
+    return { error: t("notPossible") };
+  }
+  const result = await sendManualReminder(bandId, eventId, { id: user.id, name: user.name ?? "" });
+  revalidatePath(`/bands/${bandId}/calendar/${eventId}`);
+  return "error" in result ? { error: t(result.error) } : { success: t("sent", { count: result.sent }) };
 }
 
 export async function uploadEventFileAction(

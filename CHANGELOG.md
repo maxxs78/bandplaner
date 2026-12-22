@@ -23,11 +23,44 @@ All notable changes to Bandplaner are documented here. The format is based on
   Dark by default, optional light display and beat flash, adjustable display
   offset for Bluetooth headphones. Once loaded, it works without a connection as
   long as it stays open. Part of the *Metronome* module.
+- **Reply deadlines and reminders** – an event can have an optional *Reply by*
+  date. Everyone who has not answered is reminded two days before and on the last
+  day (between 8 am and 8 pm server time); people with a logged absence, cancelled
+  and past events are skipped. In weekly series the deadline moves along. Whoever
+  may edit the event can also use *Remind now*, at most every 12 hours. New
+  per-person switch *Reply reminder*. Needs the *Communication* module and email
+  or push.
+- **Installable web app** – Bandplaner can be installed on phones, tablets and
+  computers from the profile (*Set up the app*, also linked from your own entry in
+  the member list), with step-by-step instructions where the browser offers no
+  install prompt. On by default, can be switched off in the server
+  administration. Needs HTTPS; no offline use.
+- **Push notifications** – all band notifications can also arrive on registered
+  devices, in addition to email, following the same per-band switches. Off by
+  default, switched on in the server administration; keys are generated
+  automatically. Devices are listed in the profile and can be removed; signing out
+  ends notifications on that device. Needs HTTPS, on iPhone and iPad also the
+  installed app (iOS 16.4 or later).
+- **Invite via WhatsApp** – open invitations have a button that opens WhatsApp with
+  a ready-made message including the link and the invited email address.
+
+### Changed
+
+- **Header on phones** – shows icons only, so that all buttons fit on the screen;
+  the member list no longer runs off the right edge.
 
 ### Fixed
 
 - **Band overview** – events starting at noon or later were labelled one day too
   late (*Tomorrow* instead of *Today*).
+- **Fee notifications** – emails about a new fee or cost share went to all band
+  members with that notification switched on instead of only to the people
+  concerned.
+- **Absences** – the overlap hint on an event was missing on the last day of an
+  absence.
+- **Weekly series** – an event falling on the *Repeat until* date itself was left
+  out; the time shifted by an hour across daylight saving changes; and every gig
+  in a series got the arrival and soundcheck date of the first one.
 
 ## [1.6.0] – 2026-12-12
 

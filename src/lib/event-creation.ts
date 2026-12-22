@@ -1,6 +1,6 @@
-import { getFormatter } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { notifyBand } from "@/lib/notifications";
+import { formatEventDate } from "@/lib/event-date";
 import type { Prisma, EventType, GigStatus } from "@/generated/prisma/client";
 
 /**
@@ -25,6 +25,7 @@ export type NewEventRow = {
   soundcheckAt?: Date | null;
   technicalRequirements?: string | null;
   gigStatus?: GigStatus | null;
+  responseDeadline?: Date | null;
   participantIds: string[];
 };
 
@@ -58,6 +59,7 @@ export async function createEventRow(
       soundcheckAt: input.soundcheckAt ?? null,
       technicalRequirements: input.technicalRequirements ?? null,
       gigStatus: input.type === "GIG" ? (input.gigStatus ?? "INQUIRY") : null,
+      responseDeadline: input.responseDeadline ?? null,
     },
   });
   if (input.participantIds.length > 0) {
@@ -109,6 +111,4 @@ export async function notifyNewEvent(options: {
   });
 }
 
-export function formatEventDate(format: Awaited<ReturnType<typeof getFormatter>>, date: Date) {
-  return format.dateTime(date, { dateStyle: "full", timeStyle: "short" });
-}
+export { formatEventDate };

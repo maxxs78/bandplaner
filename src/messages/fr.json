@@ -176,9 +176,11 @@
       "avatarLabel": "Photo de profil",
       "name": "Nom",
       "email": "E-mail",
-      "notificationsTitle": "Notifications par e-mail",
-      "notificationsHint": "Définis pour chaque groupe ce dont tu souhaites être informé(e) par e-mail.",
-      "mailNotConfigured": "L'envoi d'e-mails n'est pas encore configuré pour cette installation. Tes réglages seront enregistrés, mais aucun e-mail ne sera envoyé pour l'instant.",
+      "notificationsTitle": "Notifications",
+      "appTitle": "Configurer l’application",
+      "appHint": "Concerne l’appareil que tu utilises en ce moment.",
+      "notificationsHint": "Définis pour chaque groupe ce dont tu souhaites être informé(e). Ton choix vaut pour les e-mails et pour les notifications sur tes appareils.",
+      "mailNotConfigured": "Ni l’e-mail ni les notifications push ne sont configurés sur ce serveur. Tes réglages sont enregistrés, mais rien n’est encore envoyé.",
       "changePasswordTitle": "Modifier le mot de passe",
       "dataExportTitle": "Mes données",
       "dataExportHint": "Télécharge toutes les données personnelles enregistrées pour ton compte (profil, adhésions, notes et indications personnelles, liste de tes fichiers envoyés, répartitions financières, etc.) sous forme de fichier JSON.",
@@ -205,6 +207,7 @@
         "SONG_PROPOSAL": { "label": "Nouvelle proposition de morceau", "description": "Quand quelqu'un propose un morceau au vote." },
         "NEW_FILE": { "label": "Nouveau fichier", "description": "Quand un fichier est mis en ligne pour le groupe." },
         "FINANCE_ALLOCATION": { "label": "Mes cachets et parts de frais", "description": "Quand un montant t'est attribué ou qu'une confirmation est en attente." },
+        "RESPONSE_REMINDER": { "label": "Rappel de réponse", "description": "Quand ta réponse à un événement manque encore." },
         "NEW_POLL": { "label": "Nouveau sondage de dates", "description": "Quand un sondage de dates est lancé." }
       }
     },
@@ -227,6 +230,37 @@
       "lastServerAdminBlocked": "Le compte ne peut pas être supprimé : tu es le seul administrateur du serveur. Nomme d’abord quelqu’un d’autre dans l’espace d’administration."
     }
   },
+  "appSetup": {
+    "checking": "Vérification…",
+    "needsHttps": "L’installation de l’application et les notifications ne fonctionnent qu’avec une connexion sécurisée (https://). Ouvre Bandplaner à son adresse https ou demande à la personne qui gère le serveur.",
+    "installTitle": "Installer comme application",
+    "installHint": "Bandplaner reçoit sa propre icône sur l’écran d’accueil et s’ouvre sans la barre du navigateur.",
+    "installButton": "Installer l’application",
+    "installed": "L’application est installée sur cet appareil.",
+    "steps": {
+      "ios": "Dans le navigateur, touche « Partager » (carré avec une flèche vers le haut ; dans les versions récentes, ouvre d’abord « ⋯ » à côté de la barre d’adresse), puis « Sur l’écran d’accueil » et « Ajouter ». Si une option pour l’ouvrir comme app web apparaît, laisse-la activée. Ouvre ensuite Bandplaner avec la nouvelle icône et connecte-toi une fois.",
+      "android": "Ouvre le menu du navigateur (⋮ ou ≡) et choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».",
+      "mac": "Dans Safari, choisis « Fichier » dans la barre des menus, puis « Ajouter au Dock ».",
+      "desktop": "Dans Chrome et Edge : clique sur l’icône d’installation à droite de la barre d’adresse ou choisis « Installer l’application » dans le menu. Firefox ne le permet pas partout."
+    },
+    "pushTitle": "Notifications sur cet appareil",
+    "pushHint": "Reçois les nouvelles de tes groupes directement sur cet appareil, même quand Bandplaner est fermé. Tu choisis plus bas, pour chaque groupe, ce dont tu veux être informé(e).",
+    "pushActive": "Les notifications sont activées sur cet appareil.",
+    "pushEnable": "Activer les notifications",
+    "pushDisable": "Désactiver",
+    "pushEnabled": "Les notifications sont maintenant activées.",
+    "pushDenied": "Le navigateur a bloqué les notifications. Autorise-les pour ce site dans les réglages du navigateur ou de l’appareil, puis réessaie.",
+    "pushFailed": "Ça n’a pas fonctionné. Vérifie ta connexion internet et réessaie.",
+    "pushUnsupported": "Ce navigateur ne prend pas en charge les notifications.",
+    "pushNeedsInstall": "Sur iPhone et iPad, les notifications ne fonctionnent que dans l’application installée (à partir d’iOS 16.4). Installe-la d’abord, ouvre-la avec la nouvelle icône et active les notifications là-bas.",
+    "testButton": "Envoyer un test",
+    "testTitle": "Bandplaner",
+    "testBody": "Ça marche ! Voici à quoi ressemblent les notifications sur cet appareil.",
+    "testSent": "Notification de test envoyée. Elle devrait bientôt apparaître.",
+    "testFailed": "La notification de test n’a pas pu être envoyée. Désactive puis réactive les notifications.",
+    "devicesTitle": "Appareils enregistrés",
+    "deviceRemove": "Retirer {device}"
+  },
   "imageUpload": {
     "uploading": "Envoi en cours…",
     "change": "Changer l'image",
@@ -234,6 +268,9 @@
     "imageRequired": "Merci de choisir une image"
   },
   "bandMembers": {
+    "appSetup": "Configurer l’application",
+    "inviteShareLabel": "Inviter via WhatsApp",
+    "inviteShareText": "Salut ! Tu es invité(e) à rejoindre le groupe « {band} » sur Bandplaner. Connecte-toi ou inscris-toi avec l’adresse e-mail {email} :\n{url}\n\nLe lien est valable jusqu’au {date}.",
     "profileTitle": "Profil du groupe",
     "membersTitle": "Membres",
     "inviteTitle": "Inviter une personne",
@@ -311,7 +348,7 @@
         "descriptionOn": "Recettes, dépenses et cachets du groupe. Visible uniquement par les responsables financiers ; les autres ne voient que leurs propres postes.",
         "descriptionOff": "Recettes, dépenses et cachets du groupe. En l'activant, tu deviens automatiquement responsable financier(e) si le groupe n'en a pas encore."
       },
-      "communication": { "label": "Communication", "description": "Notifications par e-mail pour les événements, propositions de morceaux, fichiers et cachets, ainsi que le partage via WhatsApp. Chaque personne définit dans son propre profil ce dont elle souhaite être informée." },
+      "communication": { "label": "Communication", "description": "Notifications par e-mail et push pour les événements, réponses manquantes, propositions de morceaux, fichiers et cachets, ainsi que le partage via WhatsApp. Chaque personne définit dans son propre profil ce dont elle souhaite être informée." },
       "mediaPlayer": { "label": "Lecteur multimédia", "description": "Lire les fichiers audio enregistrés directement dans l'application, avec un mode entraînement offrant tempo, transposition et boucle de section. Les sources YouTube et Spotify liées sont intégrées." },
       "keyDetection": { "label": "Détection de tonalité", "description": "Estime la tonalité du fichier audio en mode entraînement d'un clic (une approximation, pas toujours fiable – les tonalités relatives majeure/mineure sont difficiles à distinguer algorithmiquement). Ne modifie jamais automatiquement les données du morceau ; le résultat doit être repris activement." },
       "locations": { "label": "Lieux", "description": "Catalogue des lieux de concert avec adresse, carte, informations de contact et techniques, ainsi que des fichiers – peut être lié à des événements." },
@@ -910,6 +947,7 @@
     "cancel": "Annuler"
   },
   "validation": {
+    "deadlineAfterStart": "Le délai de réponse ne peut pas être après l’événement",
     "invalidInput": "Saisie invalide",
     "titleRequired": "Le titre est requis",
     "nameRequired": "Le nom est requis",
@@ -993,6 +1031,24 @@
     }
   },
   "calendar": {
+    "reminders": {
+      "deadline": "Réponse avant le : {date}",
+      "deadlinePassed": "Délai de réponse dépassé : {date}",
+      "button": "Relancer maintenant ({count})",
+      "sending": "Envoi…",
+      "hint": "Relance toutes les personnes qui n’ont pas encore répondu, par e-mail et sur leurs appareils enregistrés, sauf celles qui ont signalé une absence sur cette période.",
+      "noMail": "Ni l’e-mail ni les notifications push ne sont configurés sur ce serveur.",
+      "lastSent": "Dernière relance : {date}",
+      "sent": "{count, plural, =0 {Personne à relancer.} one {# personne a été relancée.} other {# personnes ont été relancées.}}",
+      "notPossible": "Aucune relance n’est possible pour cet événement.",
+      "tooSoon": "Une relance vient d’être envoyée. Attends 12 heures avant la prochaine.",
+      "failed": "Personne n’a pu être joint. Soit les personnes concernées ont désactivé les relances ou n’ont enregistré aucun appareil, soit l’envoi ne fonctionne pas en ce moment.",
+      "mailSubject": "Réponse manquante : {title}",
+      "mailIntro": "Il manque encore ta réponse pour cet événement :",
+      "mailIntroManual": "{name} attend ta réponse pour cet événement :",
+      "mailDeadline": "Merci de répondre avant le : {date}",
+      "mailOutro": "Dis au groupe si tu viens :"
+    },
     "back": "Retour au calendrier",
     "viewList": "Liste",
     "viewMonth": "Mois",
@@ -1088,6 +1144,10 @@
     }
   },
   "event": {
+    "responseDeadline": "Réponse avant le (facultatif)",
+    "responseDeadlineHint": "Les personnes qui n’ont pas répondu sont relancées deux jours avant et le dernier jour.",
+    "responseDeadlineNoMail": "Pour information seulement : les relances nécessitent le module Communication et un envoi par e-mail ou push configuré.",
+    "responseDeadlineSeries": "Pour une série, le délai se décale de semaine en semaine.",
     "title": "Titre",
     "type": "Type",
     "location": "Lieu",
@@ -1645,6 +1705,19 @@
     "recipientNotAMember": "Cette personne n'est pas membre de ce groupe."
   },
   "admin": {
+    "app": {
+      "title": "Application et notifications",
+      "hint": "Les deux nécessitent une adresse en https://. Les membres les configurent dans leur profil, sous « Configurer l’application ».",
+      "pwa": {
+        "label": "Autoriser l’installation comme application",
+        "description": "Les membres peuvent installer Bandplaner comme une application sur téléphone, tablette et ordinateur. Les applications déjà installées restent utilisables après la désactivation."
+      },
+      "push": {
+        "label": "Autoriser les notifications push",
+        "description": "Notifications directement sur l’appareil, en plus de l’e-mail. Elles passent, chiffrées, par les services de Google, Apple, Mozilla ou Microsoft. Après la désactivation, plus rien n’est envoyé."
+      },
+      "iosNeedsPwa": "Sur iPhone et iPad, le push ne fonctionne que dans l’application installée. Active aussi l’installation."
+    },
     "title": "Administration du serveur",
     "intro": "Paramètres et autorisations pour l’ensemble du serveur. Seuls les administrateurs du serveur voient cet espace.",
     "invalidInput": "Saisie invalide.",

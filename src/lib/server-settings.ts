@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import type { BandCreationPolicy } from "@/generated/prisma/client";
 
@@ -19,6 +20,15 @@ export async function getServerSettings() {
     create: { id: "singleton" },
   });
 }
+
+/** App-Schalter fuer Root-Layout, Manifest und Profil - ohne Schreibzugriff und ohne Schluessel. */
+export const getAppSettings = cache(async () => {
+  const settings = await prisma.serverSettings.findUnique({
+    where: { id: "singleton" },
+    select: { pwaEnabled: true, pushEnabled: true },
+  });
+  return settings ?? { pwaEnabled: true, pushEnabled: false };
+});
 
 /**
  * Darf diese Person neue Bands anlegen bzw. per Backup wiederherstellen?

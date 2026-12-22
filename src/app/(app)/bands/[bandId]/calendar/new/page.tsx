@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
+import { hasNotificationChannel } from "@/lib/notification-channels";
 import { createEventAction } from "../actions";
 import { EventForm } from "@/components/event-form";
 import { Card } from "@/components/ui/card";
@@ -45,6 +46,7 @@ export default async function NewEventPage({
           currentUserId={user.id}
           locations={features.locations ? locations : undefined}
           canCreateLocation={can("locations", "EDIT")}
+          remindersActive={features.communication && (await hasNotificationChannel())}
         />
       </Card>
     </div>

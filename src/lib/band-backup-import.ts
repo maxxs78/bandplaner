@@ -338,6 +338,7 @@ async function createBandFromManifest(
         notifyOnNewFile: m.notifyOnNewFile,
         notifyOnFinanceAllocation: m.notifyOnFinanceAllocation,
         notifyOnNewPoll: m.notifyOnNewPoll ?? true,
+        notifyOnResponseReminder: m.notifyOnResponseReminder ?? true,
       },
     });
     inc(rowCounts, "memberships");
@@ -616,6 +617,7 @@ async function createBandFromManifest(
         soundcheckAt: e.soundcheckAt ? new Date(e.soundcheckAt) : null,
         technicalRequirements: e.technicalRequirements,
         gigStatus: e.gigStatus as GigStatus | null,
+        responseDeadline: e.responseDeadline ? new Date(e.responseDeadline) : null,
         createdById: remapUser(e.createdById),
         locationId,
       },

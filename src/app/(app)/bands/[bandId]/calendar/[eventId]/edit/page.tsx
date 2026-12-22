@@ -5,6 +5,7 @@ import { requireMembership } from "@/lib/access";
 import { canEditOwned } from "@/lib/band-permissions";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
+import { hasNotificationChannel } from "@/lib/notification-channels";
 import { updateEventAction } from "../../actions";
 import { EventForm } from "@/components/event-form";
 import { Card } from "@/components/ui/card";
@@ -55,6 +56,7 @@ export default async function EditEventPage({
           currentUserId={user.id}
           locations={features.locations ? locations : undefined}
           canCreateLocation={can("locations", "EDIT")}
+          remindersActive={features.communication && (await hasNotificationChannel())}
           defaultValues={{
             title: event.title,
             type: event.type,
@@ -68,6 +70,7 @@ export default async function EditEventPage({
             soundcheckAt: event.soundcheckAt ? format(event.soundcheckAt, "yyyy-MM-dd'T'HH:mm") : undefined,
             technicalRequirements: event.technicalRequirements ?? "",
             gigStatus: event.gigStatus ?? undefined,
+            responseDeadline: event.responseDeadline ? format(event.responseDeadline, "yyyy-MM-dd") : undefined,
           }}
         />
       </Card>

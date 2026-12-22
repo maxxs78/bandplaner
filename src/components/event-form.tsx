@@ -29,6 +29,7 @@ export function EventForm({
   currentUserId,
   locations,
   canCreateLocation = true,
+  remindersActive,
 }: {
   action: (prevState: FormState, formData: FormData) => Promise<FormState>;
   defaultValues?: {
@@ -44,6 +45,7 @@ export function EventForm({
     soundcheckAt?: string;
     technicalRequirements?: string;
     gigStatus?: string;
+    responseDeadline?: string;
   };
   submitLabel: string;
   allowRepeat?: boolean;
@@ -53,8 +55,11 @@ export function EventForm({
   locations?: { id: string; name: string; address: string | null }[];
   /** Neuanlage eines Orts direkt im Terminformular (Rechte-Matrix: Orte bearbeiten). */
   canCreateLocation?: boolean;
+  /** Kommunikationsmodul an und Mailserver eingerichtet - nur dann gehen Erinnerungen raus. */
+  remindersActive: boolean;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  const [startDay, setStartDay] = useState(defaultValues?.startsAt?.slice(0, 10) ?? "");
   const [repeatWeekly, setRepeatWeekly] = useState(false);
   const [type, setType] = useState(defaultValues?.type ?? "REHEARSAL");
   const hasExplicitDefaults = defaultValues?.participantIds !== undefined;
@@ -162,6 +167,7 @@ export function EventForm({
             type="datetime-local"
             required
             defaultValue={defaultValues?.startsAt}
+            onChange={(e) => setStartDay(e.target.value.slice(0, 10))}
           />
         </div>
         <div>
@@ -240,6 +246,22 @@ export function EventForm({
             </label>
           ))}
         </div>
+      </div>
+
+      <div>
+        <Label htmlFor="responseDeadline">{t("responseDeadline")}</Label>
+        <Input
+          id="responseDeadline"
+          name="responseDeadline"
+          type="date"
+          max={startDay || undefined}
+          defaultValue={defaultValues?.responseDeadline}
+          className="sm:max-w-56"
+        />
+        <p className="mt-1 text-xs text-muted">
+          {remindersActive ? t("responseDeadlineHint") : t("responseDeadlineNoMail")}
+          {allowRepeat && repeatWeekly && ` ${t("responseDeadlineSeries")}`}
+        </p>
       </div>
 
       {allowRepeat && (

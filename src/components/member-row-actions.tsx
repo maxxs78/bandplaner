@@ -99,7 +99,7 @@ export function MemberRowActions({
 
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {currentRole === "GUEST" && (
           <div className="flex items-center gap-1">
             <Input
@@ -128,7 +128,7 @@ export function MemberRowActions({
           value={currentRole}
           disabled={pending}
           onChange={(e) => handleRoleChange(e.target.value as Role)}
-          className="w-auto"
+          className="w-auto min-w-36"
         >
           {roleOptions.map((r) => (
             <option key={r.value} value={r.value}>

@@ -30,6 +30,7 @@ export default async function AdminPage() {
     <ServerAdminForm
       action={saveServerAdminSettingsAction}
       initialPolicy={settings.bandCreationPolicy}
+      initialApp={{ pwaEnabled: settings.pwaEnabled, pushEnabled: settings.pushEnabled }}
       users={users.map((u) => ({
         id: u.id,
         name: u.name,

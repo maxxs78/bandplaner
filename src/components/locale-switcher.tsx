@@ -75,7 +75,7 @@ export function LocaleSwitcher() {
         className="flex h-9 items-center gap-1 rounded-full border border-border bg-surface px-2 text-sm text-foreground disabled:opacity-50"
       >
         <Languages className="h-4 w-4 text-muted" aria-hidden />
-        {localeLabels[locale as Locale]}
+        <span className="hidden sm:inline">{localeLabels[locale as Locale]}</span>
         <ChevronDown className="h-3.5 w-3.5 text-muted" aria-hidden />
       </button>
       {open && (

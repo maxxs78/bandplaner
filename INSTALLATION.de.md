@@ -90,7 +90,15 @@ Damit tatsächlich Mails verschickt werden, müssen **beide** Bedingungen erfül
 1. SMTP ist wie oben konfiguriert, **und**
 2. das Modul **Kommunikation** ist für die jeweilige Band eingeschaltet (Band → Verwaltung → Funktionen; standardmäßig aus).
 
-Ist eines von beidem nicht erfüllt, funktioniert die App normal weiter – es werden dann nur keine Benachrichtigungen versendet. Welche Benachrichtigungen jemand bekommt, stellt jede Person anschließend selbst im eigenen Profil je Band ein (neuer Termin, Terminänderung, Songvorschlag, neue Datei, eigene Gagen/Kostenanteile). Fehlt der Mailserver, weist die Profilseite ausdrücklich darauf hin.
+Ist eines von beidem nicht erfüllt, funktioniert die App normal weiter – es werden dann nur keine Benachrichtigungen versendet. Welche Benachrichtigungen jemand bekommt, stellt jede Person anschließend selbst im eigenen Profil je Band ein (neuer Termin, Terminänderung, Songvorschlag, neue Datei, eigene Gagen/Kostenanteile, Terminumfrage, Erinnerung an Rückmeldung). Ist weder E-Mail noch Push verfügbar, weist die Profilseite ausdrücklich darauf hin.
+
+**Erinnerungen an Rückmeldungen** brauchen keinen Cronjob: Der laufende Server prüft alle 15 Minuten und verschickt zwischen 8 und 20 Uhr Serverzeit. Container laufen meist in UTC, in Mitteleuropa verschiebt sich das Fenster dann um ein bis zwei Stunden nach hinten.
+
+**App und Push-Benachrichtigungen (optional):**
+
+- Beides braucht **HTTPS** (siehe Abschnitt 5). Trage auch bei `NEXT_PUBLIC_APP_URL` die https-Adresse ein.
+- Ein- und ausschalten unter *Server-Administration → Einstellungen & Konten → App und Benachrichtigungen*. Die Installation ist standardmäßig an, Push ist aus. Umgebungsvariablen sind nicht nötig; das Schlüsselpaar entsteht beim ersten Einschalten von Push und liegt in der Datenbank (und damit auch in Server-Backups).
+- Für Push muss der Server die Push-Dienste der Browserhersteller (Google, Apple, Mozilla, Microsoft) über das Internet auf Port 443 erreichen. Die Inhalte sind zwischen Server und Gerät durchgehend verschlüsselt. Die Dienste sehen die Geräteadresse und die IP-Adresse des Servers. Zum Verschicken muss der Server nicht aus dem Internet erreichbar sein.
 
 `DATABASE_URL` und `AUTH_TRUST_HOST` sind bereits fest in `docker-compose.yml` gesetzt und müssen nicht angepasst werden. `AUTH_TRUST_HOST=true` ist nötig, weil der Host (IP, Hostname, Domain) je nach Netzwerk variiert – NextAuth würde im Produktionsmodus sonst mit „There was a problem with the server configuration“ abbrechen.
 
