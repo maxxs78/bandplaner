@@ -6,6 +6,15 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.7.1] – 2026-12-22
+
+### Security
+
+- `next` updated from 16.4.6 to 16.5.3, which fixes the eight advisories published
+  on 2026-12-15 (five high, three moderate; fixed since 16.5.2). The most relevant
+  one for self-hosted installations: a crafted TIFF uploaded as an image could
+  crash the server through the image optimization endpoint.
+
 ## [1.7.0] – 2026-12-22
 
 ### Added
@@ -165,6 +174,7 @@ All notable changes to Bandplaner are documented here. The format is based on
   `nodemailer` peer range (^7 || ^8) made a plain `npm ci` fail, which
   broke the CI install step. Docker already installed with this flag.
 
+[1.7.1]: https://github.com/maxxs78/bandplaner/releases/tag/v1.7.1
 [1.7.0]: https://github.com/maxxs78/bandplaner/releases/tag/v1.7.0
 [1.6.0]: https://github.com/maxxs78/bandplaner/releases/tag/v1.6.0
 

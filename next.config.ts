@@ -3,6 +3,9 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
   experimental: {
+    // Kein automatisch erzeugter Abschnitt in AGENTS.md, der KI-Assistenten zu
+    // Next.js-Upgrades auffordert - Upgrades werden hier bewusst angestossen.
+    agentUpgrade: false,
     // Server Actions default to a 1 MB body limit, far below the 25 MB
     // max file size allowed for song file uploads (see src/lib/uploads.ts).
     serverActions: {
