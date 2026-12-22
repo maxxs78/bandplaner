@@ -6,6 +6,11 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ## [Unreleased]
 
+### Fixed
+
+- **Band overview** – events starting at noon or later were labelled one day too
+  late (*Tomorrow* instead of *Today*).
+
 ## [1.6.0] – 2026-12-12
 
 ### Added

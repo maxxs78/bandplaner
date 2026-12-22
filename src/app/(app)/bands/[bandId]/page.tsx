@@ -108,7 +108,11 @@ export default async function BandOverviewPage({
   ].filter(Boolean) as { key: string; href: string; icon: typeof CalendarCheck; label: string }[];
 
   const relativeDayLabel = (date: Date) => {
-    const days = Math.round((date.getTime() - startOfToday.getTime()) / (24 * 60 * 60 * 1000));
+    // Compare calendar days, not elapsed time: an event tonight at 18:00 is
+    // "today", not 0.75 days rounded up to "tomorrow". Math.round only absorbs
+    // the ±1 h of a DST switch between the two midnights.
+    const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const days = Math.round((startOfDay.getTime() - startOfToday.getTime()) / (24 * 60 * 60 * 1000));
     if (days <= 0) return t("today");
     if (days === 1) return t("tomorrow");
     if (days <= 30) return t("inDays", { count: days });
