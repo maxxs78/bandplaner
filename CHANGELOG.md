@@ -6,6 +6,11 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ## [Unreleased]
 
+### Security
+
+- `semver` updated to 7.8.6 and `minimatch` (used by `archiver`) to 11.0.27, which
+  fixes three moderate advisories. Both are only indirect dependencies.
+
 ## [1.7.1] – 2026-12-22
 
 ### Security
