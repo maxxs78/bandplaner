@@ -1758,8 +1758,95 @@
       "settings": "Settings & accounts",
       "bands": "Bands",
       "backups": "Backups",
+      "logs": "Logs",
       "update": "Updates",
       "updateAvailable": "Update available"
+    },
+    "logs": {
+      "title": "Logs ({count})",
+      "hint": "Sign-ins and important events on this server. Entries are deleted automatically after {days} days. IP addresses are a clue, not proof: they are only reliable if the server can be reached solely through your own reverse proxy.",
+      "empty": "No entries yet.",
+      "noMatches": "No matching entries found.",
+      "subject": "Account",
+      "actor": "Triggered by",
+      "reason": "Reason",
+      "detail": "Details",
+      "self": "themselves",
+      "loginName": "Sign-in name entered",
+      "ipAddress": "IP address",
+      "ipUnknown": "unknown",
+      "searchFor": "Search for “{value}”",
+      "unknownAccount": "Unknown account",
+      "deletedAccount": "Deleted account",
+      "repeated": "{count} times within 10 minutes",
+      "on": "on",
+      "off": "off",
+      "filter": {
+        "category": "Type",
+        "outcome": "Result",
+        "search": "Search",
+        "searchPlaceholder": "Name, email, IP address, band or backup",
+        "all": "All",
+        "apply": "Filter",
+        "reset": "Reset"
+      },
+      "pagination": {
+        "label": "Pages",
+        "newer": "Newer",
+        "older": "Older",
+        "page": "Page {page} of {pages}"
+      },
+      "categories": {
+        "login": "Sign-ins",
+        "account": "Accounts and passwords",
+        "admin": "Permissions and settings",
+        "band": "Bands",
+        "backup": "Backups"
+      },
+      "outcomes": {
+        "SUCCESS": "Successful",
+        "FAILURE": "Failed"
+      },
+      "settings": {
+        "bandCreationPolicy": "Creating bands",
+        "pwaEnabled": "Installation as an app",
+        "pushEnabled": "Push notifications",
+        "updateCheckEnabled": "Automatic update check"
+      },
+      "reasons": {
+        "wrong_password": "Wrong password",
+        "unknown_account": "No matching account",
+        "ambiguous_name": "Username is ambiguous",
+        "account_locked": "Account is locked",
+        "too_many_attempts": "Too many failed attempts",
+        "invalid_token": "Link invalid or expired",
+        "limit_reached": "Further attempts, no longer recorded individually",
+        "error": "Technical error"
+      },
+      "events": {
+        "LOGIN": "Sign-in",
+        "ACCOUNT_LOCKED": "Account locked",
+        "ACCOUNT_CREATED": "Account registered",
+        "ACCOUNT_DELETED": "Account deleted",
+        "PASSWORD_CHANGED": "Password changed",
+        "PASSWORD_RESET_REQUESTED": "Password link requested",
+        "PASSWORD_RESET": "Password reset via link",
+        "PASSWORD_RESET_BY_ADMIN": "Password reset by band admin",
+        "SERVER_ADMIN_GRANTED": "Server admin appointed",
+        "SERVER_ADMIN_REVOKED": "Server admin removed",
+        "BAND_CREATION_GRANTED": "“Can create bands” granted",
+        "BAND_CREATION_REVOKED": "“Can create bands” revoked",
+        "SETTINGS_CHANGED": "Server settings changed",
+        "BAND_DELETED": "Band deleted",
+        "BAND_RESTORED": "Band restored",
+        "BACKUP_CREATED": "Backup created",
+        "BACKUP_UPLOADED": "Backup uploaded",
+        "BACKUP_DOWNLOADED": "Backup downloaded",
+        "BACKUP_DELETED": "Backup deleted",
+        "RESTORE_SCHEDULED": "Server restore scheduled",
+        "RESTORE_CANCELLED": "Scheduled restore cancelled",
+        "RESTORE_APPLIED": "Server restore applied"
+      }
     },
     "bands": {
       "title": "Bands ({count})",

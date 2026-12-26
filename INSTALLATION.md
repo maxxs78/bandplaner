@@ -73,6 +73,7 @@ These come from a `.env` file that sits **next to** `docker-compose.yml` (not in
 | `AUTH_SECRET` | Secret key for NextAuth sessions. **Required**, otherwise login does not start securely. | generate with `openssl rand -base64 32` |
 | `NEXT_PUBLIC_APP_URL` | Publicly reachable URL of the app (for links in emails, the ICS calendar feed) | `http://diskstation.local:3000` or `https://bandplaner.example.com` |
 | `REGISTRATION_ENABLED` | Open self-registration at `/register`. **Optional**, default `false`: only the first account (initial setup) and people invited via an invitation link can create an account – everyone else joins exclusively via an invitation link. `true` opens registration to any visitor (only sensible if access is already restricted to trusted users). | `false` |
+| `TRUSTED_PROXY_COUNT` | Number of your own reverse proxies in front of the app. Determines the IP address in the server logs (see [5](#5-reverse-proxy-and-https-cross-platform-optional)). **Optional**, default `1`; `0` records no IP addresses. | `1` |
 | `SMTP_HOST` | Mail server for notifications. **Optional** – if empty, the app sends no email but otherwise works unchanged. | `smtp.example.com` |
 | `SMTP_PORT` | Mail server port (default 587) | `587` |
 | `SMTP_USER` / `SMTP_PASSWORD` | Credentials for the mail account, if the server requires authentication | `bandplaner@example.com` |
@@ -439,6 +440,14 @@ This is the recommended path on Proxmox – considerably simpler than the volume
 ## 5. Reverse proxy and HTTPS (cross-platform, optional)
 
 For your own domain with HTTPS instead of `http://ip:3000` there are several common options regardless of platform: Synology's built-in reverse proxy (see [3.8](#38-making-it-reachable-from-the-internet-https-reverse-proxy-hardening), incl. the hardening checklist, which applies analogously on other platforms), or – e.g. on Proxmox – an additional reverse proxy such as **Nginx Proxy Manager**, **Caddy**, or **Traefik** in its own container/LXC that manages Let's Encrypt certificates and forwards requests to `bandplaner:3000`. `AUTH_TRUST_HOST=true` is already set in `docker-compose.yml`, so login works regardless of the host used. `NEXT_PUBLIC_APP_URL` should be set to the final `https://…` address after setup so that links (e.g. in the ICS calendar feed) are correct.
+
+**IP addresses in the server logs:** *Server administration → Logs* shows an IP address for every sign-in attempt. It comes from `X-Forwarded-For`, counted from the right: with one proxy (`TRUSTED_PROXY_COUNT=1`, the default) it is the last entry, which your own proxy appends. Anything to the left of it can be made up by the client.
+
+- **Have the proxy append the header:** the proxy must append the client address to `X-Forwarded-For` or replace the header, not pass the client's value through unchanged. In nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+- **Don't make the app port directly reachable:** anyone who can reach port 3000 past the proxy (also on your own network) can forge the address. If the proxy runs on the same machine, use `"127.0.0.1:3000:3000"` instead of `"3000:3000"` in `docker-compose.yml`.
+- **Several proxies:** if, for example, a CDN sits in front of your own proxy, set `TRUSTED_PROXY_COUNT=2`, but only if every request passes through both.
+- **Check:** sign in over a mobile network. The log must show the phone's public address. A private address such as `172.17.0.1` or `192.168.…` means the proxy doesn't set the header or the number is wrong.
+- **Without a proxy** you see the address of the connection; with Docker, depending on the network, only that of the Docker gateway. It can then be forged; `TRUSTED_PROXY_COUNT=0` switches recording off.
 
 ---
 

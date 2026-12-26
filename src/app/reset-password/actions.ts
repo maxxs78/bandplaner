@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { hashResetToken } from "@/lib/password-reset";
 import { getResetPasswordSchema } from "@/lib/validation";
 import { signIn } from "@/lib/auth";
+import { logServerEvent } from "@/lib/server-log";
 import { AuthError } from "next-auth";
 
 export type FormState = { error?: string } | undefined;
@@ -33,6 +34,7 @@ export async function resetPasswordAction(
     include: { user: { select: { email: true } } },
   });
   if (!record || record.usedAt || record.expiresAt < new Date()) {
+    await logServerEvent({ event: "PASSWORD_RESET", failure: "invalid_token", subjectId: record?.userId });
     return { error: t("invalidToken") };
   }
 
@@ -51,6 +53,7 @@ export async function resetPasswordAction(
       data: { usedAt: new Date() },
     }),
   ]);
+  await logServerEvent({ event: "PASSWORD_RESET", subjectId: record.userId, actorId: record.userId });
 
   try {
     await signIn("credentials", {

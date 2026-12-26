@@ -1758,8 +1758,95 @@
       "settings": "Einstellunge & Konte",
       "bands": "Bands",
       "backups": "Backups",
+      "logs": "Protokolle",
       "update": "Updates",
       "updateAvailable": "Update is do"
+    },
+    "logs": {
+      "title": "Protokolle ({count})",
+      "hint": "Aameldunge unn wichdische Ereignisse uff dem Server. Eiträch were nooch {days} Daache automatisch gelöscht. IP-Adresse sinn e Hinweis, kaa Beweis: Verlässlich sinn se nur, wenn de Server nur iwwer de eischene Reverse Proxy ze erreiche is.",
+      "empty": "Noch kaa Eiträch do.",
+      "noMatches": "Kaa passende Eiträch gefunn.",
+      "subject": "Konto",
+      "actor": "Ausgelöst vun",
+      "reason": "Grund",
+      "detail": "Details",
+      "self": "selwer",
+      "loginName": "Engebbner Aameldename",
+      "ipAddress": "IP-Adress",
+      "ipUnknown": "unbekannt",
+      "searchFor": "Nooch „{value}“ suche",
+      "unknownAccount": "Unbekanntes Konto",
+      "deletedAccount": "Gelöschtes Konto",
+      "repeated": "{count}-mol in 10 Minutte",
+      "on": "aan",
+      "off": "aus",
+      "filter": {
+        "category": "Art",
+        "outcome": "Ergebnis",
+        "search": "Suche",
+        "searchPlaceholder": "Name, E-Mail, IP-Adress, Band odder Backup",
+        "all": "All",
+        "apply": "Filtere",
+        "reset": "Zerigsetze"
+      },
+      "pagination": {
+        "label": "Seite",
+        "newer": "Neiere",
+        "older": "Ältere",
+        "page": "Seit {page} vun {pages}"
+      },
+      "categories": {
+        "login": "Aameldunge",
+        "account": "Konte unn Passwörder",
+        "admin": "Rechte unn Einstellunge",
+        "band": "Bands",
+        "backup": "Backups"
+      },
+      "outcomes": {
+        "SUCCESS": "Hat geklappt",
+        "FAILURE": "Schiefgang"
+      },
+      "settings": {
+        "bandCreationPolicy": "Bands aalege",
+        "pwaEnabled": "Installation als App",
+        "pushEnabled": "Push-Benachrichtigunge",
+        "updateCheckEnabled": "Automatische Update-Prüfung"
+      },
+      "reasons": {
+        "wrong_password": "Falsches Passwort",
+        "unknown_account": "Kaa passendes Konto",
+        "ambiguous_name": "Benutzername net eindeutig",
+        "account_locked": "Konto is gsperrt",
+        "too_many_attempts": "Ze viel verhaute Versuch",
+        "invalid_token": "Link ungültig odder abgelaaf",
+        "limit_reached": "Weitere Versuch, nimmi einzeln uffgeschribb",
+        "error": "Technischer Fehler"
+      },
+      "events": {
+        "LOGIN": "Aameldung",
+        "ACCOUNT_LOCKED": "Konto gsperrt",
+        "ACCOUNT_CREATED": "Konto registriert",
+        "ACCOUNT_DELETED": "Konto gelöscht",
+        "PASSWORD_CHANGED": "Passwort geännert",
+        "PASSWORD_RESET_REQUESTED": "Passwort-Link aagefordert",
+        "PASSWORD_RESET": "Passwort per Link zerigsetzt",
+        "PASSWORD_RESET_BY_ADMIN": "Passwort vum Band-Admin zerigsetzt",
+        "SERVER_ADMIN_GRANTED": "Server-Admin ernannt",
+        "SERVER_ADMIN_REVOKED": "Server-Admin weggeholl",
+        "BAND_CREATION_GRANTED": "Recht „Bands aalege“ gebb",
+        "BAND_CREATION_REVOKED": "Recht „Bands aalege“ weggeholl",
+        "SETTINGS_CHANGED": "Server-Einstellunge geännert",
+        "BAND_DELETED": "Band gelöscht",
+        "BAND_RESTORED": "Band wiederhergschtellt",
+        "BACKUP_CREATED": "Backup gemacht",
+        "BACKUP_UPLOADED": "Backup houchgelad",
+        "BACKUP_DOWNLOADED": "Backup erunnergelad",
+        "BACKUP_DELETED": "Backup gelöscht",
+        "RESTORE_SCHEDULED": "Server-Wiederherschtellung vorgemerkt",
+        "RESTORE_CANCELLED": "Vormerkung uffgehob",
+        "RESTORE_APPLIED": "Server-Wiederherschtellung engespielt"
+      }
     },
     "bands": {
       "title": "Bands ({count})",

@@ -1758,8 +1758,95 @@
       "settings": "Einstellungen & Konten",
       "bands": "Bands",
       "backups": "Backups",
+      "logs": "Protokolle",
       "update": "Updates",
       "updateAvailable": "Update verfügbar"
+    },
+    "logs": {
+      "title": "Protokolle ({count})",
+      "hint": "Anmeldungen und wichtige Ereignisse auf diesem Server. Einträge werden nach {days} Tagen automatisch gelöscht. IP-Adressen sind ein Hinweis, kein Beweis: Verlässlich sind sie nur, wenn der Server ausschließlich über den eigenen Reverse Proxy erreichbar ist.",
+      "empty": "Noch keine Einträge vorhanden.",
+      "noMatches": "Keine passenden Einträge gefunden.",
+      "subject": "Konto",
+      "actor": "Ausgelöst von",
+      "reason": "Grund",
+      "detail": "Details",
+      "self": "selbst",
+      "loginName": "Eingegebener Anmeldename",
+      "ipAddress": "IP-Adresse",
+      "ipUnknown": "unbekannt",
+      "searchFor": "Nach „{value}“ suchen",
+      "unknownAccount": "Unbekanntes Konto",
+      "deletedAccount": "Gelöschtes Konto",
+      "repeated": "{count}-mal innerhalb von 10 Minuten",
+      "on": "an",
+      "off": "aus",
+      "filter": {
+        "category": "Art",
+        "outcome": "Ergebnis",
+        "search": "Suche",
+        "searchPlaceholder": "Name, E-Mail, IP-Adresse, Band oder Backup",
+        "all": "Alle",
+        "apply": "Filtern",
+        "reset": "Zurücksetzen"
+      },
+      "pagination": {
+        "label": "Seiten",
+        "newer": "Neuere",
+        "older": "Ältere",
+        "page": "Seite {page} von {pages}"
+      },
+      "categories": {
+        "login": "Anmeldungen",
+        "account": "Konten und Passwörter",
+        "admin": "Rechte und Einstellungen",
+        "band": "Bands",
+        "backup": "Backups"
+      },
+      "outcomes": {
+        "SUCCESS": "Erfolgreich",
+        "FAILURE": "Fehlgeschlagen"
+      },
+      "settings": {
+        "bandCreationPolicy": "Bands anlegen",
+        "pwaEnabled": "Installation als App",
+        "pushEnabled": "Push-Benachrichtigungen",
+        "updateCheckEnabled": "Automatische Update-Prüfung"
+      },
+      "reasons": {
+        "wrong_password": "Falsches Passwort",
+        "unknown_account": "Kein passendes Konto",
+        "ambiguous_name": "Benutzername nicht eindeutig",
+        "account_locked": "Konto ist gesperrt",
+        "too_many_attempts": "Zu viele Fehlversuche",
+        "invalid_token": "Link ungültig oder abgelaufen",
+        "limit_reached": "Weitere Versuche, nicht mehr einzeln erfasst",
+        "error": "Technischer Fehler"
+      },
+      "events": {
+        "LOGIN": "Anmeldung",
+        "ACCOUNT_LOCKED": "Konto gesperrt",
+        "ACCOUNT_CREATED": "Konto registriert",
+        "ACCOUNT_DELETED": "Konto gelöscht",
+        "PASSWORD_CHANGED": "Passwort geändert",
+        "PASSWORD_RESET_REQUESTED": "Passwort-Link angefordert",
+        "PASSWORD_RESET": "Passwort per Link zurückgesetzt",
+        "PASSWORD_RESET_BY_ADMIN": "Passwort durch Band-Admin zurückgesetzt",
+        "SERVER_ADMIN_GRANTED": "Server-Admin ernannt",
+        "SERVER_ADMIN_REVOKED": "Server-Admin entzogen",
+        "BAND_CREATION_GRANTED": "Recht „Bands anlegen“ erteilt",
+        "BAND_CREATION_REVOKED": "Recht „Bands anlegen“ entzogen",
+        "SETTINGS_CHANGED": "Server-Einstellungen geändert",
+        "BAND_DELETED": "Band gelöscht",
+        "BAND_RESTORED": "Band wiederhergestellt",
+        "BACKUP_CREATED": "Backup erstellt",
+        "BACKUP_UPLOADED": "Backup hochgeladen",
+        "BACKUP_DOWNLOADED": "Backup heruntergeladen",
+        "BACKUP_DELETED": "Backup gelöscht",
+        "RESTORE_SCHEDULED": "Server-Wiederherstellung vorgemerkt",
+        "RESTORE_CANCELLED": "Vormerkung aufgehoben",
+        "RESTORE_APPLIED": "Server-Wiederherstellung eingespielt"
+      }
     },
     "bands": {
       "title": "Bands ({count})",

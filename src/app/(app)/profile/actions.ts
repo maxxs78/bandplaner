@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/access";
 import { signOut } from "@/lib/auth";
+import { logServerEvent } from "@/lib/server-log";
 import { saveUploadedImage, deleteUploadedFile } from "@/lib/uploads";
 import { getChangePasswordSchema, getDeleteAccountSchema } from "@/lib/validation";
 import { notificationEvents, type NotificationEvent } from "@/lib/notification-events";
@@ -67,6 +68,12 @@ export async function changePasswordAction(
   const user = await prisma.user.findUniqueOrThrow({ where: { id: sessionUser.id } });
   const valid = await bcrypt.compare(parsed.data.currentPassword, user.passwordHash);
   if (!valid) {
+    await logServerEvent({
+      event: "PASSWORD_CHANGED",
+      failure: "wrong_password",
+      subjectId: user.id,
+      actorId: user.id,
+    });
     return { error: t("currentPasswordWrong") };
   }
 
@@ -75,6 +82,7 @@ export async function changePasswordAction(
     where: { id: user.id },
     data: { passwordHash, mustChangePassword: false, failedLoginAttempts: 0, lockedUntil: null },
   });
+  await logServerEvent({ event: "PASSWORD_CHANGED", subjectId: user.id, actorId: user.id });
 
   revalidatePath("/", "layout");
   return { success: t("success") };
@@ -136,7 +144,8 @@ export async function removeAvatarAction() {
  * hochgeladene Dateien, versendete Einladungen), bleiben dagegen erhalten -
  * die entsprechende User-Referenz wird stattdessen per SetNull entfernt
  * (siehe schema.prisma), damit diese Objekte fuer die Band nutzbar bleiben,
- * aber ohne jeden Hinweis auf die geloeschte Person.
+ * aber ohne jeden Hinweis auf die geloeschte Person. Dasselbe gilt fuer die
+ * Server-Protokolle (ServerLogEntry); dort werden Anmeldename und IP-Adresse geleert.
  */
 export async function deleteAccountAction(
   _prevState: DeleteAccountState,
@@ -161,6 +170,12 @@ export async function deleteAccountAction(
 
   const validPassword = await bcrypt.compare(parsed.data.password, user.passwordHash);
   if (!validPassword) {
+    await logServerEvent({
+      event: "ACCOUNT_DELETED",
+      failure: "wrong_password",
+      subjectId: user.id,
+      actorId: user.id,
+    });
     return { error: t("wrongPassword") };
   }
 
@@ -192,7 +207,17 @@ export async function deleteAccountAction(
   }
 
   await deleteUploadedFile(user.avatarUrl);
-  await prisma.user.delete({ where: { id: user.id } });
+  await prisma.$transaction([
+    prisma.serverLogEntry.updateMany({
+      where: { OR: [{ subjectId: user.id }, { actorId: user.id }] },
+      data: { loginName: null, ipAddress: null },
+    }),
+    // Versuche mit dieser E-Mail-Adresse, die keinem Konto zugeordnet wurden (z. B. vor der Registrierung).
+    prisma.$executeRaw`UPDATE "ServerLogEntry" SET "loginName" = NULL, "ipAddress" = NULL WHERE lower("loginName") = ${user.email.toLowerCase()}`,
+    prisma.user.delete({ where: { id: user.id } }),
+  ]);
+  // Bewusst ohne Konto-Bezug: Festgehalten wird nur, dass ein Konto geloescht wurde.
+  await logServerEvent({ event: "ACCOUNT_DELETED" });
 
   await signOut({ redirectTo: "/login?accountDeleted=1" });
 }

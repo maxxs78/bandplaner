@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireMembership, canManageBand } from "@/lib/access";
 import { buildBandBackupArchive } from "@/lib/band-backup-export";
+import { logServerEvent } from "@/lib/server-log";
 
 /**
  * Vollstaendiges Backup einer Band (alle Datensaetze + hochgeladene Dateien)
@@ -16,6 +17,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ band
   }
 
   const { stream, filename } = await buildBandBackupArchive(bandId, user.id);
+  await logServerEvent({ event: "BACKUP_DOWNLOADED", actorId: user.id, detail: filename });
 
   return new NextResponse(stream, {
     headers: {

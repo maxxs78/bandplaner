@@ -6,6 +6,23 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- **Server logs** – new tab *Logs* in the server administration with successful and
+  failed sign-ins, account lockouts, password changes and resets, registrations
+  and account deletions, changes to server admins and server settings, deleted
+  and restored bands, and everything around backups and server restores.
+  Filter by type and result, search, paged view.
+- Every sign-in attempt is logged with the name entered and the IP address, also
+  for unknown accounts, so attacks with many names or addresses become visible.
+  After 100 new failure entries per hour further attempts are only counted.
+- New optional variable `TRUSTED_PROXY_COUNT` (default `1`): number of your own
+  reverse proxies in front of the app, used to determine the IP address.
+  `0` switches off recording IP addresses.
+- Log entries are deleted automatically after 90 days. The personal data export
+  contains a person's own entries; when an account is deleted, its entries stay
+  without the person's name, sign-in name and IP address.
+
 ### Security
 
 - `semver` updated to 7.8.6 and `minimatch` (used by `archiver`) to 11.0.27, which

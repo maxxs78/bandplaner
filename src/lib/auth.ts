@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import { CredentialsSignin } from "next-auth";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { logServerEvent } from "@/lib/server-log";
 
 // Nach so vielen fehlgeschlagenen Versuchen in Folge wird das Konto gesperrt.
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
@@ -42,15 +43,25 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // eindeutig - bei mehreren Treffern lehnen wir ab statt eine Person zu
         // erraten, statt z.B. den erstbesten Treffer zu nehmen).
         let user;
+        let ambiguous = false;
         if (identifier.includes("@")) {
           user = await prisma.user.findUnique({ where: { email: identifier.toLowerCase() } });
         } else {
           const matches = await prisma.user.findMany({ where: { name: identifier } });
           user = matches.length === 1 ? matches[0] : null;
+          ambiguous = matches.length > 1;
         }
-        if (!user) return null;
+        if (!user) {
+          await logServerEvent({
+            event: "LOGIN",
+            failure: ambiguous ? "ambiguous_name" : "unknown_account",
+            loginName: identifier,
+          });
+          return null;
+        }
 
         if (user.lockedUntil && user.lockedUntil > new Date()) {
+          await logServerEvent({ event: "LOGIN", failure: "account_locked", subjectId: user.id, loginName: identifier });
           throw new AccountLockedError();
         }
 
@@ -65,7 +76,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               lockedUntil: lockedOut ? new Date(Date.now() + LOCKOUT_DURATION_MS) : null,
             },
           });
-          if (lockedOut) throw new AccountLockedError();
+          await logServerEvent({ event: "LOGIN", failure: "wrong_password", subjectId: user.id, loginName: identifier });
+          if (lockedOut) {
+            await logServerEvent({
+              event: "ACCOUNT_LOCKED",
+              failure: "too_many_attempts",
+              subjectId: user.id,
+              loginName: identifier,
+            });
+            throw new AccountLockedError();
+          }
           return null;
         }
 
@@ -76,6 +96,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           });
         }
 
+        await logServerEvent({ event: "LOGIN", subjectId: user.id, actorId: user.id, loginName: identifier });
         return { id: user.id, name: user.name, email: user.email };
       },
     }),

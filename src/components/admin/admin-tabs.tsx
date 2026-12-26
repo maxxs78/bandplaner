@@ -9,6 +9,7 @@ const TABS = [
   { href: "/admin", key: "settings" },
   { href: "/admin/bands", key: "bands" },
   { href: "/admin/backups", key: "backups" },
+  { href: "/admin/logs", key: "logs" },
   { href: "/admin/update", key: "update" },
 ] as const;
 

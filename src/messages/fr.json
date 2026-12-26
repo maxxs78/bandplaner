@@ -1758,8 +1758,95 @@
       "settings": "Paramètres et comptes",
       "bands": "Groupes",
       "backups": "Sauvegardes",
+      "logs": "Journaux",
       "update": "Mises à jour",
       "updateAvailable": "Mise à jour disponible"
+    },
+    "logs": {
+      "title": "Journaux ({count})",
+      "hint": "Connexions et événements importants sur ce serveur. Les entrées sont supprimées automatiquement après {days} jours. Les adresses IP sont un indice, pas une preuve : elles ne sont fiables que si le serveur est accessible uniquement via ton propre proxy inverse.",
+      "empty": "Aucune entrée pour le moment.",
+      "noMatches": "Aucune entrée correspondante.",
+      "subject": "Compte",
+      "actor": "Déclenché par",
+      "reason": "Motif",
+      "detail": "Détails",
+      "self": "la personne elle-même",
+      "loginName": "Identifiant saisi",
+      "ipAddress": "Adresse IP",
+      "ipUnknown": "inconnue",
+      "searchFor": "Rechercher « {value} »",
+      "unknownAccount": "Compte inconnu",
+      "deletedAccount": "Compte supprimé",
+      "repeated": "{count} fois en 10 minutes",
+      "on": "activé",
+      "off": "désactivé",
+      "filter": {
+        "category": "Type",
+        "outcome": "Résultat",
+        "search": "Recherche",
+        "searchPlaceholder": "Nom, e-mail, adresse IP, groupe ou sauvegarde",
+        "all": "Tous",
+        "apply": "Filtrer",
+        "reset": "Réinitialiser"
+      },
+      "pagination": {
+        "label": "Pages",
+        "newer": "Plus récentes",
+        "older": "Plus anciennes",
+        "page": "Page {page} sur {pages}"
+      },
+      "categories": {
+        "login": "Connexions",
+        "account": "Comptes et mots de passe",
+        "admin": "Autorisations et paramètres",
+        "band": "Groupes",
+        "backup": "Sauvegardes"
+      },
+      "outcomes": {
+        "SUCCESS": "Réussi",
+        "FAILURE": "Échoué"
+      },
+      "settings": {
+        "bandCreationPolicy": "Création de groupes",
+        "pwaEnabled": "Installation comme application",
+        "pushEnabled": "Notifications push",
+        "updateCheckEnabled": "Vérification automatique des mises à jour"
+      },
+      "reasons": {
+        "wrong_password": "Mot de passe incorrect",
+        "unknown_account": "Aucun compte correspondant",
+        "ambiguous_name": "Nom d’utilisateur ambigu",
+        "account_locked": "Compte bloqué",
+        "too_many_attempts": "Trop de tentatives échouées",
+        "invalid_token": "Lien invalide ou expiré",
+        "limit_reached": "Autres tentatives, non enregistrées individuellement",
+        "error": "Erreur technique"
+      },
+      "events": {
+        "LOGIN": "Connexion",
+        "ACCOUNT_LOCKED": "Compte bloqué",
+        "ACCOUNT_CREATED": "Compte créé",
+        "ACCOUNT_DELETED": "Compte supprimé",
+        "PASSWORD_CHANGED": "Mot de passe modifié",
+        "PASSWORD_RESET_REQUESTED": "Lien de réinitialisation demandé",
+        "PASSWORD_RESET": "Mot de passe réinitialisé par lien",
+        "PASSWORD_RESET_BY_ADMIN": "Mot de passe réinitialisé par un admin du groupe",
+        "SERVER_ADMIN_GRANTED": "Administrateur du serveur nommé",
+        "SERVER_ADMIN_REVOKED": "Administrateur du serveur retiré",
+        "BAND_CREATION_GRANTED": "Droit « Peut créer des groupes » accordé",
+        "BAND_CREATION_REVOKED": "Droit « Peut créer des groupes » retiré",
+        "SETTINGS_CHANGED": "Paramètres du serveur modifiés",
+        "BAND_DELETED": "Groupe supprimé",
+        "BAND_RESTORED": "Groupe restauré",
+        "BACKUP_CREATED": "Sauvegarde créée",
+        "BACKUP_UPLOADED": "Sauvegarde téléversée",
+        "BACKUP_DOWNLOADED": "Sauvegarde téléchargée",
+        "BACKUP_DELETED": "Sauvegarde supprimée",
+        "RESTORE_SCHEDULED": "Restauration du serveur programmée",
+        "RESTORE_CANCELLED": "Restauration programmée annulée",
+        "RESTORE_APPLIED": "Restauration du serveur effectuée"
+      }
     },
     "bands": {
       "title": "Groupes ({count})",

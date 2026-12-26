@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireServerAdmin } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { buildBandBackupArchive } from "@/lib/band-backup-export";
+import { logServerEvent } from "@/lib/server-log";
 
 /**
  * Band-Backup fuer die Server-Administration (unabhaengig von einer
@@ -16,6 +17,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ban
   if (!exists) return new NextResponse("Not found", { status: 404 });
 
   const { stream, filename } = await buildBandBackupArchive(bandId, user.id);
+  await logServerEvent({ event: "BACKUP_DOWNLOADED", actorId: user.id, detail: filename });
   return new NextResponse(stream, {
     headers: {
       "Content-Type": "application/zip",

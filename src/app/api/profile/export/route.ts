@@ -57,6 +57,7 @@ export async function GET() {
     createdFinanceEntries,
     invitationsSent,
     pushDevices,
+    serverLogEntries,
   ] = await Promise.all([
     prisma.membership.findMany({
       where: { userId },
@@ -276,6 +277,22 @@ export async function GET() {
       select: { deviceLabel: true, createdAt: true },
       orderBy: { createdAt: "asc" },
     }),
+    prisma.serverLogEntry.findMany({
+      where: { OR: [{ subjectId: userId }, { actorId: userId }] },
+      select: {
+        createdAt: true,
+        event: true,
+        outcome: true,
+        reason: true,
+        detail: true,
+        count: true,
+        loginName: true,
+        ipAddress: true,
+        subjectId: true,
+        actorId: true,
+      },
+      orderBy: { createdAt: "asc" },
+    }),
   ]);
 
   const exportData = {
@@ -319,6 +336,12 @@ export async function GET() {
     },
     versendeteEinladungen: invitationsSent,
     pushGeraete: pushDevices,
+    // Nur die eigene Rolle im Ereignis - wer sonst beteiligt war, sind Daten anderer Personen.
+    serverProtokoll: serverLogEntries.map(({ subjectId, actorId, ...entry }) => ({
+      ...entry,
+      betrifftMich: subjectId === userId,
+      vonMirAusgeloest: actorId === userId,
+    })),
   };
 
   const filename = `bandplaner-daten-${new Date().toISOString().slice(0, 10)}.json`;

@@ -817,7 +817,7 @@ footer.end {
 
     <section class="mod" id="server-admin">
   <div class="mod-head"><h2>Server administration</h2><span class="feature-flag">Server admins only</span></div>
-  <p class="mod-intro">Everything so far happens inside a band. The server administration looks after the Bandplaner installation as a whole: who may found bands, all bands on the server, server backups and updates. It is only visible to <strong>server admins</strong> — a role independent of the band roles. On an existing installation the oldest account becomes server admin automatically; on a fresh install it's the first registered account.</p>
+  <p class="mod-intro">Everything so far happens inside a band. The server administration looks after the Bandplaner installation as a whole: who may found bands, all bands on the server, server backups, logs and updates. It is only visible to <strong>server admins</strong> — a role independent of the band roles. On an existing installation the oldest account becomes server admin automatically; on a fresh install it's the first registered account.</p>
 
   <div class="shots-block">
     <div class="shot-pair"><figure class="shot">
@@ -862,6 +862,16 @@ footer.end {
     <li><span class="lbl">Server backup</span> — <span class="d">one .zip with the database and all band files. The <code>.env</code> file (AUTH_SECRET, SMTP credentials) is not included — keep it separately.</span></li>
     <li><span class="lbl">Restore a band</span> — <span class="d">turns a band backup into a new band with its original members; you don't become a member yourself.</span></li>
     <li><span class="lbl">Stored backups</span> — <span class="d">created, uploaded and automatic backups (before deleting a band or restoring the server). A full server restore is confirmed with your password and applied at the next container restart, after a safety backup of the current state.</span></li>
+  </ul>
+
+  <h3>Logs</h3>
+  <p>A read-only record of sign-ins and other important events on the server, newest first.</p>
+  <ul class="feature-list">
+    <li><span class="lbl">What is recorded</span> — <span class="d">successful and failed sign-ins, account lockouts, password changes and resets, registrations and account deletions, changes to server admins and server settings, deleted and restored bands, and creating, uploading, downloading, deleting and restoring backups. Each entry shows the time, the result, the account concerned and who triggered it, as far as known. Sign-in attempts also show the name that was entered and the IP address, even if no such account exists.</span></li>
+    <li><span class="lbl">Finding entries</span> — <span class="d">filter by type and result, or search for a name, email address, IP address, band or backup. Click an IP address or a sign-in name to see all entries with it — handy for spotting an attack with many names or addresses. Identical failures within 10 minutes are combined into one entry with a counter; after 100 new failure entries per hour, further attempts are only counted.</span></li>
+    <li><span class="lbl">IP addresses</span> — <span class="d">a clue, not proof: they are only reliable if the server can be reached solely through your own reverse proxy. "Unknown" means no reliable address was available. See <code>TRUSTED_PROXY_COUNT</code> in the installation guide.</span></li>
+    <li><span class="lbl">Privacy</span> — <span class="d">entries are deleted automatically after 90 days. The password field is never stored; a password typed into the name field by mistake would be, though. When someone deletes their account, their name, sign-in name and IP address are removed from their entries.</span></li>
+    <li><span class="lbl">After a server restore</span> — <span class="d">the logs are part of the database, so a restore also brings back the logs from that backup. The restore itself is added when the server starts; the previous logs are in the automatic safety backup.</span></li>
   </ul>
 
   <h3>Updates</h3>

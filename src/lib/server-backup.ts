@@ -32,6 +32,7 @@ export type PendingRestore = {
 export type LastRestore = {
   status: "ok" | "error";
   source: string | null;
+  requestedBy?: string | null;
   error?: string;
   safetyBackup: string | null;
   partiallyApplied?: boolean;

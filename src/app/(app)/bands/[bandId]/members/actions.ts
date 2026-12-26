@@ -5,6 +5,7 @@ import { randomInt } from "crypto";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { requireMembership, canManageBand } from "@/lib/access";
+import { logServerEvent } from "@/lib/server-log";
 import { getInviteSchema, getBandProfileSchema, guestAccessSchema } from "@/lib/validation";
 import { saveUploadedImage, deleteUploadedFile } from "@/lib/uploads";
 import { revalidatePath } from "next/cache";
@@ -212,7 +213,7 @@ export async function resetMemberPasswordAction(
   bandId: string,
   membershipId: string
 ): Promise<PasswordResetState> {
-  const { membership } = await requireMembership(bandId);
+  const { user, membership } = await requireMembership(bandId);
   const t = await getTranslations("bandMembers.actions");
   if (!canManageBand(membership.role)) {
     return { error: t("noPermission") };
@@ -230,6 +231,12 @@ export async function resetMemberPasswordAction(
   await prisma.user.update({
     where: { id: target.userId },
     data: { passwordHash, mustChangePassword: true, failedLoginAttempts: 0, lockedUntil: null },
+  });
+  await logServerEvent({
+    event: "PASSWORD_RESET_BY_ADMIN",
+    subjectId: target.userId,
+    actorId: user.id,
+    detail: membership.band.name,
   });
 
   return {

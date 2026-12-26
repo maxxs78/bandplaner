@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireServerAdmin } from "@/lib/access";
 import { isMailConfigured, sendMail } from "@/lib/mail";
 import { deleteBandCompletely, storeBandBackup } from "@/lib/band-admin";
+import { logServerEvent } from "@/lib/server-log";
 
 export type BandAdminFormState = { error?: string; success?: string } | undefined;
 
@@ -83,6 +84,12 @@ export async function deleteBandAction(
     select: { passwordHash: true },
   });
   if (!password || !(await bcrypt.compare(password, user.passwordHash))) {
+    await logServerEvent({
+      event: "BAND_DELETED",
+      failure: "wrong_password",
+      actorId: sessionUser.id,
+      detail: band.name,
+    });
     return { error: t("wrongPassword") };
   }
 
@@ -91,10 +98,14 @@ export async function deleteBandAction(
     backupName = (await storeBandBackup(bandId, sessionUser.id)).name;
   } catch (err) {
     console.error("Backup vor dem Löschen der Band fehlgeschlagen:", err);
+    await logServerEvent({ event: "BAND_DELETED", failure: "error", actorId: sessionUser.id, detail: band.name });
     return { error: t("backupFailed") };
   }
 
+  await logServerEvent({ event: "BACKUP_CREATED", actorId: sessionUser.id, detail: backupName });
+
   await deleteBandCompletely(bandId);
+  await logServerEvent({ event: "BAND_DELETED", actorId: sessionUser.id, detail: band.name });
 
   revalidatePath("/admin/bands");
   revalidatePath("/admin/backups");

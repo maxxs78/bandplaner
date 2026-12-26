@@ -143,6 +143,9 @@ model User {
 
   datePollsCreated DatePoll[]     @relation("DatePollCreatedBy")
   datePollVotes    DatePollVote[]
+
+  serverLogAsSubject ServerLogEntry[] @relation("ServerLogSubject")
+  serverLogAsActor   ServerLogEntry[] @relation("ServerLogActor")
 }
 
 /// Ein fuer Push-Benachrichtigungen angemeldetes Geraet (Browser bzw. installierte App).
@@ -1301,4 +1304,66 @@ model ServerSettings {
   vapidPublicKey     String?
   vapidPrivateKey    String?
   updatedAt          DateTime           @updatedAt
+}
+
+enum ServerLogEvent {
+  LOGIN
+  ACCOUNT_LOCKED
+  ACCOUNT_CREATED
+  ACCOUNT_DELETED
+  PASSWORD_CHANGED
+  PASSWORD_RESET_REQUESTED
+  PASSWORD_RESET
+  PASSWORD_RESET_BY_ADMIN
+  SERVER_ADMIN_GRANTED
+  SERVER_ADMIN_REVOKED
+  BAND_CREATION_GRANTED
+  BAND_CREATION_REVOKED
+  SETTINGS_CHANGED
+  BAND_DELETED
+  BAND_RESTORED
+  BACKUP_CREATED
+  BACKUP_UPLOADED
+  BACKUP_DOWNLOADED
+  BACKUP_DELETED
+  RESTORE_SCHEDULED
+  RESTORE_CANCELLED
+  RESTORE_APPLIED
+}
+
+enum ServerLogOutcome {
+  SUCCESS
+  FAILURE
+}
+
+/// Server-Protokoll (Admin -> Protokolle, siehe src/lib/server-log.ts). Konten
+/// sind nur verknuepft; beim Loeschen eines Kontos werden zusaetzlich
+/// Anmeldename und IP-Adresse seiner Eintraege geleert (deleteAccountAction).
+/// Eintraege werden nach SERVER_LOG_RETENTION_DAYS automatisch geloescht.
+model ServerLogEntry {
+  id        String           @id @default(cuid())
+  createdAt DateTime         @default(now())
+  event     ServerLogEvent
+  outcome   ServerLogOutcome
+  /// Grund eines Fehlschlags (Schluessel, siehe ServerLogReason).
+  reason    String?
+  /// Bandname, Backup-Datei oder geaenderte Einstellungen - nie Geheimnisse.
+  detail    String?
+  /// Gleiche Fehlschlaege in kurzer Folge werden in einem Eintrag gezaehlt.
+  count     Int              @default(1)
+  /// Eingegebener Anmeldename (gekuerzt, ohne Steuerzeichen) - auch ohne passendes Konto.
+  loginName String?
+  /// Client-Adresse laut src/lib/client-ip.ts; null = nicht verlaesslich bekannt.
+  ipAddress String?
+
+  /// Betroffenes Konto.
+  subject   User?   @relation("ServerLogSubject", fields: [subjectId], references: [id], onDelete: SetNull)
+  subjectId String?
+  /// Ausloesende Person, soweit bekannt.
+  actor     User?   @relation("ServerLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorId   String?
+
+  @@index([createdAt])
+  @@index([subjectId])
+  @@index([actorId])
 }

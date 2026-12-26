@@ -73,6 +73,7 @@ Diese kommen aus einer `.env`-Datei, die **neben** der `docker-compose.yml` lieg
 | `AUTH_SECRET` | Geheimer Schlüssel für NextAuth-Sessions. **Pflicht**, sonst startet der Login nicht sicher. | per `openssl rand -base64 32` erzeugen |
 | `NEXT_PUBLIC_APP_URL` | Öffentlich erreichbare URL der App (für Links in E-Mails, ICS-Kalenderfeed) | `http://diskstation.local:3000` bzw. `https://bandplaner.example.com` |
 | `REGISTRATION_ENABLED` | Offene Selbstregistrierung unter `/register`. **Optional**, Standard `false`: nur das erste Konto (Erstinbetriebnahme) und per Einladungslink eingeladene Personen können ein Konto anlegen – alle anderen kommen ausschließlich über einen Einladungslink dazu. `true` öffnet die Registrierung für beliebige Besucher (nur sinnvoll, wenn der Zugang ohnehin auf vertrauenswürdige Nutzer:innen beschränkt ist). | `false` |
+| `TRUSTED_PROXY_COUNT` | Anzahl eigener Reverse Proxys vor der App. Bestimmt die IP-Adresse in den Server-Protokollen (siehe [5](#5-reverse-proxy--https-plattformübergreifend-optional)). **Optional**, Standard `1`; `0` erfasst keine IP-Adressen. | `1` |
 | `SMTP_HOST` | Mailserver für Benachrichtigungen. **Optional** – bleibt er leer, verschickt die App keine E-Mails, funktioniert sonst aber unverändert. | `smtp.example.com` |
 | `SMTP_PORT` | Port des Mailservers (Standard 587) | `587` |
 | `SMTP_USER` / `SMTP_PASSWORD` | Zugangsdaten des Mailkontos, falls der Server Authentifizierung verlangt | `bandplaner@example.com` |
@@ -439,6 +440,14 @@ Das ist der empfohlene Weg unter Proxmox – deutlich einfacher als das volume-b
 ## 5. Reverse Proxy & HTTPS (plattformübergreifend, optional)
 
 Für eine eigene Domain mit HTTPS statt `http://ip:3000` gibt es unabhängig von der Plattform mehrere gängige Optionen: Synologys eingebauter Reverse-Proxy (siehe [3.8](#38-aus-dem-internet-erreichbar-machen-https-reverse-proxy-absicherung), inkl. Absicherungs-Checkliste, die sinngemäß auch auf anderen Plattformen gilt), oder – z. B. bei Proxmox – ein zusätzlicher Reverse Proxy wie **Nginx Proxy Manager**, **Caddy** oder **Traefik** in einem eigenen Container/LXC, der Let's-Encrypt-Zertifikate verwaltet und Anfragen an `bandplaner:3000` weiterleitet. `AUTH_TRUST_HOST=true` ist bereits in der `docker-compose.yml` gesetzt, wodurch der Login unabhängig vom verwendeten Host funktioniert. `NEXT_PUBLIC_APP_URL` sollte nach Einrichtung auf die finale `https://…`-Adresse gesetzt werden, damit Links (z. B. im ICS-Kalenderfeed) korrekt sind.
+
+**IP-Adressen in den Server-Protokollen:** *Server-Administration → Protokolle* zeigt zu jedem Anmeldeversuch eine IP-Adresse. Sie stammt aus `X-Forwarded-For`, von rechts gezählt: Bei einem Proxy (`TRUSTED_PROXY_COUNT=1`, Standard) zählt der letzte Eintrag, den der eigene Proxy anhängt. Links davon kann der Client beliebige Werte mitschicken.
+
+- **Header anhängen lassen:** Der Proxy muss die Client-Adresse an `X-Forwarded-For` anhängen oder den Header ersetzen, nicht den Wert des Clients unverändert durchreichen. In nginx: `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+- **App-Port nicht direkt erreichbar machen:** Wer Port 3000 am Proxy vorbei erreicht (auch im eigenen Netz), kann die Adresse fälschen. Läuft der Proxy auf demselben Rechner, in der `docker-compose.yml` `"127.0.0.1:3000:3000"` statt `"3000:3000"` eintragen.
+- **Mehrere Proxys:** Steht z. B. ein CDN vor dem eigenen Proxy, `TRUSTED_PROXY_COUNT=2` setzen, aber nur, wenn alle Anfragen beide durchlaufen.
+- **Prüfen:** Über das Mobilfunknetz anmelden. Im Protokoll muss die öffentliche Adresse des Telefons stehen. Eine private Adresse wie `172.17.0.1` oder `192.168.…` bedeutet, dass der Proxy den Header nicht setzt oder die Anzahl nicht stimmt.
+- **Ohne Proxy** steht dort die Adresse der Verbindung, bei Docker je nach Netzwerk nur die des Docker-Gateways. Sie ist dann fälschbar; `TRUSTED_PROXY_COUNT=0` schaltet die Erfassung ab.
 
 ---
 

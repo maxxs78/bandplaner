@@ -6,6 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { requireServerAdmin } from "@/lib/access";
 import { getServerSettings } from "@/lib/server-settings";
 import { runUpdateCheck } from "@/lib/update-check";
+import { logServerEvent } from "@/lib/server-log";
+import { describeSettingsChange } from "@/lib/server-log-events";
 
 export type UpdateFormState = { error?: string; success?: string } | undefined;
 
@@ -20,10 +22,12 @@ export async function checkForUpdatesAction(): Promise<UpdateFormState> {
 }
 
 export async function saveUpdateCheckSettingAction(enabled: boolean): Promise<UpdateFormState> {
-  await requireServerAdmin();
+  const user = await requireServerAdmin();
   const t = await getTranslations("admin.update");
-  await getServerSettings();
+  const before = await getServerSettings();
   await prisma.serverSettings.update({ where: { id: "singleton" }, data: { updateCheckEnabled: enabled } });
+  const change = describeSettingsChange(before, { updateCheckEnabled: enabled });
+  if (change) await logServerEvent({ event: "SETTINGS_CHANGED", actorId: user.id, detail: change });
   revalidatePath("/admin", "layout");
   return { success: t("autoCheckSaved") };
 }

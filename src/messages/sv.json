@@ -1758,8 +1758,95 @@
       "settings": "Inställningar och konton",
       "bands": "Band",
       "backups": "Säkerhetskopior",
+      "logs": "Loggar",
       "update": "Uppdateringar",
       "updateAvailable": "Uppdatering finns"
+    },
+    "logs": {
+      "title": "Loggar ({count})",
+      "hint": "Inloggningar och viktiga händelser på servern. Poster tas bort automatiskt efter {days} dagar. IP-adresser är en ledtråd, inget bevis: de är bara tillförlitliga om servern enbart kan nås via din egen omvända proxy.",
+      "empty": "Inga poster ännu.",
+      "noMatches": "Inga matchande poster hittades.",
+      "subject": "Konto",
+      "actor": "Utlöst av",
+      "reason": "Orsak",
+      "detail": "Detaljer",
+      "self": "personen själv",
+      "loginName": "Angivet inloggningsnamn",
+      "ipAddress": "IP-adress",
+      "ipUnknown": "okänd",
+      "searchFor": "Sök efter ”{value}”",
+      "unknownAccount": "Okänt konto",
+      "deletedAccount": "Borttaget konto",
+      "repeated": "{count} gånger inom 10 minuter",
+      "on": "på",
+      "off": "av",
+      "filter": {
+        "category": "Typ",
+        "outcome": "Resultat",
+        "search": "Sök",
+        "searchPlaceholder": "Namn, e-post, IP-adress, band eller säkerhetskopia",
+        "all": "Alla",
+        "apply": "Filtrera",
+        "reset": "Återställ"
+      },
+      "pagination": {
+        "label": "Sidor",
+        "newer": "Nyare",
+        "older": "Äldre",
+        "page": "Sida {page} av {pages}"
+      },
+      "categories": {
+        "login": "Inloggningar",
+        "account": "Konton och lösenord",
+        "admin": "Behörigheter och inställningar",
+        "band": "Band",
+        "backup": "Säkerhetskopior"
+      },
+      "outcomes": {
+        "SUCCESS": "Lyckades",
+        "FAILURE": "Misslyckades"
+      },
+      "settings": {
+        "bandCreationPolicy": "Skapa band",
+        "pwaEnabled": "Installation som app",
+        "pushEnabled": "Push-notiser",
+        "updateCheckEnabled": "Automatisk uppdateringskontroll"
+      },
+      "reasons": {
+        "wrong_password": "Fel lösenord",
+        "unknown_account": "Inget matchande konto",
+        "ambiguous_name": "Användarnamnet är inte entydigt",
+        "account_locked": "Kontot är låst",
+        "too_many_attempts": "För många misslyckade försök",
+        "invalid_token": "Länken är ogiltig eller har gått ut",
+        "limit_reached": "Ytterligare försök, registreras inte längre var för sig",
+        "error": "Tekniskt fel"
+      },
+      "events": {
+        "LOGIN": "Inloggning",
+        "ACCOUNT_LOCKED": "Konto låst",
+        "ACCOUNT_CREATED": "Konto registrerat",
+        "ACCOUNT_DELETED": "Konto borttaget",
+        "PASSWORD_CHANGED": "Lösenord ändrat",
+        "PASSWORD_RESET_REQUESTED": "Lösenordslänk begärd",
+        "PASSWORD_RESET": "Lösenord återställt via länk",
+        "PASSWORD_RESET_BY_ADMIN": "Lösenord återställt av bandadmin",
+        "SERVER_ADMIN_GRANTED": "Serveradministratör utsedd",
+        "SERVER_ADMIN_REVOKED": "Serveradministratör borttagen",
+        "BAND_CREATION_GRANTED": "Rätten ”Får skapa band” tilldelad",
+        "BAND_CREATION_REVOKED": "Rätten ”Får skapa band” borttagen",
+        "SETTINGS_CHANGED": "Serverinställningar ändrade",
+        "BAND_DELETED": "Band borttaget",
+        "BAND_RESTORED": "Band återställt",
+        "BACKUP_CREATED": "Säkerhetskopia skapad",
+        "BACKUP_UPLOADED": "Säkerhetskopia uppladdad",
+        "BACKUP_DOWNLOADED": "Säkerhetskopia nedladdad",
+        "BACKUP_DELETED": "Säkerhetskopia borttagen",
+        "RESTORE_SCHEDULED": "Serveråterställning schemalagd",
+        "RESTORE_CANCELLED": "Schemalagd återställning avbruten",
+        "RESTORE_APPLIED": "Serveråterställning genomförd"
+      }
     },
     "bands": {
       "title": "Band ({count})",

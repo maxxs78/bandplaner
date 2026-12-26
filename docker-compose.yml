@@ -36,6 +36,9 @@ services:
       # registrieren, alle anderen kommen nur ueber einen Einladungslink dazu.
       # "true" oeffnet die Registrierung fuer beliebige Besucher.
       REGISTRATION_ENABLED: "${REGISTRATION_ENABLED:-false}"
+      # Anzahl eigener Reverse Proxys vor der App, fuer die IP-Adresse in den
+      # Server-Protokollen (Standard 1, 0 = keine IP-Adressen erfassen).
+      TRUSTED_PROXY_COUNT: "${TRUSTED_PROXY_COUNT:-1}"
       # E-Mail-Benachrichtigungen (optional): Ohne SMTP_HOST/SMTP_FROM laeuft die
       # App normal weiter, es werden dann nur keine Mails verschickt. SMTP_PORT
       # ist standardmaessig 587, SMTP_SECURE wird aus dem Port abgeleitet

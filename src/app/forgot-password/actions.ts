@@ -6,6 +6,7 @@ import { isMailConfigured, sendMail } from "@/lib/mail";
 import { generateResetToken, hashResetToken, RESET_TOKEN_TTL_MS, RESET_REQUEST_COOLDOWN_MS } from "@/lib/password-reset";
 import { getForgotPasswordSchema } from "@/lib/validation";
 import { appUrl } from "@/lib/app-url";
+import { logServerEvent } from "@/lib/server-log";
 import { isLocale, defaultLocale } from "@/i18n/config";
 
 export type FormState = { error?: string; success?: string } | undefined;
@@ -52,10 +53,16 @@ export async function requestPasswordResetAction(
       const locale = isLocale(user.locale) ? user.locale : defaultLocale;
       const tMail = await getTranslations({ locale, namespace: "auth.forgotPassword" });
       const link = appUrl(`/reset-password?token=${rawToken}`);
-      await sendMail({
+      const sent = await sendMail({
         to: user.email,
         subject: tMail("mailSubject"),
         text: `${tMail("mailBody", { name: user.name })}\n\n${link}\n\n${tMail("mailExpiry")}`,
+      });
+      // Ohne ausloesende Person: Das Formular kann jede:r fuer fremde Adressen absenden.
+      await logServerEvent({
+        event: "PASSWORD_RESET_REQUESTED",
+        failure: sent ? undefined : "error",
+        subjectId: user.id,
       });
     }
   }

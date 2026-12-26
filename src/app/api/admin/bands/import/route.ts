@@ -7,6 +7,7 @@ import path from "path";
 import { randomUUID } from "crypto";
 import { requireServerAdmin } from "@/lib/access";
 import { importBandBackupArchive } from "@/lib/band-backup-import";
+import { logServerEvent } from "@/lib/server-log";
 import { BACKUP_STAGING_ROOT, BandBackupImportError } from "@/lib/band-backup-shared";
 
 /**
@@ -26,8 +27,10 @@ export async function POST(request: Request) {
   try {
     await pipeline(Readable.fromWeb(request.body as import("stream/web").ReadableStream), createWriteStream(tempZipPath));
     const result = await importBandBackupArchive(tempZipPath, user.id, { addImporterAsAdmin: false });
+    await logServerEvent({ event: "BAND_RESTORED", actorId: user.id, detail: result.bandName });
     return NextResponse.json(result);
   } catch (err) {
+    await logServerEvent({ event: "BAND_RESTORED", failure: "error", actorId: user.id });
     if (err instanceof BandBackupImportError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
