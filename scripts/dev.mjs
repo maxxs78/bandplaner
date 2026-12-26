@@ -60,6 +60,12 @@ spawnSync(process.execPath, [path.join(projectRoot, "scripts", "apply-pending-re
   timeout: 10 * 60 * 1000,
 });
 
+// Unter Node 26 scheitert fs.watch auf dem Netzlaufwerk mit "UNKNOWN: unknown
+// error, watch" - der Watcher von Next.js haengt dann in einer Fehlerschleife und
+// der Server antwortet nicht. Polling (in ms) kommt ohne fs.watch aus. Ein selbst
+// gesetzter Wert hat Vorrang, WATCHPACK_POLLING=false schaltet es ab.
+process.env.WATCHPACK_POLLING ??= "1000";
+
 const isWin = process.platform === "win32";
 const child = isWin
   ? spawn("npx next dev --webpack", { cwd: projectRoot, stdio: ["inherit", "pipe", "inherit"], shell: true })
