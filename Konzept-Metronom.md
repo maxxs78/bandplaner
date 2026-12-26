@@ -1,6 +1,6 @@
 # Konzept: Metronom im Bandplaner
 
-Stand 22.12.2026 – Stufe 1 und Stufe 2 sind umgesetzt, der Test auf echten Geräten (Abschnitt 8) steht noch aus. Ausgearbeitet sind Stufe 1 (Metronom am Song) und Stufe 2 (Bühnenseite). Stufe 3 (offline) und Stufe 4 (native App) sind nur so weit beschrieben, wie sie heutige Entscheidungen beeinflussen.
+Stand 22.12.2026 – Stufe 1 und Stufe 2 sind umgesetzt, auf einem echten Android-Gerät und mit Fußpedal erfolgreich getestet. Der Test auf dem iPhone (Abschnitt 8) steht noch aus. Ausgearbeitet sind Stufe 1 (Metronom am Song) und Stufe 2 (Bühnenseite). Stufe 3 (offline) und Stufe 4 (native App) sind nur so weit beschrieben, wie sie heutige Entscheidungen beeinflussen.
 
 ## 1. Ziel
 
@@ -148,7 +148,7 @@ Für Pedale mit nur zwei Tasten gibt es in den Einstellungen die Belegung „vor
 - Eine Setlist mit Songs, Pause, Kommentar, Trenner und Song ohne Tempo lässt sich komplett durchschalten.
 - Nach dem Laden funktioniert alles auch bei getrenntem Netz.
 - Hoch- und Querformat sind auf dem Handy ohne Scrollen bedienbar.
-- Getestet auf echtem Android-Gerät, iPhone und mit einem Fußpedal. Das lässt sich am PC nicht ersetzen.
+- Getestet auf echtem Android-Gerät, iPhone und mit einem Fußpedal. Das lässt sich am PC nicht ersetzen. Stand: Android-Gerät und Fußpedal erledigt, iPhone offen.
 
 ## 9. Spätere Stufen
 
