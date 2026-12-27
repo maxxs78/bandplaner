@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stem-Test – Bandplaner</title>
+<!--
+  Eigenstaendige Testseite, nicht Teil der Anwendung: trennt einen Song direkt im
+  Browser (WebGPU) in vier oder sechs Spuren.
+
+  Der Song bleibt auf diesem Rechner. Aus dem Netz geladen werden nur die
+  Laufzeit (onnxruntime-web, jsDelivr) und das Modell (Hugging Face).
+
+  Modelle: htdemucs und htdemucs_6s von Meta / Alexandre Defossez, ONNX-Fassungen
+  https://huggingface.co/monteslu/htdemucs-web-onnx (4 Spuren) und
+  https://huggingface.co/kramp/htdemucs-6s-webgpu-onnx (6 Spuren). Vor- und Nachverarbeitung
+  nach demucs und timcsy/demucs-web (beide MIT).
+-->
+<style>
+  :root { color-scheme: light dark; --bg:#f6f6f7; --card:#fff; --fg:#1b1c1f; --mute:#63656d; --line:#dcdde2; --acc:#4f46e5; --on:#fff; --err:#b42318; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131417; --card:#1d1f24; --fg:#ececf0; --mute:#a2a5af; --line:#343741; --acc:#8b85ff; --on:#131417; --err:#ff9b8f; } }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } h2 { font-size:1.05rem; margin:0 0 12px; }
+  p { margin:0 0 12px; } .hint { color:var(--mute); font-size:.9rem; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:16px; }
+  button, select { font:inherit; color:inherit; background:transparent; border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-height:40px; }
+  button { cursor:pointer; } button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:var(--on); font-weight:600; }
+  button[aria-pressed=true] { background:var(--acc); border-color:var(--acc); color:var(--on); }
+  :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  input[type=range] { accent-color:var(--acc); width:100%; min-width:0; } progress { width:100%; accent-color:var(--acc); }
+  .row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+  .track { display:grid; grid-template-columns:7.5rem 1fr auto auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .track button { min-width:44px; padding:8px; }
+  @media (max-width:520px) { .track { grid-template-columns:1fr auto auto; } .track input { grid-column:1/-1; grid-row:2; } }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; } td { padding:5px 0; border-top:1px solid var(--line); } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  .err { color:var(--err); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stem-Test</h1>
+  <p class="hint">Trennt einen Song auf der Grafikkarte dieses Rechners. Der Song wird nirgendwohin hochgeladen.</p>
+
+  <section>
+    <h2>1. Song wählen</h2>
+    <p id="gpu" class="hint" role="status">Prüfe Grafikkarte …</p>
+    <div class="row">
+      <input type="file" id="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" aria-label="Audiodatei">
+      <label>Modell
+        <select id="model"><option value="4">4 Spuren</option><option value="6">6 Spuren (mit Gitarre, Klavier)</option></select>
+      </label>
+      <button id="go" class="primary" disabled>Spuren trennen</button>
+    </div>
+    <p id="size" class="hint" style="margin:12px 0 0"></p>
+    <div id="work" hidden style="margin-top:12px">
+      <progress id="bar" max="1" value="0" aria-label="Fortschritt"></progress>
+      <div id="state" class="hint" role="status"></div>
+    </div>
+    <p id="error" class="err" role="alert" hidden style="margin:12px 0 0"></p>
+  </section>
+
+  <section id="player" hidden>
+    <h2>2. Anhören</h2>
+    <div class="row">
+      <button id="play" class="primary">Abspielen</button>
+      <span id="time" class="hint">0:00 / 0:00</span>
+      <button id="modeSingle" aria-pressed="false">Original</button>
+      <button id="modeMulti" aria-pressed="true">Mehrspur</button>
+      <button id="mono" aria-pressed="false">Mono</button>
+    </div>
+    <input type="range" id="seek" min="0" max="1" step="0.01" value="0" aria-label="Position" style="margin:12px 0">
+    <div class="row" style="margin-bottom:12px">
+      <label>Meine Rolle
+        <select id="role"></select>
+      </label>
+      <label>Eigene Spur
+        <select id="how"><option value="0">stumm</option><option value="0.25">leiser</option></select>
+      </label>
+    </div>
+    <div id="tracks"></div>
+  </section>
+
+  <section id="result" hidden>
+    <h2>3. Messwerte</h2>
+    <table><tbody id="stats"></tbody></table>
+  </section>
+</main>
+
+<script id="worker" type="text/plain">
+"use strict";
+const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+importScripts(ORT + "ort.webgpu.min.js");
+ort.env.wasm.wasmPaths = ORT;
+ort.env.wasm.numThreads = 1;
+
+const N = 4096, HOP = 1024, SEG = 343980, BINS = 2048, FRAMES = 336, PAD = 1536;
+// Diese Normalisierung liefert mit halber Genauigkeit NaN und muss auf die CPU.
+const CPU_NODES = ["/ReduceMean","/Sub","/Pow","/ReduceMean_1","/Clip","/Sqrt","/Add","/Div",
+  "/ReduceMean_2","/Sub_1","/Pow_1","/ReduceMean_3","/Clip_1","/Sqrt_1","/Add_1","/Div_1"];
+
+const cos = new Float64Array(N / 2), sin = new Float64Array(N / 2), rev = new Uint16Array(N), win = new Float64Array(N);
+for (let i = 0; i < N / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / N); sin[i] = Math.sin(2 * Math.PI * i / N); }
+for (let i = 0; i < N; i++) {
+  win[i] = 0.5 * (1 - Math.cos(2 * Math.PI * i / N));
+  let r = 0; for (let b = 0; b < 12; b++) if (i & (1 << b)) r |= 1 << (11 - b);
+  rev[i] = r;
+}
+/** Komplexe FFT an Ort und Stelle; dir -1 = vorwaerts, 1 = rueckwaerts (ohne 1/N). */
+function fft(re, im, dir) {
+  for (let i = 0; i < N; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let size = 2; size <= N; size *= 2) {
+    const h = size / 2, step = N / size;
+    for (let i = 0; i < N; i += size) for (let j = 0; j < h; j++) {
+      const wr = cos[j * step], wi = dir * sin[j * step], a = i + j, b = a + h;
+      const xr = re[b] * wr - im[b] * wi, xi = re[b] * wi + im[b] * wr;
+      re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+    }
+  }
+}
+function reflectPad(x, l, r) {
+  const n = x.length, out = new Float32Array(l + n + r);
+  for (let i = 0; i < l; i++) out[i] = x[l - i];
+  out.set(x, l);
+  for (let i = 0; i < r; i++) out[l + n + i] = x[n - 2 - i];
+  return out;
+}
+const re = new Float64Array(N), im = new Float64Array(N);
+
+/** Spektrum [4, BINS, FRAMES]: links re/im, rechts re/im. Beide Kanaele teilen sich eine FFT. */
+function spectrum(left, right) {
+  const padR = PAD + FRAMES * HOP - SEG;
+  const prep = (x) => reflectPad(reflectPad(x, PAD, padR), N / 2, N / 2);
+  const L = prep(left), R = prep(right), out = new Float32Array(4 * BINS * FRAMES), S = BINS * FRAMES;
+  const k = 0.5 / Math.sqrt(N);
+  for (let f = 0; f < FRAMES; f++) {
+    const at = (f + 2) * HOP;
+    for (let i = 0; i < N; i++) { re[i] = L[at + i] * win[i]; im[i] = R[at + i] * win[i]; }
+    fft(re, im, -1);
+    for (let b = 0; b < BINS; b++) {
+      const c = (N - b) & (N - 1), o = b * FRAMES + f;
+      out[o] = (re[b] + re[c]) * k; out[S + o] = (im[b] - im[c]) * k;
+      out[2 * S + o] = (im[b] + im[c]) * k; out[3 * S + o] = (re[c] - re[b]) * k;
+    }
+  }
+  return out;
+}
+
+const OLEN = (FRAMES + 3) * HOP + N, wsum = new Float64Array(OLEN);
+for (let f = 0; f < FRAMES + 4; f++) for (let i = 0; i < N; i++) wsum[f * HOP + i] += win[i] * win[i];
+const accL = new Float64Array(OLEN), accR = new Float64Array(OLEN);
+
+/** Ruecktransformation einer Spur; addiert den Zeitanteil und legt das Ergebnis in L/R ab. */
+function synth(x, xt, t, L, R) {
+  accL.fill(0); accR.fill(0);
+  const S = BINS * FRAMES, base = t * 4 * S, k = Math.sqrt(N) / N;
+  for (let f = 0; f < FRAMES; f++) {
+    re.fill(0); im.fill(0);
+    for (let b = 0; b < BINS; b++) {
+      const o = base + b * FRAMES + f;
+      const lr = x[o], li = b ? x[S + o] : 0, rr = x[2 * S + o], ri = b ? x[3 * S + o] : 0;
+      re[b] = lr - ri; im[b] = li + rr;
+      if (b) { re[N - b] = lr + ri; im[N - b] = rr - li; }
+    }
+    fft(re, im, 1);
+    const at = (f + 2) * HOP;
+    for (let i = 0; i < N; i++) { accL[at + i] += re[i] * win[i] * k; accR[at + i] += im[i] * win[i] * k; }
+  }
+  const off = N / 2 + PAD, tb = t * 2 * SEG;
+  for (let i = 0; i < SEG; i++) {
+    const w = wsum[off + i];
+    L[i] = accL[off + i] / w + xt[tb + i];
+    R[i] = accR[off + i] / w + xt[tb + SEG + i];
+  }
+}
+
+onmessage = async ({ data }) => {
+  try {
+    const { left, right, manifest, files, tracks } = data, total = left.length;
+    const t0 = performance.now(), sessions = [];
+    for (let i = 0; i < files.length; i++) {
+      sessions.push(await ort.InferenceSession.create(files[i], {
+        executionProviders: [!manifest.mag && i === 0 ? { name: "webgpu", forceCpuNodeNames: CPU_NODES } : "webgpu"],
+        graphOptimizationLevel: "all", preferredOutputLocation: "gpu-buffer",
+      }));
+      files[i] = null;
+      postMessage({ type: "init", done: i + 1, total: files.length });
+    }
+    const t1 = performance.now();
+
+    // Wie im Original: ganzer Song auf Mittelwert 0 und Streuung 1.
+    let mean = 0, sq = 0;
+    for (let i = 0; i < total; i++) mean += (left[i] + right[i]) / 2;
+    mean /= total;
+    for (let i = 0; i < total; i++) { const v = (left[i] + right[i]) / 2 - mean; sq += v * v; }
+    const std = Math.sqrt(sq / total) || 1;
+
+    const stems = Array.from({ length: tracks }, () => [new Float32Array(total), new Float32Array(total)]);
+    const weight = new Float32Array(total), stride = Math.floor(SEG * 0.75);
+    const count = Math.max(1, Math.ceil((total - SEG) / stride) + 1);
+    const tl = new Float32Array(SEG), tr = new Float32Array(SEG);
+    let gpuMs = 0, firstMs = 0;
+    for (let s = 0; s < count; s++) {
+      const ts = performance.now(), start = s * stride, len = Math.min(SEG, total - start);
+      const mix = new Float32Array(2 * SEG);
+      for (let i = 0; i < len; i++) { mix[i] = (left[start + i] - mean) / std; mix[SEG + i] = (right[start + i] - mean) / std; }
+      const mag = spectrum(mix.subarray(0, SEG), mix.subarray(SEG));
+      const tg = performance.now();
+      const map = { mix: new ort.Tensor("float32", mix, [1, 2, SEG]), [manifest.mag || "mag"]: new ort.Tensor("float32", mag, [1, 4, BINS, FRAMES]) };
+      for (let i = 0; i < sessions.length; i++) {
+        const feeds = {};
+        for (const n of manifest.pieces[i].inputs) feeds[n] = map[n];
+        Object.assign(map, await sessions[i].run(feeds));
+      }
+      const x = await map[manifest.outputs.freq].getData(), xt = await map[manifest.outputs.time].getData();
+      gpuMs += performance.now() - tg;
+      if (!Number.isFinite(x[1000]) || !Number.isFinite(xt[1000])) throw new Error("Das Modell liefert auf dieser Grafikkarte ungültige Werte (NaN).");
+      for (let t = 0; t < tracks; t++) {
+        synth(x, xt, t, tl, tr);
+        const [L, R] = stems[t];
+        for (let i = 0; i < len; i++) {
+          const w = Math.min(i + 1, len - i);
+          L[start + i] += tl[i] * std * w; R[start + i] += tr[i] * std * w;
+          if (t === 0) weight[start + i] += w;
+        }
+      }
+      for (const n in map) map[n].dispose();
+      if (s === 0) firstMs = performance.now() - ts;
+      postMessage({ type: "progress", done: s + 1, total: count });
+    }
+    // Kontrolle: Alle Spuren zusammen muessen wieder den Song ergeben.
+    let sig = 0, err = 0; const energy = new Array(tracks).fill(0);
+    for (let i = 0; i < total; i++) {
+      let sum = 0;
+      for (let t = 0; t < tracks; t++) {
+        stems[t][0][i] /= weight[i]; stems[t][1][i] /= weight[i];
+        const v = stems[t][0][i]; sum += v; energy[t] += v * v;
+      }
+      sig += left[i] * left[i]; err += (left[i] - sum) ** 2;
+    }
+    const t2 = performance.now();
+    postMessage({ type: "done", stems, initMs: t1 - t0, sepMs: t2 - t1, gpuMs, firstMs, count,
+      snr: 10 * Math.log10(sig / (err || 1e-20)), rms: energy.map((e) => Math.sqrt(e / total)) },
+      stems.flat().map((a) => a.buffer));
+  } catch (e) { postMessage({ type: "error", message: e && e.message ? e.message : String(e) }); }
+};
+</script>
+
+<script>
+"use strict";
+const MODELS = {
+  4: { url: "https://huggingface.co/monteslu/htdemucs-web-onnx/resolve/main/", manifest: "htdemucs_split_manifest.json", mb: 126, f16: true,
+    tracks: [["drums", "Schlagzeug"], ["bass", "Bass"], ["other", "Rest (Gitarre, Keys)"], ["vocals", "Gesang"]] },
+  6: { url: "https://huggingface.co/kramp/htdemucs-6s-webgpu-onnx/resolve/main/", file: "htdemucs_6s.onnx",
+    // Das Modell rechnet Spektrum und Ruecktransformation mit riesigen Filtern selbst (rund 8 s je
+    // Abschnitt). Beides wird herausgeschnitten und wie beim 4-Spur-Modell im Worker berechnet.
+    cut: { mag: "/Reshape_2_output_0", outputs: { freq: "/Add_3_output_0", time: "/Add_4_output_0" } }, mb: 285, f16: false,
+    tracks: [["drums", "Schlagzeug"], ["bass", "Bass"], ["other", "Rest"], ["vocals", "Gesang"], ["guitar", "Gitarre"], ["piano", "Klavier"]] },
+};
+let TRACKS = MODELS[4].tracks;
+const $ = (id) => document.getElementById(id);
+const fmt = (n, d = 1) => n.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+const clock = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+let gpuName = "", f16 = false, song = null, ready = false, busy = false;
+
+function fail(text) { $("error").textContent = text; $("error").hidden = !text; }
+function show(text, value) { $("work").hidden = false; $("state").textContent = text; if (value === undefined) $("bar").removeAttribute("value"); else $("bar").value = value; }
+function refresh() {
+  const m = MODELS[$("model").value], fits = f16 || !m.f16;
+  $("go").disabled = !ready || busy || !song || !fits; $("file").disabled = $("model").disabled = busy;
+  $("size").textContent = ready && !fits ? "Dieses Modell braucht halbe Genauigkeit (shader-f16), die diese Grafikkarte nicht bietet. Bitte das andere wählen."
+    : `Beim ersten Mal werden rund ${m.mb} MB Modelldaten geladen und im Browser behalten.`;
+}
+$("model").onchange = refresh; refresh();
+
+(async () => {
+  const adapter = navigator.gpu && await navigator.gpu.requestAdapter({ powerPreference: "high-performance" }).catch(() => null);
+  if (!window.isSecureContext) { $("gpu").textContent = "Diese Adresse ist nicht sicher (kein HTTPS). Der Browser gibt die Grafikkarte dann nicht frei."; return; }
+  if (!adapter) { $("gpu").textContent = "Dieser Browser bietet hier kein WebGPU. Bitte aktuelles Chrome oder Edge am PC verwenden."; return; }
+  gpuName = [adapter.info.vendor, adapter.info.architecture, adapter.info.description].filter(Boolean).join(" ") || "unbekannt";
+  f16 = adapter.features.has("shader-f16");
+  $("gpu").textContent = `Grafikkarte bereit: ${gpuName}`;
+  ready = true; refresh();
+})();
+
+$("file").onchange = () => { song = $("file").files[0] || null; fail(""); refresh(); };
+
+/** Modelldateien im Browser behalten (IndexedDB geht auch bei file://-Seiten). */
+const db = new Promise((ok) => { const r = indexedDB.open("stem-test", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+async function idb(mode, fn) {
+  const d = await db; if (!d) return undefined;
+  return new Promise((ok) => { const r = fn(d.transaction("files", mode).objectStore("files")); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); });
+}
+let loaded = 0;
+async function load(base, name, onBytes) {
+  const hit = await idb("readonly", (s) => s.get(name));
+  if (hit) return hit;
+  const res = await fetch(base + name);
+  if (!res.ok) throw new Error(`Modelldatei ${name} nicht ladbar (HTTP ${res.status}).`);
+  const parts = [], reader = res.body.getReader();
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); loaded += value.length; onBytes(); }
+  const buf = await new Blob(parts).arrayBuffer();
+  await idb("readwrite", (s) => s.put(buf, name));
+  return buf;
+}
+
+/** Schneidet aus einer ONNX-Datei (Protobuf) den Teil zwischen den genannten Tensoren heraus. */
+async function cutModel(buf, { mag, outputs }) {
+  const b = new Uint8Array(buf), text = new TextDecoder(), enc = new TextEncoder();
+  function* fields(p, end) {
+    const num = () => { let r = 0, m = 1, c; do { c = b[p++]; r += (c & 127) * m; m *= 128; } while (c & 128); return r; };
+    while (p < end) {
+      const at = p, key = num(), kind = key & 7; let from = p;
+      if (kind === 2) { const n = num(); from = p; p += n; } else if (kind === 0) num(); else p += kind === 5 ? 4 : 8;
+      yield { id: Math.floor(key / 8), at, from, to: p };
+    }
+  }
+  const str = (f) => text.decode(b.subarray(f.from, f.to));
+  const varint = (n) => { const o = []; while (n > 127) { o.push((n % 128) | 128); n = Math.floor(n / 128); } o.push(n); return o; };
+  const msg = (id, body) => [...varint(id * 8 + 2), ...varint(body.length), ...body];
+  const tensor = (id, name, dims) => new Uint8Array(msg(id, [...msg(1, [...enc.encode(name)]), ...msg(2, msg(1, [8, 1, ...(dims ? msg(2, dims.flatMap((d) => msg(1, [8, ...varint(d)]))) : [])]))]));
+  const model = [...fields(0, b.length)], graph = model.find((f) => f.id === 7), items = [...fields(graph.from, graph.to)];
+  const nodes = items.filter((f) => f.id === 1).map((f) => { const p = [...fields(f.from, f.to)]; return { f, in: p.filter((x) => x.id === 1).map(str), out: p.filter((x) => x.id === 2).map(str) }; });
+  const maker = new Map(nodes.flatMap((n) => n.out.map((o) => [o, n]))), keep = new Set(), used = new Set(), todo = Object.values(outputs);
+  while (todo.length) { const t = todo.pop(); if (used.has(t)) continue; used.add(t); const n = maker.get(t); if (t === mag || t === "mix" || !n) continue; keep.add(n.f); todo.push(...n.in); }
+  const wanted = (f) => f.id === 1 ? keep.has(f) : f.id === 5 ? used.has(str([...fields(f.from, f.to)].find((x) => x.id === 8))) : ![11, 12, 13].includes(f.id);
+  const parts = [...items.filter(wanted).map((f) => b.subarray(f.at, f.to)), tensor(11, "mix", [1, 2, 343980]), tensor(11, mag, [1, 4, 2048, 336]), ...Object.values(outputs).map((o) => tensor(12, o))];
+  const size = parts.reduce((n, p) => n + p.length, 0);
+  return new Blob([...model.filter((f) => f !== graph).map((f) => b.subarray(f.at, f.to)), new Uint8Array([...varint(7 * 8 + 2), ...varint(size)]), ...parts]).arrayBuffer();
+}
+
+$("go").onclick = async () => {
+  const model = MODELS[$("model").value];
+  busy = true; refresh(); fail(""); stop(); $("player").hidden = $("result").hidden = true;
+  try {
+    show("Lese Song …");
+    // decodeAudioData rechnet dabei auf die 44,1 kHz des Modells um.
+    const audio = await new OfflineAudioContext(2, 1, 44100).decodeAudioData(await song.arrayBuffer());
+    const t0 = performance.now(); loaded = 0;
+    const bytes = () => show(`Lade Modell: ${fmt(loaded / 1e6, 0)} von ${model.mb} MB`, Math.min(1, loaded / (model.mb * 1e6)));
+    let manifest = model.manifest ? JSON.parse(new TextDecoder().decode(await load(model.url, model.manifest, () => {}))) : null;
+    const files = await Promise.all((manifest ? manifest.pieces.map((p) => p.file) : [model.file]).map((f) => load(model.url, f, bytes)));
+    if (model.cut) {
+      files[0] = await cutModel(files[0], model.cut);
+      manifest = { mag: model.cut.mag, outputs: model.cut.outputs, pieces: [{ inputs: ["mix", model.cut.mag] }] };
+    }
+    const loadMs = performance.now() - t0;
+    const left = audio.getChannelData(0).slice(), right = audio.getChannelData(audio.numberOfChannels > 1 ? 1 : 0).slice();
+    const url = URL.createObjectURL(new Blob([$("worker").textContent], { type: "text/javascript" }));
+    const w = new Worker(url);
+    const r = await new Promise((ok, no) => {
+      w.onerror = (e) => no(new Error(e.message || "Worker konnte nicht starten."));
+      w.onmessage = ({ data }) => {
+        if (data.type === "init") show(`Bereite Grafikkarte vor: ${data.done} von ${data.total}`, data.done / data.total);
+        if (data.type === "progress") show(`Trenne Abschnitt ${data.done} von ${data.total}`, data.done / data.total);
+        if (data.type === "error") no(new Error(data.message));
+        if (data.type === "done") ok(data);
+      };
+      w.postMessage({ left, right, manifest, files, tracks: model.tracks.length }, [left.buffer, right.buffer, ...files]);
+    }).finally(() => { w.terminate(); URL.revokeObjectURL(url); });
+    TRACKS = model.tracks; buildTracks();
+    await finish(audio, r, loadMs);
+    $("work").hidden = true;
+  } catch (e) { $("work").hidden = true; fail("Fehlgeschlagen: " + (e.message || e)); }
+  busy = false; refresh();
+};
+
+async function finish(audio, r, loadMs) {
+  buffers = [audio, ...r.stems.map(([l, rr]) => { const b = new AudioBuffer({ length: l.length, numberOfChannels: 2, sampleRate: 44100 }); b.copyToChannel(l, 0); b.copyToChannel(rr, 1); return b; })];
+  offset = 0; $("seek").max = audio.duration; $("seek").value = 0; clockNow();
+  const enc = async (codec) => { try { return (await AudioEncoder.isConfigSupported({ codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 })).supported; } catch { return false; } };
+  const codecs = [(await enc("mp4a.40.2")) && "AAC", (await enc("opus")) && "Opus"].filter(Boolean).join(", ") || "keins";
+  const rows = [
+    ["Modell", TRACKS.length + " Spuren"], ["Grafikkarte", gpuName], ["Songlänge", clock(audio.duration)],
+    ["Trennen", `${fmt(r.sepMs / 1000)} s (${fmt(audio.duration / (r.sepMs / 1000))}-fache Echtzeit)`],
+    ["– davon Modell auf der Grafikkarte", `${fmt(r.gpuMs / 1000)} s`],
+    ["– erster Abschnitt (mit Anlauf)", `${fmt(r.firstMs / 1000)} s`],
+    ["Modell laden", `${fmt(loadMs / 1000)} s`], ["Grafikkarte vorbereiten", `${fmt(r.initMs / 1000)} s`],
+    ["Summe der Spuren gegen Original", `${fmt(r.snr)} dB Abstand`],
+    ...TRACKS.map(([, n], i) => ["Pegel " + n, `${fmt(20 * Math.log10(r.rms[i] || 1e-9))} dB`]),
+    ["Komprimieren im Browser möglich", codecs],
+  ];
+  $("stats").replaceChildren(...rows.map((row) => { const tr = document.createElement("tr"); row.forEach((c) => tr.append(Object.assign(document.createElement("td"), { textContent: c }))); return tr; }));
+  window.stemResult = r; // fuer Pruefungen in der Konsole
+  $("player").hidden = $("result").hidden = false;
+}
+
+// --- Player: Original und alle Spuren laufen synchron, geregelt wird nur die Lautstaerke ---
+let ctx = null, buffers = [], gains = [], out = null, sources = [], playing = false, offset = 0, startedAt = 0, multi = true, mono = false;
+let mix = [], ui = [];
+function buildTracks() {
+  const role = $("role").value;
+  $("role").replaceChildren(new Option("keine", ""), ...TRACKS.map(([id, name]) => new Option(name, id)));
+  $("role").value = TRACKS.some(([id]) => id === role) ? role : "";
+  $("tracks").replaceChildren();
+  mix = TRACKS.map(() => ({ vol: 1, mute: false, solo: false }));
+  ui = TRACKS.map(trackRow);
+  gains.forEach((g) => g.disconnect()); gains = [];
+  preset();
+}
+function trackRow([, name], i) {
+  const row = document.createElement("div"); row.className = "track";
+  const label = Object.assign(document.createElement("span"), { textContent: name });
+  const vol = Object.assign(document.createElement("input"), { type: "range", min: 0, max: 1, step: 0.01, value: 1 });
+  vol.setAttribute("aria-label", "Lautstärke " + name);
+  const btn = (text, title, key) => { const b = Object.assign(document.createElement("button"), { textContent: text, title }); b.setAttribute("aria-label", `${name} ${title}`); b.onclick = () => { mix[i][key] = !mix[i][key]; apply(); }; return b; };
+  const mute = btn("M", "stumm", "mute"), solo = btn("S", "solo", "solo");
+  vol.oninput = () => { mix[i].vol = +vol.value; apply(); };
+  row.append(label, vol, mute, solo); $("tracks").append(row);
+  return { vol, mute, solo };
+}
+function apply() {
+  const anySolo = mix.some((m) => m.solo);
+  ui.forEach((u, i) => { u.vol.value = mix[i].vol; u.mute.setAttribute("aria-pressed", mix[i].mute); u.solo.setAttribute("aria-pressed", mix[i].solo); });
+  $("modeSingle").setAttribute("aria-pressed", !multi); $("modeMulti").setAttribute("aria-pressed", multi); $("mono").setAttribute("aria-pressed", mono);
+  if (!gains.length) return;
+  out.channelCount = mono ? 1 : 2;
+  gains.forEach((g, i) => {
+    const m = mix[i - 1], v = i === 0 ? (multi ? 0 : 1) : multi && !(anySolo ? !m.solo : m.mute) ? m.vol : 0;
+    g.gain.setTargetAtTime(v, ctx.currentTime, 0.015);
+  });
+}
+function preset() {
+  mix.forEach((m, i) => { const mine = TRACKS[i][0] === $("role").value, v = +$("how").value; m.solo = false; m.mute = mine && v === 0; m.vol = mine && v > 0 ? v : 1; });
+  apply();
+}
+const now = () => Math.min(playing ? offset + ctx.currentTime - startedAt : offset, buffers[0]?.duration ?? 0);
+function clockNow() { $("time").textContent = `${clock(now())} / ${clock(buffers[0]?.duration ?? 0)}`; }
+function stop() { if (playing) offset = now(); playing = false; sources.forEach((s) => { s.onended = null; s.stop(); s.disconnect(); }); sources = []; $("play").textContent = "Abspielen"; }
+function start() {
+  if (!ctx) {
+    ctx = new AudioContext(); out = ctx.createGain(); out.channelCountMode = "explicit"; out.connect(ctx.destination);
+  }
+  if (!gains.length) gains = buffers.map(() => { const g = ctx.createGain(); g.gain.value = 0; g.connect(out); return g; });
+  void ctx.resume();
+  if (offset >= buffers[0].duration - 0.05) offset = 0;
+  startedAt = ctx.currentTime + 0.05;
+  sources = buffers.map((b, i) => { const s = ctx.createBufferSource(); s.buffer = b; s.connect(gains[i]); s.start(startedAt, offset); return s; });
+  sources[0].onended = () => { stop(); offset = 0; };
+  playing = true; $("play").textContent = "Pause"; apply();
+}
+$("play").onclick = () => (playing ? stop() : start());
+$("seek").oninput = () => { const was = playing; stop(); offset = +$("seek").value; clockNow(); if (was) start(); };
+$("modeSingle").onclick = () => { multi = false; apply(); };
+$("modeMulti").onclick = () => { multi = true; apply(); };
+$("mono").onclick = () => { mono = !mono; apply(); };
+$("role").onchange = $("how").onchange = preset;
+setInterval(() => { if (buffers.length) { clockNow(); if (playing) $("seek").value = Math.max(0, now()); } }, 200);
+</script>
+</body>
+</html>
