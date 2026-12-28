@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bühnenmetronom-Test – Bandplaner</title>
+<!--
+  Eigenstaendige Testseite, nicht Teil der Anwendung: Buehnenmetronom, das statt
+  des Klicks die Schlagzeugspur einer Guitar-Pro-Datei spielt und dazu die Spur
+  des Musikers fortlaufend anzeigt.
+
+  Die Datei bleibt auf diesem Rechner. Aus dem Netz (jsDelivr) geladen werden nur
+  die Bibliothek alphaTab, ihre Notenschrift und die Klaenge.
+
+  alphaTab 1.9.0, MPL-2.0, https://alphatab.net - der Hinweis "alphaTab.net" im
+  Notenbild muss sichtbar bleiben: https://alphatab.net/docs/attribution
+  Notenschrift Bravura: SIL OFL 1.1. Klaenge SONiVOX: Apache-2.0.
+-->
+<style>
+  :root { color-scheme:dark; --bg:#0e0f12; --card:#1d1f24; --fg:#f4f4f6; --mute:#a2a5af; --line:#343741; --acc:#8b85ff; --on:#131417; --warn:#ffc46b; --err:#ff9b8f; }
+  :root.light { color-scheme:light; --bg:#fff; --card:#f1f1f4; --fg:#16171a; --mute:#5d5f67; --line:#d2d3d9; --acc:#4f46e5; --on:#fff; --warn:#9a5b00; --err:#b42318; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } p { margin:0 0 12px; }
+  .hint { color:var(--mute); font-size:.9rem; } .err { color:var(--err); font-weight:600; }
+  button, select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 12px; min-height:44px; max-width:100%; }
+  button { cursor:pointer; } button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:var(--on); font-weight:600; }
+  :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+  #setup { max-width:760px; margin:0 auto; padding:24px 16px; }
+  #options { margin-top:20px; display:grid; gap:12px; }
+  #options label { display:grid; grid-template-columns:9rem minmax(0,1fr); gap:12px; align-items:center; }
+  #options label.check { display:flex; }
+  input[type=checkbox] { width:20px; height:20px; accent-color:var(--acc); }
+
+  /* Die Buehne bleibt immer im Layout, damit alphaTab die Breite kennt */
+  #stage { position:fixed; inset:0; display:flex; flex-direction:column; background:var(--bg); padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); user-select:none; touch-action:manipulation; }
+  #stage.off { visibility:hidden; z-index:-1; }
+  header, footer { display:flex; gap:8px; padding:8px; align-items:center; flex:none; }
+  #title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; font-size:clamp(1.1rem,3vw,2rem); text-align:center; }
+  #info { flex:none; display:flex; flex-wrap:wrap; gap:4px 20px; justify-content:center; align-items:center; font-size:clamp(1rem,2.2vw,1.4rem); padding:0 12px; font-variant-numeric:tabular-nums; }
+  #part { font-weight:700; } #next { color:var(--mute); }
+  #beatBox { flex:1; min-height:90px; container-type:size; display:flex; align-items:center; justify-content:center; }
+  #beat { display:flex; align-items:center; justify-content:center; font-size:min(72cqh,40cqw); width:1.25em; height:1.25em; line-height:1; font-weight:700; border:.04em solid var(--line); border-radius:50%; font-variant-numeric:tabular-nums; }
+  #beat.one { background:var(--acc); border-color:var(--acc); color:var(--on); border-radius:.12em; }
+  #beat.countin { border-style:dashed; border-color:var(--warn); }
+  #strip { flex:none; max-height:58vh; overflow:auto; scrollbar-width:none; border-block:1px solid var(--line); isolation:isolate; }
+  #strip::-webkit-scrollbar { display:none; }
+  .at-cursor-bar { background:color-mix(in srgb, var(--acc) 16%, transparent); }
+  .at-cursor-beat { background:var(--acc); width:4px; }
+  #go { flex:1; font-size:1.2rem; padding:12px; }
+  /* Handy quer: Zahl nach links neben Titel und Angaben, der Rest gehoert den Noten */
+  @media (max-height:480px) {
+    #stage { display:grid; grid-template:"beat head" auto "beat info" auto "strip strip" minmax(0,1fr) "foot foot" auto / 120px minmax(0,1fr); }
+    header { grid-area:head; padding:4px 8px; } #info { grid-area:info; } footer { grid-area:foot; padding:4px 8px; }
+    #beatBox { grid-area:beat; min-height:0; } #beat { font-size:min(72cqh,72cqw); } #strip { grid-area:strip; max-height:none; }
+    #go { padding:6px; }
+  }
+</style>
+</head>
+<body>
+<main id="setup">
+  <h1>Bühnenmetronom-Test</h1>
+  <p class="hint">Spielt das Schlagzeug aus einer Guitar-Pro-Datei statt des Klicks und zeigt dazu deine Spur. Die Datei wird nirgendwohin hochgeladen.</p>
+  <div class="row">
+    <input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml,.capx" aria-label="Notendatei">
+    <button id="demo">Beispiel laden</button>
+  </div>
+  <p id="state" class="hint" role="status" style="margin:12px 0 0">Guitar Pro, MusicXML oder Capella.</p>
+  <p id="error" class="err" role="alert" hidden style="margin:12px 0 0"></p>
+
+  <div id="options" hidden>
+    <p id="song" style="margin:0;font-weight:700"></p>
+    <label>Meine Spur <select id="mine"></select></label>
+    <label>Takt vorgeben mit
+      <select id="sound">
+        <option value="drums">Schlagzeug, Klick in Drum-Pausen</option>
+        <option value="drumsOnly">nur Schlagzeug</option>
+        <option value="both">Schlagzeug und Klick</option>
+        <option value="click">nur Klick</option>
+      </select>
+    </label>
+    <label>Ansicht
+      <select id="view"><option value="tab">Nur Tabs</option><option value="both" selected>Noten und Tabs</option><option value="score">Nur Noten</option><option value="none">Nur Metronom</option></select>
+    </label>
+    <label>Notengröße
+      <select id="zoom"><option value="0.8">80 %</option><option value="1">100 %</option><option value="1.3" selected>130 %</option><option value="1.6">160 %</option><option value="2">200 %</option></select>
+    </label>
+    <label class="check"><input type="checkbox" id="hear"> Meine Spur mithören</label>
+    <label class="check"><input type="checkbox" id="count" checked> Einen Takt einzählen</label>
+    <label class="check"><input type="checkbox" id="light"> Helle Darstellung</label>
+    <p id="note" class="hint" style="margin:0"></p>
+    <button id="enter" class="primary" disabled>Zur Bühnenanzeige</button>
+    <p class="hint" style="margin:0">Tasten: Leertaste Start/Stopp, Pfeil hoch/runter Tempo, Pos1 Anfang, Esc zurück.</p>
+  </div>
+</main>
+
+<div id="stage" class="off">
+  <header>
+    <button id="back">Zurück</button>
+    <span id="title"></span>
+    <button id="full">Vollbild</button>
+  </header>
+  <div id="info">
+    <span id="part"></span><span id="bar"></span>
+    <span class="row" style="gap:8px"><button id="slower" aria-label="Langsamer">−</button><span id="bpm"></span><button id="faster" aria-label="Schneller">+</button></span>
+    <span id="next"></span>
+  </div>
+  <div id="beatBox"><div id="beat" aria-hidden="true">–</div></div>
+  <div id="strip"><div id="score"></div></div>
+  <footer>
+    <button id="first">Anfang</button>
+    <button id="go" class="primary">Start</button>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/alphaTab.min.js"
+  integrity="sha384-6xxxZBQ25tRZmoEn3kquC5YX6UFZab3KX1ITou+AMN3K5fdaREO8CSsgm1AcUlm+" crossorigin="anonymous"></script>
+<script>
+"use strict";
+const CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/";
+const $ = (id) => document.getElementById(id);
+let api, score = null, tracks = [], drums = [], clickGap = null, clickRest = null;
+let bpm = 0, playing = false, countLeft = 0, again = false, wakeLock = null;
+
+// Die ersten zwei Takte haben kein Schlagzeug: dort springt der Klick ein
+const DEMO = `\\title "Beispiel" \\tempo 100
+.
+\\track "Gitarre" \\staff {score tabs} \\tuning E4 B3 G3 D3 A2 E2 \\instrument 27
+\\section "Intro" :8 3.5 0.4 2.4 3.4 0.3 2.3 0.2 1.2 | :8 1.2 0.2 2.3 0.3 3.4 2.4 0.4 3.5 |
+\\section "Strophe" :8 0.6 0.6 2.5 0.6 0.6 2.5 0.6 3.5 | :8 0.6 0.6 2.5 0.6 0.6 2.5 0.6 3.5 | :8 3.6 3.6 0.4 3.6 3.6 0.4 3.6 2.4 | :8 3.6 3.6 0.4 3.6 3.6 0.4 3.6 2.4 |
+\\section "Refrain" :4 (0.1 1.2 0.3 2.4 3.5) (0.1 1.2 0.3 2.4 3.5) (0.1 1.2 2.3 2.4 0.5) (0.1 1.2 2.3 2.4 0.5) | :1 (0.1 1.2 0.3 2.4 3.5)
+\\track "Bass" \\staff {score tabs} \\tuning G2 D2 A1 E1 \\instrument 33
+:1 3.3 | :1 3.3 | :4 0.4 0.4 0.4 3.4 | :4 0.4 0.4 0.4 3.4 | :4 3.4 3.4 3.4 2.4 | :4 3.4 3.4 3.4 2.4 | :2 3.3 0.3 | :1 3.3
+\\track "Schlagzeug" \\staff {score} \\instrument percussion \\clef neutral
+r.1 | r.1 | :8 (36 42) 42 (38 42) 42 (36 42) (36 42) (38 42) 42 | :8 (36 42) 42 (38 42) 42 (36 42) (36 42) (38 42) 42 | :8 (36 42) 42 (38 42) 42 (36 42) (36 42) (38 42) 42 | :8 (36 42) 42 (38 42) 42 (36 42) (36 42) (38 42) 42 | :8 (36 49) 42 (38 42) 42 (36 42) (36 42) (38 42) 38 | :1 (36 49)`;
+
+function fail(text) {
+  $("error").textContent = text;
+  $("error").hidden = !text;
+  if (text) $("state").textContent = "";
+}
+
+const colors = () => {
+  const light = $("light").checked;
+  const ink = light ? "#16171a" : "#f4f4f6", soft = light ? "#8a8c94" : "#8d909b";
+  return { staffLineColor: soft, barSeparatorColor: ink, mainGlyphColor: ink, secondaryGlyphColor: soft, scoreInfoColor: ink, barNumberColor: light ? "#4f46e5" : "#a5a0ff" };
+};
+
+function setup() {
+  api = new alphaTab.AlphaTabApi($("score"), {
+    core: { scriptFile: CDN + "alphaTab.min.js", fontDirectory: CDN + "font/" },
+    display: { layoutMode: 1, scale: 1.3, resources: colors() },
+    notation: { elements: { scoreTitle: false, scoreSubTitle: false, scoreArtist: false, scoreAlbum: false, scoreWords: false, scoreMusic: false, scoreWordsAndMusic: false, scoreCopyright: false, guitarTuning: false } },
+    player: {
+      playerMode: 2, soundFont: CDN + "soundfont/sonivox.sf3",
+      scrollElement: $("strip"), scrollMode: 3, scrollOffsetX: -Math.round(innerWidth * 0.25),
+    },
+  });
+  api.midiEventsPlayedFilter = [alphaTab.midi.MidiEventType.AlphaTabMetronome];
+  api.midiEventsPlayed.on((e) => {
+    for (const ev of e.events) if (ev.isMetronome) showBeat(ev.metronomeNumerator, ev.tick);
+  });
+  // Klick in die Noten bei angehaltener Wiedergabe
+  api.playedBeatChanged.on((beat) => { if (!playing) showBar(beat.voice.bar.index); });
+  api.error.on((e) => { console.error(e); fail("Die Datei konnte nicht verarbeitet werden: " + (e && e.message || e)); });
+  api.playerReady.on(() => { applySound(); $("enter").disabled = false; $("state").textContent = "Bereit."; });
+  api.playerStateChanged.on((e) => {
+    playing = e.state === 1;
+    $("go").textContent = playing ? "Stopp" : "Start";
+    if (!playing) { $("beat").textContent = "–"; $("beat").className = ""; }
+    if (e.stopped) { showBar(0); rewind(); }
+    if (!playing && again) { again = false; start(); }
+  });
+}
+
+/* ---------- Anzeige ---------- */
+
+function showBeat(index, tick) {
+  if (!playing) return;
+  const counting = countLeft > 0;
+  if (counting) countLeft--;
+  else {
+    // Takt aus dem Schlag selbst ableiten: playedBeatChanged kommt teils deutlich spaeter
+    const bar = api.tickCache.masterBars.find((m) => tick >= m.start && tick < m.end);
+    if (bar) showBar(bar.masterBar.index);
+  }
+  $("beat").textContent = index + 1;
+  $("beat").className = (index === 0 ? "one" : "") + (counting ? " countin" : "");
+}
+
+function showBar(index) {
+  const bars = score.masterBars;
+  let now = "", next = "";
+  for (let i = index; i >= 0; i--) if (bars[i].section) { now = bars[i].section.text || bars[i].section.marker; break; }
+  for (let i = index + 1; i < bars.length; i++) if (bars[i].section) { next = (bars[i].section.text || bars[i].section.marker) + " in " + (i - index) + (i - index === 1 ? " Takt" : " Takten"); break; }
+  $("part").textContent = now;
+  $("next").textContent = next && "Danach: " + next;
+  $("bar").textContent = "Takt " + (index + 1) + " / " + bars.length;
+}
+
+function setBpm(value) {
+  bpm = Math.min(score.tempo * 2, Math.max(score.tempo * 0.25, value));
+  api.playbackSpeed = bpm / score.tempo;
+  $("bpm").textContent = Math.round(bpm) + " BPM";
+}
+
+/* ---------- Klick als eigene Spuren ----------
+   Alle Schlagzeugspuren teilen sich einen MIDI-Kanal, und das Metronom von
+   alphaTab laesst sich nicht taktgenau umschalten. Deshalb liegt der Klick in
+   zwei eigenen Spuren: eine fuer Takte ohne Schlagzeug, eine fuer die uebrigen. */
+
+const silent = (bar) => bar.voices.every((v) => v.beats.every((b) => b.isEmpty || b.isRest));
+
+function makeClick(name, wanted) {
+  const m = alphaTab.model;
+  const track = new m.Track();
+  track.name = name;
+  track.ensureStaveCount(1);
+  track.playbackInfo.program = 115; // Holzblock
+  track.playbackInfo.volume = 16;
+  score.addTrack(track);
+  const staff = track.staves[0];
+  staff.showTablature = false;
+  score.masterBars.forEach((master, i) => {
+    const bar = new m.Bar(), voice = new m.Voice();
+    staff.addBar(bar);
+    bar.addVoice(voice);
+    const click = wanted(i) && !master.isAnacrusis;
+    for (let n = 0; n < (click ? master.timeSignatureNumerator : 1); n++) {
+      const beat = new m.Beat();
+      beat.duration = click ? master.timeSignatureDenominator : 1;
+      voice.addBeat(beat);
+      if (!click) continue; // Beat ohne Note ist eine Pause
+      beat.dynamics = n === 0 ? m.DynamicValue.FFF : m.DynamicValue.F;
+      const note = new m.Note();
+      note.octave = n === 0 ? 7 : 6; note.tone = n === 0 ? 7 : 7;
+      note.dynamics = beat.dynamics;
+      beat.addNote(note);
+    }
+  });
+  track.finish(api.settings, new Map());
+  return track;
+}
+
+function applySound() {
+  if (!score) return;
+  const mode = $("sound").value, own = tracks[Number($("mine").value)];
+  const mute = (list, on) => { if (list.length) api.changeTrackMute(list, on); };
+  const withDrums = drums.length > 0 && mode !== "click";
+  mute(tracks.filter((t) => !drums.includes(t) && t !== own), true);
+  mute(drums, !withDrums);
+  // Schlaegt der Schlagzeuger selbst, bestimmt allein die Auswahl oben, ob das Schlagzeug klingt
+  if (!drums.includes(own)) mute([own], !$("hear").checked);
+  mute([clickGap], withDrums && mode === "drumsOnly");
+  mute([clickRest], withDrums && mode !== "both");
+}
+
+/* ---------- Datei und Auswahl ---------- */
+
+const hasTabs = (track) => track.staves.some((s) => s.isStringed && !s.isPercussion);
+
+function show() {
+  if (!score) return;
+  api.stop();
+  const own = tracks[Number($("mine").value)];
+  // Es klingen nie mehr als eigene Spur, Schlagzeug und Klick. Alle anderen
+  // Spuren teilen sich einen stummen Kanal, so reichen die Kanaele immer.
+  const channel = (track, n) => { track.playbackInfo.primaryChannel = track.playbackInfo.secondaryChannel = n; };
+  for (const t of tracks) if (!drums.includes(t)) channel(t, t === own ? 0 : 1);
+  channel(clickGap, 2); channel(clickRest, 3);
+
+  const view = $("view").value;
+  $("strip").hidden = view === "none";
+  $("view").querySelector("[value=tab]").disabled = $("view").querySelector("[value=both]").disabled = !hasTabs(own);
+  for (const staff of own.staves) {
+    staff.showTablature = hasTabs(own) && view !== "score";
+    staff.showStandardNotation = !hasTabs(own) || view !== "tab";
+  }
+  api.settings.display.scale = Number($("zoom").value);
+  api.settings.player.scrollOffsetX = -Math.round(innerWidth * 0.25);
+  const c = colors();
+  for (const key of Object.keys(c)) api.settings.display.resources[key] = alphaTab.model.Color.fromJson(c[key]);
+  api.updateSettings();
+  api.renderScore(score, [own.index]);
+  showBar(0);
+}
+
+function useScore(loaded) {
+  score = loaded;
+  tracks = [...score.tracks];
+  drums = tracks.filter((t) => t.staves.some((s) => s.isPercussion));
+  const drumPause = (i) => drums.every((t) => t.staves.every((s) => !s.bars[i] || silent(s.bars[i])));
+  clickGap = makeClick("Klick in Pausen", drumPause);
+  clickRest = makeClick("Klick", (i) => !drumPause(i));
+
+  const name = [score.title, score.artist].filter(Boolean).join(" – ") || "Ohne Titel";
+  $("song").textContent = name;
+  $("title").textContent = score.title || "Ohne Titel";
+  $("mine").replaceChildren(...tracks.map((t, i) => new Option(t.name || "Spur " + (i + 1), i)));
+  $("mine").value = Math.max(0, tracks.findIndex(hasTabs));
+  for (const o of $("sound").options) o.disabled = !drums.length && o.value !== "click";
+  $("sound").value = drums.length ? "drums" : "click";
+  const pauses = score.masterBars.filter((_, i) => drumPause(i)).length;
+  $("note").textContent = drums.length
+    ? "Schlagzeug: " + drums.map((t) => t.name).join(", ") + ". " + pauses + " von " + score.masterBars.length + " Takten ohne Schlagzeug."
+    : "Diese Datei hat keine Schlagzeugspur, deshalb gibt nur der Klick den Takt vor.";
+  $("options").hidden = false;
+  show();
+  setBpm(score.tempo);
+}
+
+function begin(name) {
+  fail("");
+  $("enter").disabled = true;
+  $("state").textContent = "Lese " + name + " …";
+}
+
+async function open(file) {
+  if (!file || !api) return;
+  begin(file.name);
+  try {
+    useScore(alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(await file.arrayBuffer()), api.settings));
+  } catch (e) {
+    console.error(e);
+    fail("„" + file.name + "“ ist keine lesbare Notendatei.");
+  }
+}
+
+/* ---------- Bedienung ---------- */
+
+function rewind() {
+  // laufende Scrollbewegung von alphaTab zuerst beenden, sonst schiebt sie wieder nach vorn
+  api.uiFacade.stopScrolling(api.uiFacade.getScrollContainer());
+  $("strip").scrollLeft = 0;
+}
+
+const onStage = () => !$("stage").classList.contains("off");
+
+function toggle() {
+  if (playing) api.stop(); else start();
+}
+
+function start() {
+  const at = api.tickCache?.masterBars.find((m) => api.tickPosition >= m.start && api.tickPosition < m.end);
+  countLeft = $("count").checked ? (at ? at.masterBar : score.masterBars[0]).timeSignatureNumerator : 0;
+  api.countInVolume = countLeft ? 1 : 0;
+  api.play();
+}
+
+function restart() {
+  again = playing; // der Neustart folgt, sobald die Wiedergabe wirklich angehalten ist
+  api.stop();
+  rewind();
+  showBar(0);
+}
+
+async function enter() {
+  $("stage").classList.remove("off");
+  document.activeElement?.blur();
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch { /* ohne HTTPS nicht verfuegbar */ }
+}
+
+function leave() {
+  api.stop();
+  $("stage").classList.add("off");
+  if (document.fullscreenElement) document.exitFullscreen();
+  wakeLock?.release(); wakeLock = null;
+}
+
+if (innerHeight < 480) { $("zoom").value = "1"; $("view").value = "tab"; } // Handy quer: Noten und Tabs zusammen passen nicht
+
+if (!window.alphaTab) {
+  fail("Die Bibliothek alphaTab konnte nicht geladen werden. Besteht eine Internetverbindung?");
+  $("file").disabled = $("demo").disabled = true;
+} else {
+  setup();
+}
+
+$("file").onchange = (e) => open(e.target.files[0]);
+$("demo").onclick = () => { begin("Beispiel"); useScore(alphaTab.importer.ScoreLoader.loadAlphaTex(DEMO, api.settings)); };
+for (const id of ["mine", "view", "zoom"]) $(id).onchange = show;
+$("light").onchange = () => { document.documentElement.classList.toggle("light", $("light").checked); show(); };
+$("sound").onchange = $("hear").onchange = applySound;
+$("enter").onclick = enter;
+$("back").onclick = leave;
+$("go").onclick = toggle;
+$("first").onclick = restart;
+$("slower").onclick = () => setBpm(Math.round(bpm) - 1);
+$("faster").onclick = () => setBpm(Math.round(bpm) + 1);
+$("full").onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); };
+// Nach einem Tipp keinen Fokus behalten, sonst loest die Leertaste den Knopf noch einmal aus
+$("stage").addEventListener("click", (e) => { if (e.detail > 0) document.activeElement?.blur(); });
+document.addEventListener("keydown", (e) => {
+  if (!onStage()) return;
+  const action = { " ": toggle, Enter: toggle, ArrowUp: $("faster").onclick, ArrowDown: $("slower").onclick, Home: restart, Escape: leave }[e.key];
+  if (!action || ((e.key === " " || e.key === "Enter") && document.activeElement?.tagName === "BUTTON")) return;
+  e.preventDefault();
+  if (!e.repeat || e.key.startsWith("Arrow")) action();
+});
+</script>
+</body>
+</html>

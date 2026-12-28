@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guitar-Pro-Test – Bandplaner</title>
+<!--
+  Eigenstaendige Testseite, nicht Teil der Anwendung: zeigt Guitar-Pro-Dateien
+  als Tabulatur und Noten an und spielt sie ab.
+
+  Die Datei bleibt auf diesem Rechner. Aus dem Netz (jsDelivr) geladen werden nur
+  die Bibliothek alphaTab, ihre Notenschrift und die Klaenge.
+
+  alphaTab 1.9.0, MPL-2.0, https://alphatab.net - der Hinweis "alphaTab.net" im
+  Notenbild muss sichtbar bleiben: https://alphatab.net/docs/attribution
+  Notenschrift Bravura: SIL OFL 1.1. Klaenge SONiVOX: Apache-2.0.
+-->
+<style>
+  :root { color-scheme: light dark; --bg:#f6f6f7; --card:#fff; --fg:#1b1c1f; --mute:#63656d; --line:#dcdde2; --acc:#4f46e5; --on:#fff; --err:#b42318; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131417; --card:#1d1f24; --fg:#ececf0; --mute:#a2a5af; --line:#343741; --acc:#8b85ff; --on:#131417; --err:#ff9b8f; } }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:1.5rem; margin:0 0 4px; } h2 { font-size:1.05rem; margin:0 0 12px; }
+  p { margin:0 0 12px; } .hint { color:var(--mute); font-size:.9rem; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:16px; }
+  button, select { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 12px; min-height:40px; max-width:100%; }
+  button { cursor:pointer; } button:disabled { opacity:.45; cursor:default; }
+  button.primary, button[aria-pressed=true] { background:var(--acc); border-color:var(--acc); color:var(--on); }
+  button.primary { font-weight:600; }
+  :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  input[type=file] { max-width:100%; }
+  input[type=range] { accent-color:var(--acc); width:100%; min-width:0; }
+  .row { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; }
+  .track { display:grid; grid-template-columns:minmax(8rem,16rem) 1fr auto auto; gap:10px; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+  .track .name { text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  @media (max-width:520px) { .track { grid-template-columns:1fr auto auto; } .track input { grid-column:1/-1; grid-row:2; } }
+  #bar { position:sticky; top:0; z-index:5; box-shadow:0 4px 12px rgb(0 0 0 / .12); padding:10px 16px; }
+  /* Notenblatt bleibt auch im dunklen Design hell, wie Papier */
+  #paper { background:#fff; color:#000; padding:8px; scroll-margin-top:150px; isolation:isolate; overflow:auto; max-height:calc(100vh - 170px); min-height:260px; }
+  @media (max-width:700px) { #bar { position:static; } #paper { max-height:75vh; } }
+  .at-cursor-bar { background:rgb(79 70 229 / .10); }
+  .at-cursor-beat { background:#4f46e5; width:3px; }
+  .at-selection div { background:rgb(79 70 229 / .18); }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; } td { padding:5px 0; border-top:1px solid var(--line); } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  .err { color:var(--err); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Guitar-Pro-Test</h1>
+  <p class="hint">Zeigt Guitar-Pro-, MusicXML- und Capella-Dateien als Tabulatur und Noten. Die Datei wird nirgendwohin hochgeladen.</p>
+
+  <section id="drop">
+    <h2>1. Datei wählen</h2>
+    <div class="row">
+      <input type="file" id="file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.mxl,.xml,.capx" aria-label="Notendatei">
+      <button id="demo">Beispiel anzeigen</button>
+    </div>
+    <p id="state" class="hint" role="status" style="margin:12px 0 0">Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML (.musicxml, .mxl, .xml) oder Capella (.capx), auch per Ziehen und Ablegen.</p>
+    <p id="error" class="err" role="alert" hidden style="margin:12px 0 0"></p>
+  </section>
+
+  <section id="tracksBox" hidden>
+    <h2>2. Spur wählen</h2>
+    <p id="song" style="font-weight:600"></p>
+    <div id="tracks"></div>
+  </section>
+
+  <section id="bar" hidden>
+    <div class="row">
+      <button id="play" class="primary" disabled>Abspielen</button>
+      <button id="stop" disabled>Anfang</button>
+      <span id="time" class="hint">0:00 / 0:00</span>
+      <label>Tempo
+        <select id="speed"><option value="0.5">50 %</option><option value="0.6">60 %</option><option value="0.7">70 %</option><option value="0.8">80 %</option><option value="0.9">90 %</option><option value="1" selected>100 %</option><option value="1.1">110 %</option></select>
+      </label>
+      <button id="metro" aria-pressed="false">Metronom</button>
+      <button id="count" aria-pressed="false">Einzähler</button>
+      <button id="loop" aria-pressed="false">Schleife</button>
+    </div>
+    <input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Position" style="margin:8px 0">
+    <div class="row">
+      <label>Ansicht
+        <select id="view"><option value="tab">Nur Tabs</option><option value="both" selected>Noten und Tabs</option><option value="score">Nur Noten</option></select>
+      </label>
+      <label>Größe
+        <select id="zoom"><option value="0.7">70 %</option><option value="0.85">85 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option></select>
+      </label>
+      <label>Layout
+        <select id="layout"><option value="0">Seite</option><option value="1">Fortlaufend</option></select>
+      </label>
+    </div>
+  </section>
+
+  <section id="paper" hidden><div id="score"></div></section>
+  <p id="help" class="hint" hidden style="margin-top:8px">Klick in die Noten springt an die Stelle. Mit gedrückter Maustaste Takte markieren, dann „Schleife“ einschalten.</p>
+
+  <section id="result" hidden>
+    <h2>3. Messwerte</h2>
+    <table><tbody id="stats"></tbody></table>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/alphaTab.min.js"
+  integrity="sha384-6xxxZBQ25tRZmoEn3kquC5YX6UFZab3KX1ITou+AMN3K5fdaREO8CSsgm1AcUlm+" crossorigin="anonymous"></script>
+<script>
+"use strict";
+const CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/";
+const $ = (id) => document.getElementById(id);
+const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const stats = {};
+let api, current = null, fileStart = 0, renderStart = 0, seeking = false;
+
+const DEMO = `\\title "Beispiel" \\subtitle "Tonleiter und Akkorde" \\tempo 100
+.
+\\track "Gitarre" \\staff {score tabs} \\tuning E4 B3 G3 D3 A2 E2 \\instrument 25
+:8 3.5 0.4 2.4 3.4 0.3 2.3 0.2 1.2 |
+:8 1.2 0.2 2.3 0.3 3.4 2.4 0.4 3.5 |
+:4 (0.1 1.2 0.3 2.4 3.5) (0.1 1.2 0.3 2.4 3.5) (0.1 1.2 2.3 2.4 0.5) (0.1 1.2 2.3 2.4 0.5) |
+:4 (1.1 1.2 2.3 3.4) (3.1 0.2 0.3 0.4) (0.1 1.2 0.3 2.4 3.5){d} r.8
+\\track "Bass" \\staff {score tabs} \\tuning G2 D2 A1 E1 \\instrument 33
+:4 3.3 3.3 3.3 3.3 |
+:4 3.3 3.3 3.3 3.3 |
+:2 3.3 0.3 |
+:4 1.4 3.4 3.3{d} r.8`;
+
+function fail(text) {
+  $("error").textContent = text;
+  $("error").hidden = !text;
+  if (text) $("state").textContent = "";
+}
+
+function showStats() {
+  $("stats").replaceChildren(...Object.entries(stats).map(([k, v]) => {
+    const tr = document.createElement("tr");
+    for (const text of [k, v]) { const td = document.createElement("td"); td.textContent = text; tr.append(td); }
+    return tr;
+  }));
+  $("result").hidden = false;
+}
+
+function setup() {
+  api = new alphaTab.AlphaTabApi($("score"), {
+    core: { scriptFile: CDN + "alphaTab.min.js", fontDirectory: CDN + "font/" },
+    display: { layoutMode: 0, scale: 1 },
+    player: {
+      playerMode: 2, // eigener Synthesizer, auch wenn die Datei eine Tonspur mitbringt
+      soundFont: CDN + "soundfont/sonivox.sf3",
+      scrollElement: $("paper"), // alphaTab merkt sich dieses Element, spaeter nicht mehr aenderbar
+      scrollOffsetY: -20,
+      scrollOffsetX: -40,
+    },
+  });
+  api.scoreLoaded.on(onScore);
+  api.renderStarted.on(() => { renderStart = performance.now(); });
+  api.postRenderFinished.on(() => {
+    stats["Noten zeichnen"] = Math.round(performance.now() - renderStart) + " ms";
+    if (fileStart) { stats["Datei bis fertiges Notenbild"] = Math.round(performance.now() - fileStart) + " ms"; fileStart = 0; }
+    $("state").textContent = "Fertig.";
+    showStats();
+  });
+  api.error.on((e) => { console.error(e); fail("Die Datei konnte nicht verarbeitet werden: " + (e && e.message || e)); });
+  api.playerReady.on(() => { $("play").disabled = $("stop").disabled = false; });
+  api.playerStateChanged.on((e) => { $("play").textContent = e.state === 1 ? "Pause" : "Abspielen"; });
+  api.playerPositionChanged.on((e) => {
+    $("time").textContent = mmss(e.currentTime) + " / " + mmss(e.endTime);
+    $("seek").max = e.endTick;
+    if (!seeking) $("seek").value = e.currentTick;
+  });
+}
+
+// Schlagzeug, Gesang usw. haben keine Tabulatur: dort immer Noten zeigen
+const hasTabs = (track) => track.staves.some((s) => s.isStringed && !s.isPercussion);
+
+function applyView() {
+  // Die Datei kann Noten oder Tabs ausgeblendet haben, die Auswahl hier geht vor
+  const view = hasTabs(current) ? $("view").value : "score";
+  for (const staff of current.staves) {
+    staff.showTablature = view !== "score";
+    staff.showStandardNotation = view !== "tab";
+  }
+  api.settings.display.scale = Number($("zoom").value);
+  api.settings.display.layoutMode = Number($("layout").value);
+  $("view").disabled = !hasTabs(current);
+  api.updateSettings();
+}
+
+function selectTrack(track) {
+  current = track;
+  for (const b of $("tracks").querySelectorAll(".name")) b.setAttribute("aria-pressed", String(Number(b.dataset.index) === track.index));
+  applyView();
+  api.renderTracks([track]);
+}
+
+function describe(track) {
+  const staff = track.staves[0];
+  if (staff.isPercussion) return "Schlagzeug";
+  if (!staff.isStringed) return "ohne Tabulatur";
+  const names = staff.tuning.map((v) => alphaTab.model.Tuning.getTextForTuning(v, false)).reverse().join(" ");
+  return staff.tuning.length + " Saiten, " + names + (staff.capo ? ", Kapo " + staff.capo : "");
+}
+
+function trackRow(track) {
+  const row = document.createElement("div");
+  row.className = "track";
+  const label = track.name || "Spur " + (track.index + 1);
+  const name = document.createElement("button");
+  name.className = "name"; name.dataset.index = track.index; name.textContent = label;
+  name.title = label + " (" + describe(track) + ")";
+  name.onclick = () => selectTrack(track);
+  const vol = document.createElement("input");
+  Object.assign(vol, { type: "range", min: 0, max: 1.5, step: 0.05, value: 1 });
+  vol.setAttribute("aria-label", "Lautstärke " + label);
+  vol.oninput = () => api.changeTrackVolume([track], Number(vol.value));
+  const toggle = (text, action) => {
+    const b = document.createElement("button");
+    b.textContent = text; b.setAttribute("aria-pressed", "false"); b.setAttribute("aria-label", text + " " + label);
+    b.onclick = () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); action(on); };
+    return b;
+  };
+  row.append(name, vol, toggle("Stumm", (on) => api.changeTrackMute([track], on)), toggle("Solo", (on) => api.changeTrackSolo([track], on)));
+  return row;
+}
+
+function onScore(score) {
+  current = score.tracks.find(hasTabs) || score.tracks[0];
+  $("song").textContent = [score.title, score.artist].filter(Boolean).join(" – ") || "Ohne Titel";
+  $("tracks").replaceChildren(...score.tracks.map(trackRow));
+  stats["Spuren"] = String(score.tracks.length);
+  stats["Takte"] = String(score.masterBars.length);
+  stats["Tempo"] = score.tempo + " BPM";
+  for (const id of ["tracksBox", "bar", "paper", "help"]) $(id).hidden = false;
+  // erst nach dem Laden der Partitur zeichnen
+  setTimeout(() => selectTrack(current), 0);
+}
+
+function begin(name) {
+  fail("");
+  if (api) api.stop();
+  for (const k of Object.keys(stats)) delete stats[k];
+  stats["Datei"] = name;
+  $("state").textContent = "Lese " + name + " …";
+  fileStart = performance.now();
+}
+
+async function open(file) {
+  if (!file || !api) return;
+  begin(file.name);
+  stats["Dateigröße"] = Math.max(1, Math.round(file.size / 1024)) + " KB";
+  try {
+    const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(await file.arrayBuffer()), api.settings);
+    stats["Datei lesen"] = Math.round(performance.now() - fileStart) + " ms";
+    api.renderScore(score, [(score.tracks.find(hasTabs) || score.tracks[0]).index]);
+  } catch (e) {
+    console.error(e);
+    fail("„" + file.name + "“ ist keine lesbare Notendatei.");
+  }
+}
+
+if (!window.alphaTab) {
+  fail("Die Bibliothek alphaTab konnte nicht geladen werden. Besteht eine Internetverbindung?");
+  $("file").disabled = $("demo").disabled = true;
+} else {
+  setup();
+}
+
+$("file").onchange = (e) => open(e.target.files[0]);
+$("demo").onclick = () => { begin("Beispiel"); api.tex(DEMO); };
+$("drop").ondragover = (e) => e.preventDefault();
+$("drop").ondrop = (e) => { e.preventDefault(); open(e.dataTransfer.files[0]); };
+$("play").onclick = () => {
+  api.playPause();
+  if (innerWidth > 700) $("paper").scrollIntoView({ block: "nearest" });
+};
+$("stop").onclick = () => { api.stop(); };
+$("speed").onchange = (e) => { api.playbackSpeed = Number(e.target.value); };
+const flip = (id, action) => { $(id).onclick = () => { const on = $(id).getAttribute("aria-pressed") !== "true"; $(id).setAttribute("aria-pressed", String(on)); action(on); }; };
+flip("metro", (on) => { api.metronomeVolume = on ? 1 : 0; });
+flip("count", (on) => { api.countInVolume = on ? 1 : 0; });
+flip("loop", (on) => { api.isLooping = on; });
+$("seek").oninput = () => { seeking = true; };
+$("seek").onchange = (e) => { api.tickPosition = Number(e.target.value); seeking = false; };
+for (const id of ["view", "zoom", "layout"]) $(id).onchange = () => { applyView(); api.render(); };
+</script>
+</body>
+</html>

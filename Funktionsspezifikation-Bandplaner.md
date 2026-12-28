@@ -1,6 +1,6 @@
 # Funktionsspezifikation: Band-Planer-Software
 
-Version 1.25 — Stand 27.12.2026
+Version 1.26 — Stand 28.12.2026
 
 *Änderungen gegenüber Version 1.0: um bereits in der Anwendung umgesetzte Funktionen ergänzt, die in Version 1.0 noch nicht beschrieben waren — u. a. Songvorschläge mit Abstimmung (3.3), personalisierte Setlist-Kennzeichnung inkl. Bühnen-Hinweis-Icons (3.4), öffentliche Datei-Freigabelinks (3.7), Equipment-Kategorisierung und Zuständigkeiten (3.9) sowie Bandprofil/Stammdaten (3.11, neu).*
 
@@ -51,6 +51,8 @@ Version 1.25 — Stand 27.12.2026
 *Änderungen gegenüber Version 1.23: Server-Protokolle in der Server-Administration umgesetzt (2.2); Umgang mit Protokolldaten bei Auskunft, Löschung und Speicherdauer beschrieben (6.3, 6.4).*
 
 *Änderungen gegenüber Version 1.24: Mehrspur-Übungsmodus mit KI-gestützter Spurtrennung im Browser als geplante Erweiterung notiert (3.12).*
+
+*Änderungen gegenüber Version 1.25: Notenanzeige mit Player für Guitar Pro, MusicXML und Capella sowie Schlagzeugspur und fortlaufende Noten im Metronom als geplante Erweiterungen notiert (3.12).*
 
 ## 1. Zweck und Zielgruppe
 
@@ -260,6 +262,31 @@ Beide Funktionen sind als unterstützende Zusatzfunktionen zu verstehen, die bes
 - **Mobilgeräte erhalten Mono-Spuren**, um Bandbreite und Arbeitsspeicher zu sparen. Dafür erzeugt der Browser beim Trennen neben der Stereo- auch eine Mono-Fassung, da der Server selbst kein Audio umwandelt.
 - **Voraussetzungen und Grenzen:** HTTPS sowie ein Browser mit WebGPU, geprüft mit Edge; die 4-Spur-Fassung braucht zusätzlich halbe Genauigkeit (`shader-f16`). Beim ersten Mal lädt der Browser rund 126 MB Modelldaten (vier Spuren) bzw. 285 MB (sechs Spuren); der Abruf beim Anbieter ist bei der Umsetzung in 6.2 zu ergänzen. Der Tab muss während der Trennung offen bleiben. Beim 4-Spur-Modell liegen Gitarre und Keyboard gemeinsam in der Spur „Rest“. Beide Modelle führen Lead- und Backgroundgesang gemeinsam in „Gesang“. Sechs Spuren brauchen mehr Speicherplatz, Bandbreite und Arbeitsspeicher als vier.
 - **Vor der Umsetzung zu klären:** Lizenz der Modelldaten (die Download-Quellen nennen MIT, für die ursprünglichen Gewichte ist das nicht eindeutig; daher nicht mit ausliefern), Speicherbedarf beim Abspielen auf Mobilgeräten, Anrechnung auf den Speicherplatz sowie Aufnahme der Spuren in Band-Backup und Datenexport.
+
+*Geplante Erweiterung:* **Notenanzeige mit Player.** Am Song hinterlegte Notendateien lassen sich direkt in der App als Tabulatur und Noten ansehen und abspielen. Machbarkeit mit einer Testseite geprüft (`guitarpro-test/index.html`, Dezember 2026), in der Anwendung noch nicht umgesetzt.
+
+- **Formate:** Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML (.musicxml, .mxl, .xml) und Capella (.capx). Guitar-Pro-Dateien lassen sich bereits hochladen, für MusicXML und Capella ist der Upload zu erweitern. Bei .xml prüft der Server, ob die Datei tatsächlich Noten enthält. Dateien ohne Tabulatur werden nur als Noten gezeigt.
+- **Abschaltbar:** Band-Admins aktivieren oder deaktivieren Notenanzeige und Player in den Band-Einstellungen (eigener Schalter, siehe 2.1). Ausgeschaltet bleiben die Dateien erhalten und lassen sich weiterhin herunterladen.
+- **Ansicht:** Spur wählbar; Tabs, Noten oder beides; Größe einstellbar; als Seite oder fortlaufend. Schlagzeug erscheint immer als Noten.
+- **Player:** Wiedergabe mit künstlichen Klängen und mitlaufender Markierung. Tempo, Metronom, Einzähler, Schleife über markierte Takte sowie Lautstärke, Stumm und Solo je Spur.
+- **Technik:** Bibliothek alphaTab (MPL-2.0), Darstellung und Klang entstehen im Browser. Bibliothek, Notenschrift und Klänge liefert der Bandplaner-Server selbst aus, damit kein Abruf bei Dritten nötig ist. Der Hinweis „alphaTab.net“ im Notenbild muss sichtbar bleiben; ihn zu entfernen erfordert die Erlaubnis der Entwickler.
+- **Geprüft:** je mindestens eine Datei aller genannten Formate wird gelesen und dargestellt. Offen ist der Test auf echten Mobilgeräten.
+
+*Geplante Erweiterung:* **Schlagzeugspur statt Klick im Metronom.** Liegt am Song eine Notendatei mit Schlagzeug- oder Percussion-Spur vor, kann das Metronom diese Spur anstelle des Klicks abspielen. Machbarkeit mit einer Testseite geprüft (`stage-test/index.html`, Dezember 2026), in der Anwendung noch nicht umgesetzt.
+
+- **Auswahl:** Klick, Schlagzeug mit Klick in Drum-Pausen, nur Schlagzeug oder beides. Der Klick in den Pausen ist nötig, weil es sonst z. B. in einem Intro ohne Schlagzeug still bliebe. Ohne Schlagzeugspur in der Datei steht nur der Klick zur Wahl.
+- **Mehrere Schlagzeugspuren** einer Datei (z. B. Drums und Drum Machine) klingen gemeinsam.
+- **Tempo und Taktart:** Das Tempo des Songs gilt auch hier, die Spur wird entsprechend schneller oder langsamer gespielt. Taktart, Taktwechsel und Tempowechsel innerhalb des Songs kommen aus der Datei. Weichen Grundtempo oder Taktart von den Songdaten ab, weist die App darauf hin.
+- **Lautstärke:** getrennte Regler für Klick und Schlagzeug in den Metronom-Einstellungen, wie die übrigen Lautstärken je Gerät gemerkt.
+- **Geltungsbereich:** Metronom am Song und Bühnenanzeige. Der bisherige Klick bleibt Standard und funktioniert weiterhin ohne Datei.
+
+*Geplante spätere Ergänzung:* **Eigene Spur in der Bühnenanzeige.** Die Bühnenanzeige zeigt unter der Zählzeit die Spur des jeweiligen Musikers als fortlaufende Tabs oder Noten. In derselben Testseite geprüft, baut auf den beiden vorigen Erweiterungen auf.
+
+- **Darstellung:** Die Noten laufen unter einer festen Markierung durch, dazu Songteil, Taktnummer und der nächste Songteil. Tabs, Noten, beides oder nur das Metronom; Größe einstellbar; dunkel und hell. Auf dem Handy im Querformat ist nur Platz für Tabs oder Noten.
+- **Taktbreite einstellbar:** „Original“ (Breite je nach Notendichte) oder „Gleich breit“. Bei Originalbreite läuft die Spur in breiten Takten schnell und in schmalen langsam vorbei; bei gleicher Breite bleibt die Laufgeschwindigkeit gleichmäßig. Wechselt die Taktart, richtet sich die Breite nach der Taktlänge. Die Breite muss auch für dicht notierte Takte reichen, damit Noten nicht ineinanderlaufen. Die Bibliothek unterstützt feste Taktbreiten im fortlaufenden Layout laut Dokumentation, in der Testseite ist das noch nicht erprobt.
+- **Zuordnung der Spur:** Jede Person wählt ihre Spur je Song, die Wahl wird je Benutzerkonto gemerkt. Vorbelegt wird sie aus der Bandrolle, sobald die auswählbaren Rollen des Mehrspur-Übungsmodus umgesetzt sind.
+- **Eigene Spur mithören:** Standard aus, zum Üben zuschaltbar.
+- **Vor der Umsetzung zu klären:** Setlisten mit Songs ohne Notendatei (dann bisherige Anzeige), Vorabladen aller Dateien der Setliste für den Betrieb ohne Verbindung, Auswahl der Datei bei mehreren Notendateien am Song, Laufruhe und Akkuverbrauch auf echten Tablets und Handys. Der erste Test am PC verlief gut (Drum-Pausen, Gleichlauf, Lesbarkeit); ausführlich getestet wird mit der Entwicklungsversion.
 
 **Abgrenzung:** Die Übungsfunktionen stehen ausschließlich für hochgeladene Audiodateien zur Verfügung, nicht für eingebettete Streaming-Quellen. Das ist keine Frage des Umsetzungsaufwands, sondern eine Grenze der Anbieter: Spotify bietet über seinen Player keinerlei Tempo- oder Tonhöhensteuerung, YouTube nur feste Geschwindigkeitsstufen und kein Transponieren. Ein Zugriff auf die Audiodaten selbst wäre bei beiden Anbietern nicht zulässig.
 
