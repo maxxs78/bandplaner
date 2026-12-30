@@ -62,7 +62,6 @@ export default async function EditSongPage({
             album: song.album ?? "",
             cast: song.cast ?? "",
             countInBeats: song.countInBeats?.toString() ?? "",
-            clickOffsetMs: song.clickOffsetMs?.toString() ?? "",
             releaseYear: song.releaseYear?.toString() ?? "",
             status: song.status,
             lyrics: song.lyrics ?? "",

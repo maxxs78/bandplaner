@@ -45,7 +45,6 @@ export function SongForm({
     album?: string;
     cast?: string;
     countInBeats?: string;
-    clickOffsetMs?: string;
     releaseYear?: string;
     status?: string;
     lyrics?: string;
@@ -457,19 +456,6 @@ export function SongForm({
               max={16}
               placeholder={tf("countInBeatsPlaceholder")}
               defaultValue={defaultValues?.countInBeats}
-            />
-          </div>
-          <div>
-            <Label htmlFor="clickOffsetMs">{tf("clickOffsetMs")}</Label>
-            <Input
-              id="clickOffsetMs"
-              name="clickOffsetMs"
-              type="number"
-              min={-2000}
-              max={2000}
-              step={10}
-              placeholder="0"
-              defaultValue={defaultValues?.clickOffsetMs}
             />
           </div>
         </div>

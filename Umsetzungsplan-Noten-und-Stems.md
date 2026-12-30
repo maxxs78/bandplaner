@@ -1,6 +1,6 @@
 # Umsetzungsplan: Notenanzeige (Guitar Pro) und Mehrspur (Stems)
 
-Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind die Stufen 1 bis 7, offen ist Stufe 8. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
+Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind die Stufen 1 bis 8; offen sind die unter „Noch zu testen“ genannten Punkte. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
 
 ## 1. Entscheidungen (30. Dezember 2026)
 
@@ -116,7 +116,7 @@ Voraussetzung ist das Modul „Medienplayer“, zu dem die Notenanzeige gehört.
 
 **Grenzen:** Verschieben lassen sich ganze Takte, keine einzelnen Schläge. Welche Formate laufen, hängt vom Browser ab; MP3, WAV, M4A und MP4 (H.264) gehen fast überall. Hat ein Video keine lesbare Tonspur, sagt die App das, statt es stumm abzuspielen.
 
-**YouTube ist nicht vorgesehen** (Entscheidung vom 30. Dezember 2026). alphaTab könnte es, aber ohne Wellenform und Schätzung, nur mit bestimmten Geschwindigkeiten und mit Datenübertragung an Google.
+**YouTube ist nicht vorgesehen** (Entscheidung vom 30. Dezember 2026). alphaTab könnte es, aber ohne Wellenform und Schätzung, nur mit bestimmten Geschwindigkeiten und mit Datenübertragung an Google. Voraussetzung für eine spätere Umsetzung: Zuerst ist zu prüfen, wie sich eine Wellenform anzeigen lässt, denn ohne sie als Sichthilfe lässt sich nicht sinnvoll synchronisieren. Der eingebettete Player gibt den Ton nicht an die Seite weiter.
 
 **Regeln für die Zuordnung:**
 
@@ -273,9 +273,16 @@ Setzt 2.5 um. Benötigt Stufe 2, für getrennte Spuren auch Stufe 3. Von den Stu
 
 **Noch zu testen**
 
-- Geprüft ist die Testseite bisher nur mit künstlich erzeugten Aufnahmen: Ziehen, Antippen, Rückgängig, Wiederholungen, falsches Partiturtempo, halbes Tempo, Schleife, Video und schmale Ansicht.
-- Offen sind echte Songs, vor allem dicht gespielte Musik, in deren Wellenform Taktanfänge schwerer zu erkennen sind, sowie echte Handys und Tablets.
-- Dazu in der Anwendung: dieselbe Aufnahme als Einspur und Mehrspur (Klick an derselben Stelle; Sync-Punkte unverändert nach Trennen, Ersetzen und Löschen der Spuren), zwei Aufnahmen mit verschiedenen Sync-Punkten zu einer Notendatei, Taktwechsel, Klick und Vorzähler im Übungsmodus, nicht synchronisierte Aufnahme, Songs ohne Notendatei.
+- Offen sind echte Songs, vor allem dicht gespielte Musik, in deren Wellenform Taktanfänge schwerer zu erkennen sind, Taktwechsel sowie echte Handys und Tablets (Start von Video und Teilabrufe auf dem iPhone).
+
+**Umgesetzt und geprüft (30. Dezember 2026, am PC)**
+
+- Künstlich erzeugte Aufnahme mit Auftakt, Wiederholung und Tempowechsel, als WAV, MP4 und WebM; Ton der Anwendung mitgeschnitten und ausgemessen.
+- Gespeicherte Taktzeiten nach dem Antippen höchstens 8 ms neben den echten.
+- Übungsmodus: Klick und Vorzähler auf 1 ms genau an der Musik, auch bei 70 und 140 % Tempo, geänderter Tonhöhe, in der Schleife sowie als Einspur und Mehrspur.
+- Notenseite: Metronom und Vorzähler auf 1 bis 5 ms genau, bei geänderter Tonhöhe auf höchstens 30 ms. Beim ersten Start einer Aufnahme kann der Einsatz etwas stärker abweichen, danach ist die Verzögerung des Geräts gemessen.
+- Rechte, ungültige Angaben, Löschhinweise, Datenexport, Band-Backup und Wiederherstellung.
+- Taktnummern folgen dem Notenblatt; ein Auftakt ist Takt 0.
 
 **Nicht enthalten:** die synchrone Bühnenanzeige auf mehreren Geräten. Sie ist noch nicht erprobt und wird eigens geplant.
 

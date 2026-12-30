@@ -4,6 +4,8 @@ import { requireMembership, canManageBandContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
+import { isPlayableVideo } from "@/lib/media";
+import { syncedRecordingNames } from "@/lib/score/sync-access";
 import { isScoreFile, practiceHref } from "@/lib/score/files";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { Card } from "@/components/ui/card";
@@ -19,9 +21,10 @@ import clsx from "clsx";
 const AUDIO_EXTENSIONS = new Set(["mp3", "wav", "ogg", "m4a"]);
 
 /** Song-Dateien (Audio/PDF/Guitar Pro) haben keine eigene Kategorie - für die zentrale
- * Übersicht werden sie anhand des Dateityps auf Aufnahmen bzw. Noten abgebildet. */
+ * Übersicht werden sie anhand des Dateityps auf Aufnahmen, Videos bzw. Noten abgebildet. */
 function categoryForSongFile(filename: string): BandFileCategory {
   const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  if (isPlayableVideo(filename)) return "VIDEOS";
   return AUDIO_EXTENSIONS.has(ext) ? "RECORDINGS" : "NOTES";
 }
 
@@ -66,6 +69,7 @@ export default async function FilesPage({
       include: {
         uploadedBy: { select: { name: true } },
         song: { select: { id: true, title: true, bandId: true } },
+        syncedRecordings: { include: { recording: true } },
         stemSets: { where: { songId: { not: null } }, select: { _count: { select: { stems: true } } } },
       },
     }),
@@ -112,6 +116,7 @@ export default async function FilesPage({
     updateAction: updateBandFileAction.bind(null, bandId, f.id),
   }));
 
+  const tSync = await getTranslations("score.sync");
   const audioFileIds = features.mediaPlayer ? await filesWithEmbeddedAudio(songFiles) : null;
   const fromSongFiles: FileListItem[] = songFiles
     .filter((f) => !category || categoryForSongFile(f.filename) === category)
@@ -130,6 +135,7 @@ export default async function FilesPage({
       scoreHref:
         features.mediaPlayer && isScoreFile(f.filename) ? practiceHref(bandId, f.song.id, f.id, "files") : undefined,
       hasAudio: audioFileIds?.has(f.id),
+      syncedRecordings: syncedRecordingNames(membership, f.syncedRecordings, tSync("hiddenRecordings")),
       stems: f.stemSets[0] && {
         count: f.stemSets[0]._count.stems,
         href: features.stems ? practiceHref(bandId, f.song.id, f.id, "files") : undefined,

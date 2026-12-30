@@ -13,6 +13,7 @@ const INLINE_TYPES: Record<string, string> = {
   ".ogg": "audio/ogg",
   ".m4a": "audio/mp4",
   ".mp4": "video/mp4",
+  ".webm": "video/webm",
   ".txt": "text/plain; charset=utf-8",
 };
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Minus, Plus, RotateCcw, Wand2 } from "lucide-react";
+import Link from "next/link";
+import { RotateCcw, Wand2 } from "lucide-react";
 import type { SoundTouchNode } from "@soundtouchjs/audio-worklet";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,10 @@ import {
 import { PracticeShell, type PracticeSong } from "@/components/practice/practice-shell";
 import { StemDownload } from "@/components/practice/stem-download";
 import { Waveform } from "@/components/practice/waveform";
-import { playClick as scheduleClick } from "@/lib/click";
+import { playClick } from "@/lib/click";
+import { SOUNDTOUCH_DELAY_SEC } from "@/lib/score/pitch-shifter";
+import { countInBefore, gridTimeline, type BarGrid } from "@/lib/score/sync";
+import { timelineBeats } from "@/lib/score/timeline";
 import {
   audibleLevels,
   measureMp3Lead,
@@ -144,6 +147,18 @@ async function fetchAudio(url: string, init?: RequestInit) {
   return response.arrayBuffer();
 }
 
+function silence(sources: AudioBufferSourceNode[]) {
+  for (const source of sources) {
+    source.onended = null;
+    try {
+      source.stop();
+    } catch {
+      // bereits beendet
+    }
+    source.disconnect();
+  }
+}
+
 /** Alle Spuren als ein Mono-Signal: fuer Wellenform sowie Tempo- und Tonarterkennung. */
 function monoSum(context: BaseAudioContext, { buffers, lead, duration }: Omit<LoadedAudio, "peaks" | "mono">) {
   const levels = buffers.map(() => 1);
@@ -159,14 +174,13 @@ export function AudioPractice({
   keyDetectionEnabled,
   timeSignature,
   countInBeats,
-  clickOffsetMs,
   clickPattern,
   clickBeatUnit,
-  canManageSong = false,
+  grid,
+  syncTargets,
   sections,
   saveSectionAction,
   deleteSectionAction,
-  saveClickSettingsAction,
   stems,
 }: {
   song: PracticeSong;
@@ -176,28 +190,23 @@ export function AudioPractice({
   songBpm?: number | null;
   keyDetectionEnabled?: boolean;
   timeSignature?: string | null;
-  /** Song.countInBeats - Vorzähler-Schläge (null/0 = Grundwert aus Taktart). */
+  /** Song.countInBeats - Zählzeiten des Vorzählers (null/0 = ein Takt). */
   countInBeats?: number | null;
-  /** Song.clickOffsetMs - Feinversatz der Klick-Spur zum Downbeat. */
-  clickOffsetMs?: number | null;
   /** Song.clickPattern / Song.clickBeatUnit - Betonung und Zählweise (siehe src/lib/metronome.ts). */
   clickPattern?: string | null;
   clickBeatUnit?: string | null;
-  /** Darf der Nutzer die Klick-Einstellungen dauerhaft am Song speichern? */
-  canManageSong?: boolean;
+  /** Taktraster aus der Synchronisation mit den Noten; ohne es gibt es weder Klick noch Vorzähler. */
+  grid: BarGrid | null;
+  /** Notendateien, mit denen sich die Aufnahme synchronisieren lässt; null = keine Berechtigung. */
+  syncTargets: { id: string; filename: string; href: string }[] | null;
   /** Bandweit gespeicherte Übungsabschnitte. */
   sections: Section[];
   saveSectionAction: (input: { name: string; startSec: number; endSec: number }) => Promise<ActionResult>;
   deleteSectionAction: (id: string) => Promise<ActionResult>;
-  saveClickSettingsAction?: (settings: {
-    countInBeats?: number | null;
-    clickOffsetMs?: number | null;
-  }) => Promise<{ error?: string } | undefined>;
   /** Fehlt, wenn die Datei keine getrennten Spuren hat oder Mehrspur aus ist. */
   stems?: PracticeStems;
 }) {
   const { bandId, songId, songKey, playedKey } = song;
-  const router = useRouter();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [errorText, setErrorText] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -227,45 +236,33 @@ export function AudioPractice({
   const tPractice = useTranslations("practice");
   const tStems = useTranslations("stems");
 
-  // Unterteilungen bleiben hier bewusst aussen vor: zur Aufnahme zählen nur die
-  // Zählzeiten. Das Tempo kommt weiterhin zuerst aus der Aufnahme (clickBpm).
-  const { beats: beatsPerBar, pattern: beatPattern } = useMemo(
-    () => resolveMeter({ timeSignature, clickPattern, clickBeatUnit }),
-    [timeSignature, clickPattern, clickBeatUnit]
-  );
+  // Unterteilungen bleiben hier bewusst aussen vor: zur Aufnahme zählen nur die Zählzeiten.
+  const click = useMemo(() => {
+    if (!grid) return null;
+    const meter = resolveMeter({ timeSignature, clickPattern, clickBeatUnit });
+    const timeline = gridTimeline(grid);
+    return { meter, timeline, beats: timelineBeats(timeline, { ...meter, subdivision: 1 }) };
+  }, [grid, timeSignature, clickPattern, clickBeatUnit]);
 
-  // --- Klick-Spur / Einzähler / Tempo-Treppe / gespeicherte Loops ------------
-  const [clickEnabled, setClickEnabled] = useState(false);
-  const [countInEnabled, setCountInEnabled] = useState(false);
+  // --- Klick-Spur / Vorzähler / Tempo-Treppe / gespeicherte Loops ------------
+  const [clickWanted, setClickWanted] = useState(false);
+  const [countInWanted, setCountInWanted] = useState(false);
+  const clickEnabled = clickWanted && click !== null;
+  const countInEnabled = countInWanted && click !== null;
   const [countingIn, setCountingIn] = useState(false);
-  // Erkannte Downbeat-Phase aus der Beat-Analyse (Sekunden) - Vorbelegung fuer
-  // den Klick-Versatz, solange am Song nichts Eigenes hinterlegt ist.
-  const [detectedOffsetSec, setDetectedOffsetSec] = useState<number | null>(null);
-  const [localOffsetMs, setLocalOffsetMs] = useState<number | null>(
-    clickOffsetMs ?? null
-  );
-  const [localCountIn, setLocalCountIn] = useState<number>(
-    countInBeats && countInBeats > 0 ? countInBeats : beatsPerBar
-  );
   const staircase = useStaircase();
-  const [savePending, startSave] = useTransition();
-  const [clickSettingsSaved, setClickSettingsSaved] = useState(false);
 
   const countInTimerRef = useRef<number | null>(null);
   const playingRef = useRef(false);
-  const countingInRef = useRef(false);
+  /** Eigener Ausgang je Start, damit ein Stopp auch schon vorausgeplante Klicks beendet. */
+  const clickOutRef = useRef<GainNode | null>(null);
+  /** Bis zu dieser Kontextzeit sind Klicks geplant. */
+  const clickedUntilRef = useRef(0);
   const manualLoopRef = useRef(false);
   // Verhindert Doppel-Auslösung des Loop-Nachtriggers, bis der nächste
-  // Durchlauf (ggf. nach Einzähler) tatsächlich gestartet ist.
+  // Durchlauf (ggf. nach Vorzähler) tatsächlich gestartet ist.
   const repeatingRef = useRef(false);
 
-  // Grundtempo für das Klick-Raster: erkanntes Tempo bevorzugt (passt zur
-  // erkannten Phase), sonst das bandweit hinterlegte.
-  const clickBpm = baseBpm ?? songBpm ?? null;
-  const storedOffsetMs = localOffsetMs ?? clickOffsetMs ?? null;
-  const clickOffsetSec =
-    storedOffsetMs != null ? storedOffsetMs / 1000 : detectedOffsetSec ?? 0;
-  const effectiveCountIn = Math.max(0, Math.round(localCountIn || 0));
   const loopIsSet = loopStart !== null && loopEnd !== null && loopEnd > loopStart;
   const manualLoop = loopIsSet && (staircase.enabled || countInEnabled);
 
@@ -318,9 +315,6 @@ export function AudioPractice({
     playingRef.current = playing;
   }, [playing]);
   useEffect(() => {
-    countingInRef.current = countingIn;
-  }, [countingIn]);
-  useEffect(() => {
     manualLoopRef.current = manualLoop;
   }, [manualLoop]);
 
@@ -340,20 +334,16 @@ export function AudioPractice({
   }, [playing, countingIn]);
 
   const stopSource = useCallback(() => {
-    for (const source of sourcesRef.current) {
-      source.onended = null;
-      try {
-        source.stop();
-      } catch {
-        // bereits beendet
-      }
-      source.disconnect();
-    }
+    silence(sourcesRef.current);
     sourcesRef.current = [];
+    clickOutRef.current?.disconnect();
+    clickOutRef.current = null;
+    clickedUntilRef.current = 0;
   }, []);
 
+  /** Beginnt bei "offset", auf Wunsch erst zu einer spaeteren Kontextzeit. */
   const startAt = useCallback(
-    (offset: number) => {
+    (offset: number, at?: number) => {
       const context = contextRef.current;
       const audio = audioRef.current;
       if (!context || !audio) return;
@@ -363,7 +353,7 @@ export function AudioPractice({
       const clamped = Math.max(0, Math.min(offset, audio.duration - 0.01));
       // Gemeinsamer Startzeitpunkt knapp in der Zukunft: Mit "sofort" koennten
       // einzelne Spuren einen Verarbeitungsblock spaeter beginnen.
-      const when = context.currentTime + (buffers.length > 1 ? 0.03 : 0);
+      const when = at ?? context.currentTime + (buffers.length > 1 ? 0.03 : 0);
       const sources = buffers.map((buffer, i) => {
         const source = context.createBufferSource();
         source.buffer = buffer;
@@ -371,7 +361,7 @@ export function AudioPractice({
         source.connect(gainsRef.current[i]);
         return source;
       });
-      // Bei aktiver Tempo-Treppe / Einzähler-pro-Durchlauf wird die Schleife
+      // Bei aktiver Tempo-Treppe / Vorzähler-pro-Durchlauf wird die Schleife
       // manuell nachgetriggert (siehe Loop-Supervisor), sonst nativ und
       // sample-genau lückenlos.
       setNativeLoop(sources, manualLoopRef.current ? null : loopRef.current, lead);
@@ -499,15 +489,10 @@ export function AudioPractice({
         // BPM-Anzeige erscheint einfach etwas spaeter, sobald fertig.
         if (bpmDoneRef.current) return;
         guess(mode === "multi" ? monoSum(context, audio) : audio.buffers[0], BPM_DETECTION_RANGE)
-          .then(({ bpm, offset }) => {
+          .then(({ bpm }) => {
             if (cancelled) return;
             bpmDoneRef.current = true;
             setBaseBpm(bpm);
-            // "offset" ist die erkannte Phase des ersten Beats - Vorgabe fuer die
-            // Klick-Spur, sofern am Song nichts Eigenes hinterlegt ist.
-            if (typeof offset === "number" && Number.isFinite(offset)) {
-              setDetectedOffsetSec(((offset % (60 / bpm)) + 60 / bpm) % (60 / bpm));
-            }
           })
           .catch(() => {
             // Tempo nicht sicher ermittelbar (z. B. sehr kurze/leise Datei) -
@@ -527,36 +512,40 @@ export function AudioPractice({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- "stems" kommt bei jedem Server-Abgleich als neues Objekt, massgeblich ist der Satz
   }, [src, mode, stems?.setId, activate, startAt]);
 
-  const playClick = useCallback((when: number, accent: boolean) => {
-    if (contextRef.current) scheduleClick(contextRef.current, when, accent);
+  const clickAt = useCallback((when: number, accent: boolean) => {
+    const context = contextRef.current;
+    if (!context) return;
+    if (!clickOutRef.current) {
+      clickOutRef.current = context.createGain();
+      clickOutRef.current.connect(context.destination);
+    }
+    playClick(context, when, accent, clickOutRef.current);
   }, []);
 
-  /** Spielt "beats" Vorzähler-Klicks im aktuellen Tempo und ruft danach onDone. */
-  const runCountIn = useCallback(
-    (beats: number, onDone: () => void) => {
-      const ctx = contextRef.current;
-      if (!ctx || !clickBpm || beats <= 0) {
-        onDone();
-        return;
-      }
+  /** Zählt im Raster der Aufnahme auf "offset" zu und beginnt dort. */
+  const startWithCountIn = useCallback(
+    (offset: number) => {
+      const context = contextRef.current;
+      if (!context || !click) return;
       if (countInTimerRef.current) window.clearTimeout(countInTimerRef.current);
+      const beats = countInBefore(click.timeline, click.meter, offset, countInBeats ?? null);
+      const rate = tempoRef.current;
+      const start = context.currentTime + 0.12 - Math.min(0, beats[0]?.time ?? 0) / rate;
+      startAt(offset, start);
+      for (const { time, accent } of beats) clickAt(start + time / rate + SOUNDTOUCH_DELAY_SEC, accent);
       setCountingIn(true);
-      const beatReal = 60 / clickBpm / tempoRef.current;
-      const t0 = ctx.currentTime + 0.12;
-      for (let i = 0; i < beats; i++) {
-        playClick(t0 + i * beatReal, i % beatsPerBar === 0);
-      }
-      const ms = Math.max(0, (t0 + beats * beatReal - ctx.currentTime) * 1000);
-      countInTimerRef.current = window.setTimeout(() => {
-        countInTimerRef.current = null;
-        setCountingIn(false);
-        onDone();
-      }, ms);
+      countInTimerRef.current = window.setTimeout(
+        () => {
+          countInTimerRef.current = null;
+          setCountingIn(false);
+        },
+        (start - context.currentTime) * 1000
+      );
     },
-    [clickBpm, beatsPerBar, playClick]
+    [click, countInBeats, startAt, clickAt]
   );
 
-  /** Haelt die Wiedergabe an (auch einen laufenden Einzaehler) und setzt die Position auf "target". */
+  /** Haelt die Wiedergabe an (auch einen laufenden Vorzaehler) und setzt die Position auf "target". */
   const pauseAt = useCallback(
     (target: number) => {
       const context = contextRef.current;
@@ -613,13 +602,9 @@ export function AudioPractice({
       pauseAt(currentPosition());
     } else {
       const startOffset = anchorRef.current.offset;
-      if (countInEnabled && effectiveCountIn > 0 && clickBpm) {
-        setPlaying(true);
-        runCountIn(effectiveCountIn, () => startAt(startOffset));
-      } else {
-        startAt(startOffset);
-        setPlaying(true);
-      }
+      if (countInEnabled) startWithCountIn(startOffset);
+      else startAt(startOffset);
+      setPlaying(true);
     }
   }, [
     currentPosition,
@@ -628,9 +613,7 @@ export function AudioPractice({
     startAt,
     status,
     countInEnabled,
-    effectiveCountIn,
-    clickBpm,
-    runCountIn,
+    startWithCountIn,
   ]);
 
   // Metronom-Karte und Übungsmodus laufen nie gleichzeitig.
@@ -707,6 +690,11 @@ export function AudioPractice({
   const restartStaircase = staircase.restart;
   const applyLoop = useCallback(
     (start: number | null, end: number | null) => {
+      // Nach mehreren Durchlaeufen zaehlt die Stelle im Abschnitt, nicht die abgelaufene Zeit.
+      const context = contextRef.current;
+      if (context && playing && !countingIn && loopRef.current) {
+        anchorRef.current = { contextTime: context.currentTime, offset: currentPosition() };
+      }
       setLoopStart(start);
       setLoopEnd(end);
       loopRef.current = start !== null && end !== null && end > start ? { start, end } : null;
@@ -727,86 +715,69 @@ export function AudioPractice({
         }
       }
     },
-    [currentPosition, seek, restartStaircase]
+    [currentPosition, playing, countingIn, seek, restartStaircase]
   );
 
-  // --- Metronom / Einzähler: Loop-Nachtrigger + Scheduler ------------------
+  // --- Metronom / Vorzähler: Loop-Nachtrigger + Scheduler ------------------
 
   const nextStaircaseTempo = staircase.next;
-  /** Nächster Schleifendurchlauf: ggf. Tempo-Treppe stufen und Einzähler. */
+  /** Nächster Schleifendurchlauf: ggf. Tempo-Treppe stufen und Vorzähler. */
   const repeatLoopNow = useCallback(() => {
     const loop = loopRef.current;
     if (!loop || repeatingRef.current) return;
     repeatingRef.current = true;
-    stopSource();
-
     const nextTempo = nextStaircaseTempo(tempoRef.current);
+    if (Math.abs(nextTempo - tempoRef.current) > 1e-4) setTempoValue(nextTempo);
+    if (countInEnabled) startWithCountIn(loop.start);
+    else startAt(loop.start);
+    repeatingRef.current = false;
+  }, [startAt, setTempoValue, startWithCountIn, nextStaircaseTempo, countInEnabled]);
 
-    const go = () => {
-      if (Math.abs(nextTempo - tempoRef.current) > 1e-4) setTempoValue(nextTempo);
-      startAt(loop.start);
-      repeatingRef.current = false;
-    };
-    if (countInEnabled && effectiveCountIn > 0 && clickBpm) {
-      runCountIn(effectiveCountIn, go);
-    } else {
-      go();
-    }
-  }, [
-    stopSource,
-    startAt,
-    setTempoValue,
-    runCountIn,
-    nextStaircaseTempo,
-    countInEnabled,
-    effectiveCountIn,
-    clickBpm,
-  ]);
-
-  // Kontinuierliches Metronom während der Wiedergabe: Lookahead-Scheduler, der
-  // die Klicks der nächsten ~150 ms anhand des Beat-Rasters (Phase + Tempo) an
-  // der Kontext-Uhr plant. Rechnet über dieselbe Anker-Mathematik wie die
-  // Positionsanzeige, bleibt also bei Tempo-Wechsel, Loop und Sprung synchron.
+  // Metronom während der Wiedergabe: plant die Klicks der nächsten ~150 ms an der
+  // Kontext-Uhr. Gerechnet wird mit der abgelaufenen Zeit seit dem Anker; in einer
+  // nativ laufenden Schleife liegt sie nach dem ersten Durchlauf hinter deren Ende.
   useEffect(() => {
-    if (status !== "ready" || !clickEnabled || !clickBpm) return;
-    const ctx = contextRef.current;
-    if (!ctx) return;
-    let lastBeat = -Infinity;
-    let prevPos = 0;
-    const beatDur = 60 / clickBpm;
+    if (status !== "ready" || !clickEnabled || !click) return;
+    const context = contextRef.current;
+    if (!context) return;
+    const { beats } = click;
 
     const id = window.setInterval(() => {
-      if (!playingRef.current || countingInRef.current) return;
+      if (!playingRef.current) return;
       const tempo = tempoRef.current;
-      const anchor = anchorRef.current;
+      const { contextTime, offset } = anchorRef.current;
       const loop = loopRef.current;
-      const pos = currentPosition();
-      if (pos < prevPos - 0.05) lastBeat = -Infinity; // Loop-Wrap / Sprung
-      prevPos = pos;
+      const heardFrom = contextTime + SOUNDTOUCH_DELAY_SEC;
+      const elapsedAt = (time: number) => offset + (time - heardFrom) * tempo;
+      const horizon = context.currentTime + 0.15;
+      const start = Math.max(clickedUntilRef.current, heardFrom, context.currentTime + 0.005);
+      if (start >= horizon) return;
+      clickedUntilRef.current = horizon;
 
-      const horizon = pos + 0.15 * tempo;
-      let n = Math.ceil((pos - clickOffsetSec) / beatDur);
-      for (let bt = clickOffsetSec + n * beatDur; bt < horizon; n += 1, bt = clickOffsetSec + n * beatDur) {
-        if (bt <= pos || bt <= lastBeat + 1e-4) continue;
-        if (loop && (bt < loop.start - 1e-3 || bt >= loop.end - 1e-3)) continue;
-        const ctxTime = anchor.contextTime + (bt - anchor.offset) / tempo;
-        if (ctxTime <= ctx.currentTime + 0.01) continue;
-        const beatInBar = ((n % beatsPerBar) + beatsPerBar) % beatsPerBar;
-        const level = beatPattern[beatInBar];
-        if (level > 0) playClick(ctxTime, level === 2);
-        lastBeat = bt;
+      // Etwas Spielraum, damit Rundung den Schlag genau am Startpunkt nicht verschluckt.
+      let from = elapsedAt(start) - (start === heardFrom ? 0.002 : 0);
+      const to = elapsedAt(horizon);
+      while (from < to) {
+        const span = loop ? loop.end - loop.start : 0;
+        const shift = loop && from >= loop.end ? Math.floor((from - loop.start) / span) * span : 0;
+        const end = loop ? Math.min(to, loop.end + shift) : to;
+        for (const { time, level } of beats) {
+          const at = time + shift;
+          if (level > 0 && at >= from && at < end) clickAt(heardFrom + (at - offset) / tempo, level === 2);
+        }
+        from = end;
       }
     }, 25);
     return () => window.clearInterval(id);
-  }, [status, clickEnabled, clickBpm, clickOffsetSec, beatsPerBar, beatPattern, currentPosition, playClick]);
+  }, [status, clickEnabled, click, clickAt]);
 
   // Loop-Supervisor: nur bei manuell nachgetriggerter Schleife (Tempo-Treppe
-  // oder Einzähler pro Durchlauf) aktiv - erkennt das Erreichen des Loop-Endes
+  // oder Vorzähler pro Durchlauf) aktiv - erkennt das Erreichen des Loop-Endes
   // und stößt repeatLoopNow() an.
   useEffect(() => {
     if (status !== "ready" || !manualLoop) return;
     const id = window.setInterval(() => {
-      if (!playingRef.current || countingInRef.current) return;
+      if (!playingRef.current) return;
       const loop = loopRef.current;
       if (loop && currentPosition() >= loop.end - 0.05) repeatLoopNow();
     }, 40);
@@ -861,31 +832,6 @@ export function AudioPractice({
     },
     [bandId, songId]
   );
-
-  function handleSaveClickSettings() {
-    if (!saveClickSettingsAction) return;
-    startSave(async () => {
-      const res = await saveClickSettingsAction({
-        countInBeats: effectiveCountIn,
-        clickOffsetMs: storedOffsetMs != null ? Math.round(storedOffsetMs) : null,
-      });
-      if (!res?.error) {
-        setClickSettingsSaved(true);
-        setTimeout(() => setClickSettingsSaved(false), 2000);
-        router.refresh();
-      }
-    });
-  }
-
-  const clickSettingsDirty =
-    (localOffsetMs != null && localOffsetMs !== (clickOffsetMs ?? null)) ||
-    effectiveCountIn !== (countInBeats && countInBeats > 0 ? countInBeats : beatsPerBar);
-
-  const nudgeOffset = (deltaMs: number) =>
-    setLocalOffsetMs((current) => {
-      const base = current ?? storedOffsetMs ?? Math.round((detectedOffsetSec ?? 0) * 1000);
-      return Math.max(-2000, Math.min(2000, base + deltaMs));
-    });
 
   const labels = stemLabels(stems?.tracks ?? [], (role) => tStems(`roles.${role}`));
   const ownLabels = labels.filter((_, i) => stems?.ownRoles.includes(stems.tracks[i].role));
@@ -1067,63 +1013,11 @@ export function AudioPractice({
 
           <StaircaseSettings staircase={staircase} speed={tempo} loopActive={loopActive} />
 
-          <div className="space-y-2">
-            {countInEnabled && (
-              <label className="flex items-center gap-1.5 text-xs text-muted">
-                {tPractice("countIn")}
-                <input
-                  type="number"
-                  min={1}
-                  max={16}
-                  value={localCountIn}
-                  onChange={(e) => setLocalCountIn(Math.max(1, Math.min(16, Number(e.target.value) || 1)))}
-                  className="w-14 rounded border border-border bg-surface px-1.5 py-0.5 text-xs"
-                />
-                {t("countInBeatsLabel")}
-                {countingIn && <span className="font-medium text-primary">{t("countingIn")}</span>}
-              </label>
-            )}
-            {!clickBpm && (clickEnabled || countInEnabled) && (
-              <p className="text-xs text-danger">{t("needBpmForClick")}</p>
-            )}
-
-            {clickEnabled && clickBpm && (
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                <span>{t("clickOffset")}</span>
-                <button
-                  type="button"
-                  onClick={() => nudgeOffset(-10)}
-                  className="rounded border border-border p-1 hover:border-primary"
-                  aria-label="-10 ms"
-                >
-                  <Minus className="h-3 w-3" />
-                </button>
-                <span className="font-mono">{Math.round((storedOffsetMs ?? (detectedOffsetSec ?? 0) * 1000))} ms</span>
-                <button
-                  type="button"
-                  onClick={() => nudgeOffset(10)}
-                  className="rounded border border-border p-1 hover:border-primary"
-                  aria-label="+10 ms"
-                >
-                  <Plus className="h-3 w-3" />
-                </button>
-                {detectedOffsetSec !== null && (
-                  <button
-                    type="button"
-                    onClick={() => setLocalOffsetMs(Math.round(detectedOffsetSec * 1000))}
-                    className="underline hover:text-foreground"
-                  >
-                    {t("clickOffsetAuto")}
-                  </button>
-                )}
-              </div>
-            )}
-            {canManageSong && saveClickSettingsAction && clickSettingsDirty && (
-              <Button variant="secondary" size="sm" onClick={handleSaveClickSettings} disabled={savePending}>
-                {clickSettingsSaved ? t("clickSettingsSaved") : t("saveClickSettings")}
-              </Button>
-            )}
-          </div>
+          {countingIn && (
+            <p role="status" className="text-xs font-medium text-primary">
+              {t("countingIn")}
+            </p>
+          )}
 
           {keyDetectionEnabled && (
             <div className="border-t border-border pt-3">
@@ -1191,8 +1085,8 @@ export function AudioPractice({
         onToStart={goToStart}
         onStop={stop}
         onToEnd={goToEnd}
-        metronome={{ on: clickEnabled, onToggle: () => setClickEnabled(!clickEnabled) }}
-        countIn={{ on: countInEnabled, onToggle: () => setCountInEnabled(!countInEnabled) }}
+        metronome={{ on: clickEnabled, disabled: !click, onToggle: () => setClickWanted(!clickWanted) }}
+        countIn={{ on: countInEnabled, disabled: !click, onToggle: () => setCountInWanted(!countInWanted) }}
         loop={{
           on: loopActive,
           onToggle: () => (loopActive ? applyLoop(null, null) : applyLoop(0, duration)),
@@ -1217,7 +1111,18 @@ export function AudioPractice({
         onPitch={applySemitones}
         songKey={songKey}
         playedKey={playedKey}
-      />
+      >
+        {!click && (
+          <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-muted">
+            <span>{t(syncTargets?.length === 0 ? "needsSyncNoScore" : "needsSync")}</span>
+            {syncTargets?.map((target) => (
+              <Link key={target.id} href={target.href} className="font-medium text-primary underline">
+                {syncTargets.length > 1 ? t("syncWith", { filename: target.filename }) : t("syncNow")}
+              </Link>
+            ))}
+          </p>
+        )}
+      </ControlBar>
     </PracticeShell>
   );
 }

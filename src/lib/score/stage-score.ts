@@ -73,6 +73,14 @@ function buildTimeline(alphaTab: AlphaTab, score: Score): ScoreTimeline {
   const drums: DrumNote[] = collector.notes
     .map(({ tick, key, velocity }) => ({ time: toTime(tick), key, velocity }))
     .sort((a, b) => a.time - b.time);
+  // Ein Wiederholungszeichen fuehrt an den Anfang desselben Teils zurueck: Der weitere
+  // Durchgang ist kein neuer Songteil. Kommt der Teil spaeter wieder, dagegen schon.
+  let running = -1;
+  const sectionOf = ({ index, section }: (typeof lookup.masterBars)[number]["masterBar"]) => {
+    if (!section || index === running) return null;
+    running = index;
+    return section.text || section.marker || null;
+  };
   const bars = lookup.masterBars.map<TimelineBar>(({ masterBar, start, end }) => ({
     index: masterBar.index,
     start: toTime(start),
@@ -81,7 +89,7 @@ function buildTimeline(alphaTab: AlphaTab, score: Score): ScoreTimeline {
     endTick: end,
     numerator: masterBar.timeSignatureNumerator,
     denominator: masterBar.timeSignatureDenominator,
-    section: masterBar.section ? masterBar.section.text || masterBar.section.marker || null : null,
+    section: sectionOf(masterBar),
     drums: collector.notes.some((n) => n.tick >= start && n.tick < end),
   }));
   const first = score.masterBars[0];

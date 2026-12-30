@@ -1,18 +1,20 @@
 import { notFound, redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { requireMembership } from "@/lib/access";
 import { canDownloadStems } from "@/lib/band-permissions";
 import { getEnabledFeatures } from "@/lib/features";
-import { isPlayableAudio } from "@/lib/media";
+import { isPlayableAudio, isPlayableVideo } from "@/lib/media";
 import { prisma } from "@/lib/prisma";
 import { canSeeSongFile } from "@/lib/song-file-access";
-import { isScoreFile, practiceHref } from "@/lib/score/files";
+import { isScoreFile, practiceHref, syncHref } from "@/lib/score/files";
+import { canSyncRecording, isRecording, readBarGrid, readSyncPoints, visibleSync } from "@/lib/score/sync-access";
 import { hasHighSoundPack } from "@/lib/sound-pack";
 import { ownStemRoles, toOwnStemLevel } from "@/lib/stem-roles";
 import {
   deletePracticeLoopAction,
   savePracticeLoopAction,
-  updateSongClickSettingsAction,
 } from "@/app/(app)/bands/[bandId]/songs/actions";
+import { deleteScoreSyncAction, saveScoreSyncAction } from "@/app/(app)/bands/[bandId]/songs/sync-actions";
 import { AudioPracticeLoader, ScorePracticeLoader } from "@/components/practice/practice-loader";
 
 /**
@@ -24,9 +26,10 @@ export default async function PracticePage({
   searchParams,
 }: {
   params: Promise<{ bandId: string; songId: string; fileId: string }>;
-  searchParams: Promise<{ from?: string | string[] }>;
+  /** "recording": Aufnahme, mit der die Noten beginnen; "sync": diese Aufnahme synchronisieren. */
+  searchParams: Promise<{ from?: string | string[]; recording?: string | string[]; sync?: string | string[] }>;
 }) {
-  const [{ bandId, songId, fileId }, { from }] = await Promise.all([params, searchParams]);
+  const [{ bandId, songId, fileId }, { from, recording, sync: syncParam }] = await Promise.all([params, searchParams]);
   const { user, membership, perms, can } = await requireMembership(bandId);
   const songHref = `/bands/${bandId}/songs/${songId}`;
   const features = getEnabledFeatures(membership.band);
@@ -35,7 +38,7 @@ export default async function PracticePage({
   const song = await prisma.song.findUnique({
     where: { id: songId, bandId },
     include: {
-      files: { orderBy: { createdAt: "desc" } },
+      files: { orderBy: { createdAt: "desc" }, include: { sync: { include: { scoreFile: true } } } },
       practiceLoops: { orderBy: [{ startBar: "asc" }, { startSec: "asc" }] },
       stemSet: { include: { stems: { orderBy: { order: "asc" }, select: { id: true, role: true, name: true } } } },
     },
@@ -93,8 +96,44 @@ export default async function PracticePage({
 
   // Beim Wechsel der Datei beginnt die Ansicht von vorn (key).
   if (isScoreFile(file.filename)) {
-    return <ScorePracticeLoader key={file.id} {...common} highSounds={await hasHighSoundPack()} />;
+    const tSync = await getTranslations("score.sync");
+    const recordings = song.files
+      .filter((f) => canSeeSongFile(membership, f) && isRecording(f))
+      .map((f) => {
+        const own = visibleSync(membership, f);
+        return {
+          id: f.id,
+          filename: f.filename,
+          url: `/api/song-files/${f.id}`,
+          size: f.size,
+          video: isPlayableVideo(f.filename),
+          points: own?.scoreFileId === file.id ? readSyncPoints(own) : null,
+          // Auch ein Abgleich mit fremden privaten Noten wird nicht ohne Rueckfrage ersetzt.
+          otherScore:
+            f.sync && f.sync.scoreFileId !== file.id ? (own?.scoreFile.filename ?? tSync("hiddenScore")) : null,
+          canSync: canSyncRecording(f, { userId: user.id, canEditSong }),
+        };
+      });
+    return (
+      <ScorePracticeLoader
+        key={file.id}
+        {...common}
+        recordings={recordings}
+        openRecording={[syncParam ?? recording].flat()[0]}
+        openSync={syncParam !== undefined}
+        countInBeats={song.countInBeats || null}
+        highSounds={await hasHighSoundPack()}
+        saveSyncAction={saveScoreSyncAction.bind(null, bandId, file.id)}
+        deleteSyncAction={deleteScoreSyncAction.bind(null, bandId)}
+      />
+    );
   }
+  const sync = visibleSync(membership, file);
+  const syncTargets = canSyncRecording(file, { userId: user.id, canEditSong })
+    ? files
+        .filter((f) => isScoreFile(f.filename))
+        .map((f) => ({ id: f.id, filename: f.filename, href: syncHref(bandId, songId, f.id, file.id, origin) }))
+    : null;
   return (
     <AudioPracticeLoader
       key={file.id}
@@ -103,10 +142,10 @@ export default async function PracticePage({
       keyDetectionEnabled={features.keyDetection}
       timeSignature={song.timeSignature}
       countInBeats={song.countInBeats}
-      clickOffsetMs={song.clickOffsetMs}
       clickPattern={song.clickPattern}
       clickBeatUnit={song.clickBeatUnit}
-      canManageSong={canEditSong}
+      grid={sync ? readBarGrid(sync) : null}
+      syncTargets={syncTargets}
       stems={
         stemSet
           ? {
@@ -122,7 +161,6 @@ export default async function PracticePage({
             }
           : undefined
       }
-      saveClickSettingsAction={updateSongClickSettingsAction.bind(null, bandId, songId)}
     />
   );
 }

@@ -9,7 +9,16 @@ import {
   type Score,
   type Track,
 } from "@/lib/score/alphatab-library";
+import { createMediaOutput, type MediaOutput } from "@/lib/score/media-output";
 import { canShiftPitch, createPitchShifter } from "@/lib/score/pitch-shifter";
+import {
+  barGrid,
+  countInBefore,
+  flatSyncPoints,
+  gridTimeline,
+  type PlayedBar,
+  type SyncPoints,
+} from "@/lib/score/sync";
 import type {
   ScoreBarRange,
   ScoreDisplay,
@@ -24,19 +33,42 @@ import type {
 
 /** Umsetzung mit alphaTab, siehe alphatab-library.ts. */
 
+/** Woher die Aufnahme kommt: aus der Notendatei oder als eigene Audio- oder Videodatei. */
+type PlayerKind = "embedded" | "media";
+
 /** Bei 1 geht der Klick von alphaTab neben der Musik unter. */
 const CLICK_VOLUME = 4;
+/** Zeit vom Start einer Aufnahme bis zum Ton, bis sie auf dem Geraet gemessen ist. */
+const DEFAULT_START_DELAY_SEC = 0.025;
+
+/** Ein Auftakt ist Takt 0, ein geteilter Takt mitten im Stueck traegt die Nummer davor mit "b". */
+function barNumbers(score: Score) {
+  let previous = "0";
+  return score.masterBars.map((bar, i) => {
+    if (bar.barNumberText) return (previous = bar.barNumberText);
+    return i === 0 ? "0" : `${previous}b`;
+  });
+}
 
 export async function createScoreEngine(
   elements: { score: HTMLElement; scroll: HTMLElement },
-  events: ScoreEvents
+  events: ScoreEvents,
+  /** Zaehlzeiten des Vorzaehlers, null = ein Takt. */
+  countInBeats: number | null = null
 ): Promise<ScoreEngine> {
   const alphaTab = await loadLibrary();
   const { PlayerMode, LayoutMode } = alphaTab;
-  const MODES: Record<ScoreSource, AlphaTabModule.PlayerMode> = {
-    audio: PlayerMode.EnabledBackingTrack,
-    synth: PlayerMode.EnabledSynthesizer,
-    both: PlayerMode.EnabledBackingTrackWithSynthesizer,
+  const MODES: Record<PlayerKind, Record<ScoreSource, AlphaTabModule.PlayerMode>> = {
+    embedded: {
+      audio: PlayerMode.EnabledBackingTrack,
+      synth: PlayerMode.EnabledSynthesizer,
+      both: PlayerMode.EnabledBackingTrackWithSynthesizer,
+    },
+    media: {
+      audio: PlayerMode.EnabledExternalMedia,
+      synth: PlayerMode.EnabledSynthesizer,
+      both: PlayerMode.EnabledExternalMediaWithSynthesizer,
+    },
   };
 
   let score: Score | null = null;
@@ -45,16 +77,20 @@ export async function createScoreEngine(
   let source: ScoreSource = "synth";
   let soundFont: Uint8Array | null = null;
   // Zwischen den Arten mit Aufnahme bleibt der Player samt Klangpaket bestehen, sonst ist er neu.
-  let playerKind: "synth" | "recording" | null = null;
+  let playerKind: "synth" | PlayerKind | null = null;
+  // Eigene Aufnahme statt der in der Datei enthaltenen.
+  let output: MediaOutput | null = null;
+  let filePoints: AlphaTabModule.model.FlatSyncPoint[] = [];
+  let startDelaySec = DEFAULT_START_DELAY_SEC;
   let fontLoaded = false;
   let destroyed = false;
   let range: ScoreBarRange | null = null;
   // Nach dem Wechsel der Tonquelle hier weitermachen.
   let resume: { tick: number; play: boolean } | null = null;
-  // Einzaehler zur Originalaufnahme (den von alphaTab gibt es dort nicht).
+  // Vorzaehler zu einer Aufnahme (den von alphaTab gibt es dort nicht) oder mit eigener Anzahl.
   let clicks: AudioContext | null = null;
   let countInTimer: number | null = null;
-  // Schleife mit Einzaehler: nach dem Ende des Durchlaufs neu starten.
+  // Schleife mit Vorzaehler: nach dem Ende des Durchlaufs neu starten.
   let restart = false;
   // alphaTab tauscht beim Wechsel der Tonquelle den Player aus, und der neue
   // kennt die bisherigen Einstellungen nicht. Deshalb hier mitgefuehrt.
@@ -78,6 +114,8 @@ export async function createScoreEngine(
   // Das Metronom kommt vom Synthesizer: Zur reinen Aufnahme laeuft er mit stummen Spuren mit.
   const mode = (): ScoreSource => (source === "audio" && player.metronome ? "both" : source);
   const synthActive = () => mode() !== "audio";
+  const recordingKind = (): PlayerKind => (output ? "media" : "embedded");
+  const ownCountIn = () => player.countIn && (source !== "synth" || countInBeats !== null);
 
   let semitones = 0;
   const canShiftAudio = canShiftPitch();
@@ -90,8 +128,9 @@ export async function createScoreEngine(
     if (element) await shifter.apply(element, semitones);
   }
 
-  /** Das <audio>-Element mit der Aufnahme; beim Wechsel der Tonquelle entsteht ein neues. */
-  function audioElement() {
+  /** Element mit der Aufnahme; bei der aus der Datei entsteht beim Wechsel der Tonquelle ein neues. */
+  function audioElement(): HTMLMediaElement | undefined {
+    if (output) return output.media;
     return (api.player?.output as { audioElement?: HTMLAudioElement } | undefined)?.audioElement;
   }
 
@@ -110,6 +149,25 @@ export async function createScoreEngine(
     return next.startTick;
   }
 
+  function playedBars(): PlayedBar[] {
+    const passes = new Map<number, number>();
+    return (api.tickCache?.masterBars ?? []).map((bar) => {
+      const { index, timeSignatureNumerator, timeSignatureDenominator } = bar.masterBar;
+      const pass = passes.get(index) ?? 0;
+      passes.set(index, pass + 1);
+      return {
+        index,
+        pass,
+        startMs: bar.startTime,
+        endMs: bar.endTime,
+        startTick: bar.start,
+        endTick: bar.end,
+        numerator: timeSignatureNumerator,
+        denominator: timeSignatureDenominator,
+      };
+    });
+  }
+
   const barAt = (tick: number) =>
     api.tickCache?.masterBars.find((bar) => tick >= bar.start && tick < bar.end)?.masterBar;
 
@@ -122,33 +180,82 @@ export async function createScoreEngine(
     return true;
   }
 
+  /** Beginn aller gespielten Takte und Ende des Stuecks in Millisekunden der laufenden Tonquelle. */
+  function barTimes(bars: PlayedBar[]) {
+    const end = bars[bars.length - 1];
+    return source === "synth"
+      ? [...bars.map((b) => b.startMs), end.endMs]
+      : [...bars.map((b) => b.startTick), end.endTick].map((tick) => interpolate(tick, "tick", "ms"));
+  }
+
   function play() {
-    if (source === "synth" || !player.countIn) {
+    const bars = playedBars();
+    if (!ownCountIn() || bars.length === 0) {
       api.play();
       return;
     }
-    const bar = barAt(api.tickPosition) ?? score?.masterBars[0];
-    if (!bar || !score) return;
-    let bpm = score.tempo;
-    for (const { tempoAutomations } of score.masterBars.slice(0, bar.index + 1)) {
-      bpm = tempoAutomations.at(-1)?.value ?? bpm;
-    }
-    const beat = ((60 / bpm) * (4 / bar.timeSignatureDenominator)) / player.speed;
+    const tick = api.tickPosition;
+    const times = barTimes(bars);
+    const found = bars.findIndex((b) => tick < b.endTick);
+    const i = found < 0 ? bars.length - 1 : found;
+    const share = (tick - bars[i].startTick) / (bars[i].endTick - bars[i].startTick);
+    const position = (times[i] + share * (times[i + 1] - times[i])) / 1000;
+    const beats = countInBefore(gridTimeline(barGrid(bars, times)), { beatUnit: null }, position, countInBeats);
+
     cancelCountIn();
     const context = new AudioContext();
     clicks = context;
     void context.resume();
-    const start = context.currentTime + 0.1;
-    for (let i = 0; i < bar.timeSignatureNumerator; i++) playClick(context, start + i * beat, i === 0);
+    const element = source === "synth" ? undefined : audioElement();
+    if (element && element.paused) {
+      // Das iPhone erlaubt den spaeteren Start nur, wenn er schon einmal direkt durch eine Eingabe erfolgte.
+      element.play().catch(() => {});
+      element.pause();
+    }
+    const end = context.currentTime + 0.1 - beats[0].time / player.speed;
+    for (const { time, accent } of beats) playClick(context, end + time / player.speed, accent);
     events.onPlaying(true);
-    countInTimer = window.setTimeout(() => {
-      cancelCountIn();
-      api.play();
-    }, (0.1 + bar.timeSignatureNumerator * beat) * 1000);
+    const delay = element ? startDelaySec + shifter.delay(element) - (context.outputLatency || 0) : 0;
+    countInTimer = window.setTimeout(
+      () => {
+        countInTimer = null;
+        clicks = null;
+        const measure = element && startMeasurement(context, element);
+        api.play();
+        window.setTimeout(() => {
+          measure?.();
+          void context.close();
+        }, 600);
+      },
+      Math.max(0, end - context.currentTime - delay) * 1000
+    );
   }
 
-  /** Zeit in der Aufnahme (ms) und Stelle in den Noten (Ticks) an den Abgleichpunkten der Datei. */
+  /** Misst, wie spaet der Ton nach dem Start kommt, damit der naechste Vorzaehler genau anschliesst. */
+  function startMeasurement(context: AudioContext, element: HTMLMediaElement) {
+    const startedAt = context.currentTime;
+    const from = element.currentTime;
+    const rate = player.speed;
+    return () => {
+      const played = (element.currentTime - from) / rate;
+      if (element.paused || rate !== player.speed || played <= 0) return;
+      const delay = context.currentTime - startedAt - played - shifter.delay(element);
+      if (delay > -0.1 && delay < 0.4) startDelaySec = delay;
+    };
+  }
+
+  /** Zeit in der Aufnahme (ms) und Stelle in den Noten (Ticks) an den Abgleichpunkten. */
   let syncPoints: { ms: number; tick: number }[] = [];
+  function readSyncPoints() {
+    if (!score) return;
+    const { MidiFileGenerator } = alphaTab.midi;
+    // Ohne Abgleichpunkte laeuft die Aufnahme im notierten Tempo.
+    const points = MidiFileGenerator.generateSyncPoints(score);
+    syncPoints = (points.length > 1 ? points : MidiFileGenerator.generateSyncPoints(score, true)).map((p) => ({
+      ms: p.syncTime,
+      tick: p.synthTick,
+    }));
+  }
   function interpolate(value: number, from: "ms" | "tick", to: "ms" | "tick") {
     const last = syncPoints.length - 1;
     if (last < 1) return 0;
@@ -159,13 +266,18 @@ export async function createScoreEngine(
     return Math.max(0, a[to] + (span > 0 ? (value - a[from]) / span : 0) * (b[to] - a[to]));
   }
 
+  function applyAudioVolume() {
+    // Bei der eigenen Aufnahme regelt mediaVolume nur diese, die Klaenge bleiben gleich laut.
+    api.masterVolume = source === "synth" || output ? 1 : player.audioVolume;
+    if (output) api.mediaVolume = player.audioVolume;
+  }
+
   function restorePlayer() {
     api.playbackSpeed = player.speed;
     api.isLooping = player.loop && !player.countIn;
-    api.masterVolume = source === "synth" ? 1 : player.audioVolume;
+    applyAudioVolume();
     api.metronomeVolume = synthActive() && player.metronome ? CLICK_VOLUME : 0;
-    // Zur Originalaufnahme gibt es keinen Einzaehler.
-    api.countInVolume = source === "synth" && player.countIn ? CLICK_VOLUME : 0;
+    api.countInVolume = player.countIn && !ownCountIn() ? CLICK_VOLUME : 0;
     applyPitch().catch((e) => events.onError(e));
     if (!synthActive() || !score) return;
     for (const track of score.tracks) {
@@ -185,7 +297,7 @@ export async function createScoreEngine(
     events.onReady(true);
     if (!target?.play) return;
     // Ein neues <audio>-Element laedt noch und wuerde den Start sonst wieder abbrechen.
-    const element = source === "synth" ? undefined : audioElement();
+    const element = source === "synth" || output ? undefined : audioElement();
     if (element && element.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
       element.addEventListener("canplay", () => !destroyed && element === audioElement() && api.play(), { once: true });
     } else api.play();
@@ -199,14 +311,53 @@ export async function createScoreEngine(
 
   function applySource() {
     events.onReady(false);
-    const kind = mode() === "synth" ? "synth" : "recording";
+    const kind = mode() === "synth" ? "synth" : recordingKind();
     if (kind !== playerKind) fontLoaded = false;
     playerKind = kind;
-    api.settings.player.playerMode = MODES[mode()];
+    api.settings.player.playerMode = MODES[recordingKind()][mode()];
     api.updateSettings();
+    if (kind === "media") connectOutput();
     if (synthActive() && soundFont && !fontLoaded) loadFont(soundFont);
     // Ohne neuen Player und ohne Klangpaket meldet sich alphaTab nicht noch einmal.
     else if (api.isReadyForPlayback) finishSwitch();
+  }
+
+  /** Der Anschluss gehoert zum Player und ist nach jedem Wechsel neu zu setzen. */
+  function connectOutput() {
+    const target = api.player?.output as AlphaTabModule.synth.IExternalMediaSynthOutput | undefined;
+    if (target && output) target.handler = output.handler;
+  }
+
+  function reportMediaTime(ms: number) {
+    if (playerKind !== "media") return;
+    (api.player?.output as AlphaTabModule.synth.IExternalMediaSynthOutput | undefined)?.updatePosition(ms);
+  }
+
+  function attachMedia(media: HTMLMediaElement | null) {
+    output?.destroy();
+    output =
+      media &&
+      createMediaOutput(media, {
+        onTime: reportMediaTime,
+        onPause: () => {
+          if (playerKind === "media" && api.playerState === alphaTab.synth.PlayerState.Playing) api.pause();
+        },
+        onEnded: () => {
+          // Die Aufnahme endet vor dem letzten Takt der Noten.
+          if (playerKind !== "media" || api.playerState !== alphaTab.synth.PlayerState.Playing) return;
+          events.onPassFinished();
+          api.pause();
+          api.tickPosition = applyRange();
+          if (player.loop) play();
+        },
+        onError: (error) => events.onError(error),
+      });
+  }
+
+  function applyPoints(points: SyncPoints | null) {
+    score?.applyFlatSyncPoints(points ? flatSyncPoints(playedBars(), points) : filePoints);
+    api.updateSyncPoints();
+    readSyncPoints();
   }
 
   /** Haelt an und merkt sich die Stelle, an der es nach playerReady weitergeht. */
@@ -329,15 +480,8 @@ export async function createScoreEngine(
       display = nextDisplay;
       current = (score.tracks.find(hasTabs) ?? score.tracks[0]).index;
       const hasAudio = Boolean(score.backingTrack?.rawAudioFile);
-      if (hasAudio) {
-        const { MidiFileGenerator } = alphaTab.midi;
-        // Ohne Abgleichpunkte laeuft die Aufnahme im notierten Tempo.
-        const points = MidiFileGenerator.generateSyncPoints(score);
-        syncPoints = (points.length > 1 ? points : MidiFileGenerator.generateSyncPoints(score, true)).map((p) => ({
-          ms: p.syncTime,
-          tick: p.synthTick,
-        }));
-      }
+      filePoints = score.exportFlatSyncPoints();
+      if (hasAudio) readSyncPoints();
       source = hasAudio ? "audio" : "synth";
       applyDisplay();
       applySource();
@@ -347,7 +491,7 @@ export async function createScoreEngine(
         artist: score.artist.trim(),
         header: describeHeader(score),
         tracks: score.tracks.map(describe),
-        bars: score.masterBars.length,
+        barNumbers: barNumbers(score),
         hasAudio,
       };
       return { info, track: current };
@@ -375,6 +519,30 @@ export async function createScoreEngine(
     setSource(next) {
       source = next;
       switchSource();
+    },
+    setRecording(next, nextSource) {
+      suspend();
+      attachMedia(next?.media ?? null);
+      source = nextSource;
+      applyPoints(next?.points ?? null);
+      applySource();
+    },
+    updateSync(points) {
+      const media = output?.media;
+      if (!media) return;
+      const { currentTime, paused } = media;
+      applyPoints(points);
+      // Im Stand wuerde alphaTab die Aufnahme verschieben, hier sollen sich die Noten bewegen.
+      if (paused) {
+        media.currentTime = currentTime;
+        reportMediaTime(currentTime * 1000);
+      }
+    },
+    playedBars,
+    barBoxes() {
+      return (api.boundsLookup?.staffSystems ?? []).flatMap((system) =>
+        system.bars.map((bar) => ({ index: bar.index, x: bar.realBounds.x, y: bar.lineAlignedBounds.y }))
+      );
     },
     playPause() {
       if (cancelCountIn()) events.onPlaying(false);
@@ -421,9 +589,10 @@ export async function createScoreEngine(
     },
     recording() {
       const bytes = score?.backingTrack?.rawAudioFile;
-      if (!bytes) return null;
+      if (!score) return null;
       return {
-        bytes,
+        // Kopie, weil das Entpacken die Daten uebernimmt.
+        bytes: () => (output || !bytes ? null : (bytes.slice().buffer as ArrayBuffer)),
         position: () => interpolate(api.tickPosition, "tick", "ms") / 1000,
         seek(time) {
           api.tickPosition = Math.round(interpolate(time * 1000, "ms", "tick"));
@@ -443,7 +612,7 @@ export async function createScoreEngine(
     },
     setAudioVolume(volume) {
       player.audioVolume = volume;
-      if (source !== "synth") api.masterVolume = volume;
+      if (source !== "synth") applyAudioVolume();
     },
     setTrackVolume(index, volume) {
       mix(index).volume = volume;
@@ -462,6 +631,7 @@ export async function createScoreEngine(
     destroy() {
       destroyed = true;
       cancelCountIn();
+      output?.destroy();
       shifter.destroy();
       api.destroy();
     },

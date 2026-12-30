@@ -17,7 +17,7 @@ const GAP_SEC = 0.18;
  * "1" auf der Eins der letzten drei Takte. Ist der laufende Teil zu kurz,
  * beginnt der Countdown spaeter oder es bleibt beim Namen; ebenso, wenn ein Takt
  * kuerzer ist als die gesprochene Zahl. Keine Ansage beginnt vor dem Ende der vorigen.
- * startTime: Beginn der Wiedergabe, mit Einzaehler negativ.
+ * startTime: Beginn der Wiedergabe, mit Vorzaehler negativ.
  */
 export function announcementCues(
   { bars }: Pick<ScoreTimeline, "bars">,

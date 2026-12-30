@@ -1,11 +1,13 @@
-import { FileAudio, FileMusic, FileText, Lock, Metronome, Users } from "lucide-react";
+import { FileAudio, FileMusic, FileText, FileVideo, Lock, Metronome, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SongAudioPlayer } from "@/components/song-audio-player";
 import { ScoreAudioBadge } from "@/components/score-audio-badge";
 import { ScoreLink } from "@/components/score-link";
 import { StemBadge } from "@/components/stems/stem-badge";
-import { isPlayableAudio } from "@/lib/media";
-import { isScoreFile, practiceHref } from "@/lib/score/files";
+import { SyncBadge } from "@/components/sync-badge";
+import { isPlayableAudio, isPlayableVideo } from "@/lib/media";
+import { canSyncRecording } from "@/lib/score/sync-access";
+import { isScoreFile, practiceHref, syncHref } from "@/lib/score/files";
 import { FileActionsMenu } from "@/components/file-actions-menu";
 import {
   deleteSongFileAction,
@@ -24,11 +26,16 @@ type SongFileItem = {
   /** null, wenn das hochladende Konto inzwischen geloescht wurde (siehe deleteAccountAction) - dann ohne jeden Hinweis auf die Person angezeigt. */
   uploadedBy: { name: string } | null;
   uploadedById: string | null;
+  /** Notendatei, mit der diese Aufnahme synchronisiert ist. */
+  syncedScore?: { id: string; filename: string } | null;
+  /** Aufnahmen, die mit dieser Notendatei synchronisiert sind. */
+  syncedRecordings?: string[];
 };
 
 function fileIcon(filename: string) {
   const ext = filename.split(".").pop()?.toLowerCase();
   if (["mp3", "wav", "ogg", "m4a"].includes(ext ?? "")) return FileAudio;
+  if (isPlayableVideo(filename)) return FileVideo;
   if (ext === "pdf") return FileText;
   return FileMusic;
 }
@@ -73,10 +80,12 @@ export function SongFileList({
   const t = useTranslations("songs.fileList");
   const tUpload = useTranslations("songs.fileUpload");
   const tStems = useTranslations("stems");
+  const tSync = useTranslations("score.sync");
   if (files.length === 0) {
     return <p className="text-sm text-muted">{t("noFiles")}</p>;
   }
 
+  const scoreFiles = files.filter((f) => isScoreFile(f.filename));
   return (
     <div className="space-y-2">
       {files.map((file) => {
@@ -84,7 +93,18 @@ export function SongFileList({
         const canDelete = isAdmin || file.uploadedById === currentUserId;
         const ownStems = stems?.fileId === file.id ? stems : null;
         const isAudio = isPlayableAudio(file.filename, file.mimeType);
+        const isVideo = isPlayableVideo(file.filename);
         const showPlayer = playerEnabled && isAudio;
+        const syncEntries =
+          playerEnabled &&
+          (isAudio || isVideo) &&
+          !file.syncedScore &&
+          canSyncRecording(file, { userId: currentUserId, canEditSong: canManageSong })
+            ? scoreFiles.map((score) => ({
+                label: scoreFiles.length > 1 ? tSync("menuWith", { filename: score.filename }) : tSync("menu"),
+                href: syncHref(bandId, songId, score.id, file.id),
+              }))
+            : [];
         const canSetStage =
           canManageSong &&
           stageFileId !== undefined &&
@@ -116,6 +136,12 @@ export function SongFileList({
                 {t("stageFile")}
               </span>
             )}
+            {playerEnabled && file.syncedScore && (
+              <SyncBadge
+                scoreFilename={file.syncedScore.filename}
+                href={`${practiceHref(bandId, songId, file.syncedScore.id)}?recording=${file.id}`}
+              />
+            )}
             {stemsEnabled && ownStems && <StemBadge count={ownStems.count} />}
             <span className="shrink-0 text-xs text-muted">{formatSize(file.size)}</span>
             <span
@@ -141,7 +167,7 @@ export function SongFileList({
             {playerEnabled && isScoreFile(file.filename) && (
               <ScoreLink href={practiceHref(bandId, songId, file.id)} filename={file.filename} />
             )}
-            {(canDelete || canManageOwnStems || canSetStage) && (
+            {(canDelete || canManageOwnStems || canSetStage || syncEntries.length > 0) && (
               <FileActionsMenu
                 filename={file.filename}
                 edit={canDelete ? {
@@ -169,6 +195,7 @@ export function SongFileList({
                       }
                     : undefined
                 }
+                sync={syncEntries}
                 stage={
                   canSetStage
                     ? { label: t("useForStage"), action: setStageFileAction.bind(null, bandId, songId, file.id) }
@@ -176,13 +203,28 @@ export function SongFileList({
                 }
                 remove={canDelete ? {
                   action: deleteSongFileAction.bind(null, bandId, songId, file.id),
-                  confirmMessage: ownStems
-                    ? `${tStems("deletedWithFile", { count: ownStems.count })}\n\n${t("deleteConfirm")}`
-                    : t("deleteConfirm"),
+                  confirmMessage: [
+                    ownStems && tStems("deletedWithFile", { count: ownStems.count }),
+                    file.syncedRecordings?.length &&
+                      tSync("deletedWithScore", { names: file.syncedRecordings.join(", ") }),
+                    t("deleteConfirm"),
+                  ]
+                    .filter(Boolean)
+                    .join("\n\n"),
                 } : undefined}
               />
             )}
           </div>
+          {playerEnabled && isVideo && (
+            <video
+              controls
+              playsInline
+              preload="metadata"
+              src={`/api/song-files/${file.id}`}
+              aria-label={file.filename}
+              className="mt-2 max-h-80 w-full rounded-md bg-black"
+            />
+          )}
           {showPlayer && (
             <div className="mt-2">
               <SongAudioPlayer

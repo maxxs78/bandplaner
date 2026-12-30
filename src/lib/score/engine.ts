@@ -3,6 +3,7 @@
  * Buehne sprechen nur diese an, nie die Notenbibliothek selbst - so bleibt ein
  * Wechsel der Bibliothek moeglich (Umsetzungsplan-Noten-und-Stems.md, 5.1).
  */
+import type { PlayedBar, SyncPoints } from "@/lib/score/sync";
 
 export type ScoreTrackKind = "tabs" | "notes" | "percussion";
 
@@ -26,15 +27,15 @@ export type ScoreInfo = {
   /** Zeichnet die Seite selbst, das Notenbild enthaelt sie nicht. */
   header: ScoreHeaderLine[];
   tracks: ScoreTrack[];
-  /** Anzahl der Takte im Notenbild. */
-  bars: number;
+  /** Taktnummern wie im Notenblatt; ein Auftakt zaehlt nicht mit. */
+  barNumbers: string[];
   /** In der Datei steckt eine Originalaufnahme. */
   hasAudio: boolean;
 };
 
 export type ScoreView = "tabs" | "both" | "notes";
 export type ScoreLayout = "page" | "horizontal";
-/** Tonquelle: Originalaufnahme aus der Datei, kuenstliche Klaenge oder beides. */
+/** Tonquelle: Aufnahme (aus der Datei oder eigene), kuenstliche Klaenge oder beides. */
 export type ScoreSource = "audio" | "both" | "synth";
 
 /** dark: helle Noten fuer dunklen Grund; den Grund selbst zeichnet die Seite. */
@@ -45,9 +46,10 @@ export type ScorePosition = { timeMs: number; endMs: number; tick: number; endTi
 /** Bereich in Takten, beide ab 1 gezaehlt und einschliesslich. */
 export type ScoreBarRange = { from: number; to: number };
 
-/** Die in der Datei enthaltene Originalaufnahme; Zeiten in Sekunden der Aufnahme. */
+/** Die gewaehlte Aufnahme; Zeiten in Sekunden der Aufnahme. */
 export type ScoreRecording = {
-  bytes: Uint8Array;
+  /** Audiodaten der Aufnahme aus der Notendatei, null bei einer eigenen. */
+  bytes(): ArrayBuffer | null;
   position(): number;
   seek(time: number): void;
   /** Takt an dieser Stelle, ab 1 gezaehlt. */
@@ -75,6 +77,17 @@ export interface ScoreEngine {
   setDisplay(display: ScoreDisplay): void;
   setSoundFont(bytes: Uint8Array): void;
   setSource(source: ScoreSource): void;
+  /**
+   * Eigene Aufnahme, zu der die Noten mitlaufen; null = die aus der Notendatei.
+   * Das Element muss in der Seite stehen und darf nicht erneut verwendet werden.
+   */
+  setRecording(recording: { media: HTMLMediaElement; points: SyncPoints } | null, source: ScoreSource): void;
+  /** Geaenderte Sync-Punkte der eigenen Aufnahme; sie laeuft dabei weiter. */
+  updateSync(points: SyncPoints): void;
+  /** Takte in gespielter Reihenfolge. */
+  playedBars(): PlayedBar[];
+  /** Linke obere Ecke der gezeichneten Takte in Pixeln des Notenbilds. */
+  barBoxes(): { index: number; x: number; y: number }[];
   playPause(): void;
   /** Springt an den Anfang des Stuecks bzw. der Schleife und spielt gegebenenfalls weiter. */
   toStart(): void;
@@ -89,14 +102,14 @@ export interface ScoreEngine {
   readonly canShiftAudio: boolean;
   /** Braucht auch bei reiner Originalaufnahme ein Klangpaket (setSoundFont). */
   setMetronome(on: boolean): void;
-  /** Einen Takt einzaehlen: beim Start und vor jedem Schleifendurchlauf. */
+  /** Vorzaehler: beim Start und vor jedem Schleifendurchlauf. */
   setCountIn(on: boolean): void;
   setLoop(on: boolean): void;
   /** Bereich fuer die Schleife, null = das ganze Stueck. */
   setRange(range: ScoreBarRange | null): void;
-  /** Lautstaerke der Originalaufnahme, 0 bis 1. */
+  /** Lautstaerke der Aufnahme, 0 bis 1. */
   setAudioVolume(volume: number): void;
-  /** null, wenn in der Datei keine Aufnahme steckt. */
+  /** Zugriff auf die jeweils gewaehlte Aufnahme; null, solange keine Datei geladen ist. */
   recording(): ScoreRecording | null;
   setTrackVolume(index: number, volume: number): void;
   setTrackMute(index: number, on: boolean): void;

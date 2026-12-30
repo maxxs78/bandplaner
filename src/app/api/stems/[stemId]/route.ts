@@ -3,7 +3,8 @@ import { checkStorageQuota } from "@/lib/band-storage";
 import { prisma } from "@/lib/prisma";
 import { authorizeStem } from "@/lib/stem-access";
 import { streamStem } from "@/lib/stem-response";
-import { quotaExceededResponse, receiveMp3 } from "@/lib/stem-upload";
+import { receiveMp3 } from "@/lib/stem-upload";
+import { quotaExceededResponse } from "@/lib/upload-stream";
 import { stemStorageUsage } from "@/lib/stems";
 import { deleteStoredFile } from "@/lib/uploads";
 

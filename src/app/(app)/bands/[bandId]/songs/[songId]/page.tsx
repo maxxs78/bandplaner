@@ -36,6 +36,7 @@ import { StemBadge } from "@/components/stems/stem-badge";
 import { canManageStems } from "@/lib/band-permissions";
 import { practiceHref } from "@/lib/score/files";
 import { pickStageFile, stageCandidates } from "@/lib/score/stage-file";
+import { syncedRecordingNames, visibleSync } from "@/lib/score/sync-access";
 import { canSeeSongFile } from "@/lib/song-file-access";
 import { parseCues } from "@/lib/setlist-cues";
 import { getEnabledFeatures } from "@/lib/features";
@@ -63,6 +64,7 @@ export default async function SongDetailPage({
   const features = getEnabledFeatures(membership.band);
   const t = await getTranslations("songs");
   const td = await getTranslations("songs.detail");
+  const tSync = await getTranslations("score.sync");
 
   const song = await prisma.song.findUnique({
     where: { id: songId, bandId },
@@ -72,7 +74,11 @@ export default async function SongDetailPage({
       files: {
         where: isAdmin ? {} : { OR: [{ visibility: "BAND" }, { uploadedById: user.id }] },
         orderBy: { createdAt: "desc" },
-        include: { uploadedBy: { select: { name: true } } },
+        include: {
+          uploadedBy: { select: { name: true } },
+          sync: { include: { scoreFile: true } },
+          syncedRecordings: { include: { recording: true } },
+        },
       },
       proposedBy: { select: { name: true } },
       stemSet: { include: { songFile: true, _count: { select: { stems: true } } } },
@@ -349,7 +355,11 @@ export default async function SongDetailPage({
           <SongFileList
             bandId={bandId}
             songId={songId}
-            files={song.files}
+            files={song.files.map((file) => ({
+              ...file,
+              syncedScore: visibleSync(membership, file)?.scoreFile,
+              syncedRecordings: syncedRecordingNames(membership, file.syncedRecordings, tSync("hiddenRecordings")),
+            }))}
             currentUserId={user.id}
             isAdmin={canManageSongs}
             playerEnabled={features.mediaPlayer}
@@ -363,7 +373,11 @@ export default async function SongDetailPage({
         </div>
         {(canManage || canEditSong) && (
           <div className="mt-4 border-t border-border pt-4">
-            <SongFileUpload action={uploadSongFileAction.bind(null, bandId, songId)} privateOnly={!canEditSong} />
+            <SongFileUpload
+              action={uploadSongFileAction.bind(null, bandId, songId)}
+              songId={songId}
+              privateOnly={!canEditSong}
+            />
           </div>
         )}
         {features.stems && canManageStems(perms) && (

@@ -7,6 +7,16 @@ export function isPlayableAudio(filename: string, mimeType: string) {
   return PLAYABLE_AUDIO_EXTENSIONS.has(extension);
 }
 
+/** Videoformate, die am Song erlaubt sind; welche laufen, haengt vom Browser ab. */
+export const SONG_VIDEO_EXTENSIONS = ["mp4", "webm"];
+
+/** Wie bei den Banddateien. */
+export const MAX_SONG_VIDEO_BYTES = 200 * 1024 * 1024;
+
+export function isPlayableVideo(filename: string) {
+  return SONG_VIDEO_EXTENSIONS.includes(filename.split(".").pop()?.toLowerCase() ?? "");
+}
+
 export type StreamingEmbed = {
   provider: "youtube" | "spotify";
   /** URL fuer das iframe des jeweiligen offiziellen Players. */

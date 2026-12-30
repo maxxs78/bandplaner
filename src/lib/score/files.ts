@@ -10,3 +10,9 @@ export function practiceHref(bandId: string, songId: string, fileId: string, fro
   const href = `/bands/${bandId}/songs/${songId}/practice/${fileId}`;
   return from ? `${href}?from=${encodeURIComponent(from)}` : href;
 }
+
+/** Notenseite, die eine Aufnahme mit diesen Noten synchronisiert. */
+export function syncHref(bandId: string, songId: string, scoreFileId: string, recordingId: string, from?: string) {
+  const href = practiceHref(bandId, songId, scoreFileId, from);
+  return `${href}${from ? "&" : "?"}sync=${recordingId}`;
+}

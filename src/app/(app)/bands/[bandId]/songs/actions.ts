@@ -104,7 +104,6 @@ async function parseSongForm(formData: FormData) {
     album: formData.get("album") || undefined,
     cast: formData.get("cast") || undefined,
     countInBeats: formData.get("countInBeats") || "",
-    clickOffsetMs: formData.get("clickOffsetMs") || "",
     releaseYear: formData.get("releaseYear") || "",
     status: formData.get("status"),
     lyrics: formData.get("lyrics") || undefined,
@@ -197,7 +196,6 @@ export async function createSongAction(
       album: d.album || null,
       cast: d.cast || null,
       countInBeats: d.countInBeats === "" ? null : d.countInBeats,
-      clickOffsetMs: d.clickOffsetMs === "" ? null : d.clickOffsetMs,
       releaseYear: d.releaseYear === "" ? null : d.releaseYear,
       status: isAdmin ? (d.status as SongStatus) : "PROPOSED",
       lyrics: d.lyrics || null,
@@ -322,7 +320,6 @@ export async function updateSongAction(
       album: d.album || null,
       cast: d.cast || null,
       countInBeats: d.countInBeats === "" ? null : d.countInBeats,
-      clickOffsetMs: d.clickOffsetMs === "" ? null : d.clickOffsetMs,
       releaseYear: d.releaseYear === "" ? null : d.releaseYear,
       status,
       // "Abgelehnt"-Markierung nur relevant, solange der Song archiviert bleibt
@@ -639,35 +636,6 @@ export async function updateSongBpmAction(
   }
 
   await prisma.song.update({ where: { id: songId, bandId }, data: { bpm } });
-  revalidatePath(`/bands/${bandId}/songs/${songId}`);
-  return undefined;
-}
-
-/**
- * Übernimmt die im Übungsmodus eingestellten Klick-Spur-Parameter (Einzähler-
- * Schläge, Feinversatz des Downbeats) dauerhaft in die Songdaten.
- */
-export async function updateSongClickSettingsAction(
-  bandId: string,
-  songId: string,
-  settings: { countInBeats?: number | null; clickOffsetMs?: number | null }
-): Promise<{ error?: string } | undefined> {
-  const { can } = await requireMembership(bandId);
-  if (!can("songs", "EDIT")) {
-    const t = await getTranslations("songs.actions");
-    return { error: t("noPermission") };
-  }
-
-  const data: { countInBeats?: number | null; clickOffsetMs?: number | null } = {};
-  if (settings.countInBeats !== undefined) {
-    const n = settings.countInBeats;
-    data.countInBeats = n === null ? null : Math.max(0, Math.min(16, Math.round(n)));
-  }
-  if (settings.clickOffsetMs !== undefined) {
-    const n = settings.clickOffsetMs;
-    data.clickOffsetMs = n === null ? null : Math.max(-2000, Math.min(2000, Math.round(n)));
-  }
-  await prisma.song.update({ where: { id: songId, bandId }, data });
   revalidatePath(`/bands/${bandId}/songs/${songId}`);
   return undefined;
 }

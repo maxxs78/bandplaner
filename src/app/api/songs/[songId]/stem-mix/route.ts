@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { checkStorageQuota } from "@/lib/band-storage";
 import { prisma } from "@/lib/prisma";
 import { authorizeStemUpload } from "@/lib/stem-access";
-import { quotaExceededResponse, receiveMp3 } from "@/lib/stem-upload";
+import { receiveMp3 } from "@/lib/stem-upload";
+import { quotaExceededResponse } from "@/lib/upload-stream";
 
 /**
  * Spuren ohne vorhandene Audiodatei: nimmt den im Browser daraus gemischten Mix

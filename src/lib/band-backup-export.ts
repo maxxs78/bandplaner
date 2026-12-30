@@ -56,6 +56,7 @@ export async function buildBandBackupArchive(
     songLinks,
     songFiles,
     stemSets,
+    scoreSyncs,
     songNotes,
     practiceLoops,
     stageTracks,
@@ -96,6 +97,7 @@ export async function buildBandBackupArchive(
     prisma.songLink.findMany({ where: { song: { bandId } } }),
     prisma.songFile.findMany({ where: { song: { bandId } } }),
     prisma.stemSet.findMany({ where: { song: { bandId } }, include: { stems: { orderBy: { order: "asc" } } } }),
+    prisma.scoreSync.findMany({ where: { recording: { song: { bandId } } } }),
     prisma.songNote.findMany({ where: { song: { bandId } } }),
     prisma.practiceLoop.findMany({ where: { song: { bandId } } }),
     prisma.stageTrack.findMany({ where: { song: { bandId } } }),
@@ -308,6 +310,16 @@ export async function buildBandBackupArchive(
             ]
           : []
       ),
+    })),
+    scoreSyncs: scoreSyncs.map((s) => ({
+      recordingId: s.recordingId,
+      scoreFileId: s.scoreFileId,
+      anchors: s.anchors,
+      steady: s.steady,
+      grid: s.grid,
+      createdAt: s.createdAt.toISOString(),
+      updatedAt: s.updatedAt.toISOString(),
+      updatedById: s.updatedById,
     })),
     songNotes: songNotes.map((n) => ({
       id: n.id,

@@ -248,7 +248,7 @@ export function StageView({ packet }: { packet: StagePacket }) {
         action = () => nudgeBpm(e.key === "ArrowUp" ? 1 : -1);
         repeatable = true;
       } else if (e.key === "r" || e.key === "R") {
-        action = () => running && start({ countIn: false });
+        action = () => running && start({ countIn: 0 });
       }
       if (!action) return;
       e.preventDefault();
@@ -507,7 +507,7 @@ export function StageView({ packet }: { packet: StagePacket }) {
           {running ? t("stop") : t("start")}
         </Button>
         {running && (
-          <Button variant="secondary" className="py-3" aria-label={t("restart")} title={t("restart")} onClick={() => start({ countIn: false })}>
+          <Button variant="secondary" className="py-3" aria-label={t("restart")} title={t("restart")} onClick={() => start({ countIn: 0 })}>
             <SkipBack className="h-5 w-5" />
             1
           </Button>

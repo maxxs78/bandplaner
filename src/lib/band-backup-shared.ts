@@ -203,6 +203,18 @@ export interface BackupStemSet {
   }[];
 }
 
+/** Sync-Punkte einer Aufnahme; anchors, grid: JSON wie in ScoreSync. */
+export interface BackupScoreSync {
+  recordingId: string;
+  scoreFileId: string;
+  anchors: string;
+  steady: boolean;
+  grid: string;
+  createdAt: string;
+  updatedAt: string;
+  updatedById: string | null;
+}
+
 export interface BackupSongNote {
   id: string;
   songId: string;
@@ -514,6 +526,8 @@ export interface BackupManifest {
   songFiles: BackupSongFile[];
   /** Fehlt in aelteren Backups. */
   stemSets?: BackupStemSet[];
+  /** Fehlt in aelteren Backups. */
+  scoreSyncs?: BackupScoreSync[];
   songNotes: BackupSongNote[];
   practiceLoops: BackupPracticeLoop[];
   /** Fehlt in aelteren Backups. */

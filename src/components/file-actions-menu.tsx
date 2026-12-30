@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Layers, Metronome, MoreHorizontal, Pencil, Trash2, Unlink, X } from "lucide-react";
+import Link from "next/link";
+import { Layers, ListMusic, Metronome, MoreHorizontal, Pencil, Trash2, Unlink, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
@@ -22,6 +23,7 @@ export function FileActionsMenu({
   edit,
   unlink,
   stems,
+  sync,
   stage,
   remove,
 }: {
@@ -30,6 +32,8 @@ export function FileActionsMenu({
   unlink?: ConfirmedAction;
   /** Getrennte Spuren zu einer Audiodatei; nur mit dem passenden Recht. */
   stems?: { upload: StemUploadProps; remove?: ConfirmedAction };
+  /** Aufnahme mit einer Notendatei synchronisieren, ein Eintrag je Notendatei. */
+  sync?: { label: string; href: string }[];
   /** Notendatei fuer Metronom und Buehne festlegen. */
   stage?: Omit<ConfirmedAction, "confirmMessage">;
   remove?: Omit<ConfirmedAction, "label">;
@@ -125,6 +129,12 @@ export function FileActionsMenu({
               {tStems("upload.title")}
             </button>
           )}
+          {sync?.map((entry) => (
+            <Link key={entry.href} href={entry.href} className={`${itemClass} text-foreground`}>
+              <ListMusic className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+              <span className="min-w-0 break-words">{entry.label}</span>
+            </Link>
+          ))}
           {stage && (
             <button
               type="button"
@@ -138,7 +148,7 @@ export function FileActionsMenu({
               {stage.label}
             </button>
           )}
-          {(edit || unlink || stems || stage) && (remove || stems?.remove) && <div className="my-1 border-t border-border" />}
+          {(edit || unlink || stems || sync?.length || stage) && (remove || stems?.remove) && <div className="my-1 border-t border-border" />}
           {stems?.remove && (
             <button type="button" className={`${itemClass} text-danger`} onClick={() => run(stems.remove!)}>
               <Layers className="h-4 w-4" aria-hidden />

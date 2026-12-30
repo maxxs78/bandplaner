@@ -138,6 +138,7 @@ model User {
   rehearsalSongsAdded               RehearsalSong[]              @relation("RehearsalSongAddedBy")
   practiceLoopsCreated              PracticeLoop[]               @relation("PracticeLoopCreatedBy")
   stemSetsCreated                   StemSet[]
+  scoreSyncsUpdated                 ScoreSync[]
 
   passwordResetTokens PasswordResetToken[]
   pushSubscriptions   PushSubscription[]
@@ -637,9 +638,8 @@ model Song {
   /// Vorzähler-Schläge im Übungsmodus (Klick vor Wiedergabe-/Loop-Start), z. B. 3
   /// oder 4. null/0 = kein Einzähler. Grundwert kommt sonst aus der Taktart.
   countInBeats     Int?
-  /// Feinversatz der Klick-Spur zum Song-Anfang in Millisekunden (Downbeat-Phase).
-  /// Wird beim Analysieren automatisch aus der Beat-Erkennung vorbelegt, im
-  /// Übungsmodus manuell nachjustierbar und übernehmbar.
+  /// Frueherer Feinversatz der Klick-Spur in Millisekunden. Wird nicht mehr
+  /// ausgewertet: Der Klick folgt jetzt den Sync-Punkten (siehe ScoreSync).
   clickOffsetMs    Int?
   /// Betonungsmuster des Metronoms, eine Ziffer je Zählzeit: 2 = betont,
   /// 1 = normal, 0 = stumm, z. B. "0101". null = nur die Eins betont.
@@ -750,6 +750,36 @@ model SongFile {
   uploadedById String?
 
   stemSets StemSet[]
+
+  /// Sync-Punkte dieser Aufnahme (Audio- oder Videodatei)
+  sync             ScoreSync?  @relation("SyncedRecording")
+  /// Aufnahmen, die mit dieser Notendatei synchronisiert sind
+  syncedRecordings ScoreSync[] @relation("SyncedScore")
+}
+
+/// Abgleich einer Aufnahme mit den Noten: hoechstens einer je Audio- oder
+/// Videodatei, deshalb mit deren ID als Schluessel. Bezieht sich immer auf die
+/// Originaldatei; getrennte Spuren haben dieselbe Zeitachse.
+model ScoreSync {
+  recording   SongFile @relation("SyncedRecording", fields: [recordingId], references: [id], onDelete: Cascade)
+  recordingId String   @id
+  scoreFile   SongFile @relation("SyncedScore", fields: [scoreFileId], references: [id], onDelete: Cascade)
+  scoreFileId String
+
+  /// JSON: gesetzte Punkte als [Stelle in der gespielten Taktfolge, Millisekunden]
+  anchors String
+  /// Gleichmaessiges Tempo ueber alle Punkte statt jedem Punkt zu folgen
+  steady  Boolean @default(false)
+  /// JSON: daraus berechnetes Taktraster (siehe BarGrid in src/lib/score/sync.ts),
+  /// damit Klick und Vorzaehler ohne die Notendatei auskommen
+  grid    String
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  updatedBy   User?    @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedById String?
+
+  @@index([scoreFileId])
 }
 
 /// Getrennte Spuren (Stems) einer Audiodatei. Die Datei selbst liegt getrennt

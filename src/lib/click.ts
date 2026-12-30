@@ -1,5 +1,10 @@
 /** Kurzer synthetischer Klick zum Zeitpunkt "when" (Kontextzeit). */
-export function playClick(context: AudioContext, when: number, accent: boolean) {
+export function playClick(
+  context: AudioContext,
+  when: number,
+  accent: boolean,
+  destination: AudioNode = context.destination
+) {
   const osc = context.createOscillator();
   const gain = context.createGain();
   osc.type = "square";
@@ -9,7 +14,7 @@ export function playClick(context: AudioContext, when: number, accent: boolean) 
   gain.gain.exponentialRampToValueAtTime(vol, when + 0.001);
   gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
   osc.connect(gain);
-  gain.connect(context.destination);
+  gain.connect(destination);
   osc.start(when);
   osc.stop(when + 0.06);
 }

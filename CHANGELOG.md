@@ -79,7 +79,8 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
   accounts*. It can then be chosen in practice mode for score files.
 - **Spoken section announcements** – the stage display can announce the next song section
   in German or English and count down the last three bars ("Chorus in", "3", "2", "1").
-  The sections come from the score file. Off by default. Choose a male or female voice
+  The sections come from the score file; a section repeated by repeat signs is announced
+  only once. Off by default. Choose a male or female voice
   for each language. The free Piper voice (63 MB each) is
   downloaded from Hugging Face once per device, only after a tap; the announcements are
   then created on the device and also work without a connection.
@@ -88,8 +89,19 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 - The song list shows at a glance which songs have audio files, score files and stems.
   Recordings embedded in a score file count as audio.
 
+- **Sync recordings with the score** – audio and video files of a song can run together
+  with its score, with a video shown next to the notes. Set the bars on a timeline with
+  waveform, by dragging or by tapping along; several recordings can use the same score.
+  Requires the right to edit songs, or your own private recording. Sync points are part
+  of band backups and the personal data export.
+- **Videos on songs** – MP4 and WebM up to 200 MB, played right on the song page.
+- The count-in of the metronome and the stage display can be one or two bars.
+
 ### Changed
 
+- **Click and count-in in practice mode follow the sync points** and are therefore only
+  available for recordings synced with a score. The *click offset* setting is gone;
+  existing values are kept in backups but no longer used. Tempo detection is unchanged.
 - **Practice mode now has its own full-screen page**, the same for audio files and sheet
   music: tempo, pitch, metronome, count-in, loop, saved sections and tempo staircase work
   in both. If a song has several audio or score files, you switch between them at the top.
@@ -104,6 +116,10 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 
 ### Fixed
 
+- Bar numbers in practice mode match the printed ones in pieces with a pickup bar.
+- With a changed pitch, the metronome and cursor of a score no longer run ahead of the
+  recording by the audio delay of the device.
+- The click in practice mode no longer falls silent after the first pass of a loop.
 - The storage limit per band is now also checked when uploading song files. Until
   now it only applied to files uploaded in the band's file area.
 - Deleting a song now also removes its files and cover image from the disk.

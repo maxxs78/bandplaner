@@ -26,6 +26,8 @@ export type PedalMode = (typeof PEDAL_MODES)[number];
 export const STRIP_VIEWS = ["off", "tabs", "notes", "both"] as const;
 export type StripView = (typeof STRIP_VIEWS)[number];
 export const STRIP_ZOOMS = [0.8, 1, 1.3, 1.6, 2] as const;
+export const COUNT_IN_BARS = [0, 1, 2] as const;
+export type CountInBars = (typeof COUNT_IN_BARS)[number];
 export const MIN_DISPLAY_OFFSET_MS = -100;
 export const MAX_DISPLAY_OFFSET_MS = 500;
 
@@ -34,7 +36,8 @@ export type MetronomePrefs = {
   accentVolume: number;
   normalVolume: number;
   subVolume: number;
-  countIn: boolean;
+  /** Vorzaehler in Takten, 0 = aus. */
+  countIn: CountInBars;
   /** Schlagzeug aus der Notendatei statt des Klicks oder dazu. */
   drumMode: DrumMode;
   drumVolume: number;
@@ -62,7 +65,7 @@ const DEFAULT_PREFS: MetronomePrefs = {
   accentVolume: 1,
   normalVolume: 0.6,
   subVolume: 0.3,
-  countIn: false,
+  countIn: 0,
   drumMode: "click",
   drumVolume: 0.8,
   displayOffsetMs: 0,
@@ -95,7 +98,8 @@ function parsePrefs(raw: string | null): MetronomePrefs {
     accentVolume: within(data.accentVolume, 0, 1, DEFAULT_PREFS.accentVolume),
     normalVolume: within(data.normalVolume, 0, 1, DEFAULT_PREFS.normalVolume),
     subVolume: within(data.subVolume, 0, 1, DEFAULT_PREFS.subVolume),
-    countIn: data.countIn === true,
+    // Frueher nur an oder aus.
+    countIn: data.countIn === true ? 1 : (COUNT_IN_BARS.find((n) => n === data.countIn) ?? DEFAULT_PREFS.countIn),
     drumMode: DRUM_MODES.find((m) => m === data.drumMode) ?? DEFAULT_PREFS.drumMode,
     drumVolume: within(data.drumVolume, 0, 1, DEFAULT_PREFS.drumVolume),
     displayOffsetMs: within(data.displayOffsetMs, MIN_DISPLAY_OFFSET_MS, MAX_DISPLAY_OFFSET_MS, 0),
@@ -165,7 +169,7 @@ export function useMetronome({
 }: {
   bpm: number | null;
   meter: Meter;
-  /** Song.countInBeats; null/0 = ein Takt. */
+  /** Song.countInBeats: Zaehlzeiten statt des einen Takts; null/0 = ein Takt. */
   countInBeats: number | null;
   prefs: MetronomePrefs;
   /** Ablauf aus der Notendatei; ohne sie laeuft der Klick endlos in der Taktart des Songs. */
@@ -215,7 +219,7 @@ export function useMetronome({
   }
 
   /** Startet (neu) auf der Eins; aus einer Nutzeraktion heraus aufzurufen. */
-  function start({ countIn = prefs.countIn }: { countIn?: boolean } = {}) {
+  function start({ countIn = prefs.countIn }: { countIn?: CountInBars } = {}) {
     if (!config) return;
     announceMetronomeStart();
     const engine = (engineRef.current ??= new MetronomeEngine(config));
@@ -223,8 +227,7 @@ export function useMetronome({
     setFailed(false);
     setVisible(null);
     setRunning(true);
-    const beats = countInBeats && countInBeats > 0 ? countInBeats : meter.beats;
-    engine.start(countIn ? beats : 0, countIn && (countInBeats ?? null)).catch(() => {
+    engine.start(countIn ? { beats: countInBeats, bars: countIn } : null).catch(() => {
       setRunning(false);
       setFailed(true);
     });

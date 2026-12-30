@@ -52,6 +52,7 @@ export async function GET() {
     setlistItemEventAnnotations,
     uploadedSongFiles,
     createdStemSets,
+    updatedScoreSyncs,
     uploadedBandFiles,
     ownedEquipment,
     responsibleForEquipment,
@@ -221,6 +222,15 @@ export async function GET() {
       },
       orderBy: { createdAt: "asc" },
     }),
+    prisma.scoreSync.findMany({
+      where: { updatedById: userId },
+      select: {
+        updatedAt: true,
+        recording: { select: { filename: true, song: { select: { title: true, band: { select: { name: true } } } } } },
+        scoreFile: { select: { filename: true } },
+      },
+      orderBy: { updatedAt: "asc" },
+    }),
     prisma.bandFile.findMany({
       where: { uploadedById: userId },
       select: {
@@ -341,6 +351,7 @@ export async function GET() {
     hochgeladeneDateien: {
       songDateien: uploadedSongFiles,
       getrennteSpuren: createdStemSets,
+      synchronisierteAufnahmen: updatedScoreSyncs,
       bandDateien: uploadedBandFiles,
     },
     equipment: {

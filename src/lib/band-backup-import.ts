@@ -6,6 +6,7 @@ import { Transform } from "stream";
 import path from "path";
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { readBarGrid, readSyncPoints } from "@/lib/score/sync-access";
 import { toStemRole } from "@/lib/stem-roles";
 import { resolveStoredFilePath } from "@/lib/uploads";
 import {
@@ -246,6 +247,7 @@ async function createBandFromManifest(
   manifest.songs.forEach((s) => collect(s.proposedById));
   manifest.songFiles.forEach((f) => collect(f.uploadedById));
   (manifest.stemSets ?? []).forEach((s) => collect(s.createdById));
+  (manifest.scoreSyncs ?? []).forEach((s) => collect(s.updatedById));
   manifest.songNotes.forEach((n) => collect(n.userId));
   manifest.stageTracks?.forEach((s) => collect(s.userId));
   manifest.practiceLoops.forEach((p) => collect(p.createdById));
@@ -528,6 +530,27 @@ async function createBandFromManifest(
       },
     });
     inc(rowCounts, "stemSets");
+  }
+  for (const s of manifest.scoreSyncs ?? []) {
+    const recording = songFiles.get(s.recordingId);
+    const scoreFile = songFiles.get(s.scoreFileId);
+    if (!recording || recording.songId !== scoreFile?.songId || !readSyncPoints(s) || !readBarGrid(s)) {
+      inc(droppedRows, "scoreSyncs");
+      continue;
+    }
+    await tx.scoreSync.create({
+      data: {
+        recordingId: recording.id,
+        scoreFileId: scoreFile.id,
+        anchors: s.anchors,
+        steady: s.steady,
+        grid: s.grid,
+        createdAt: new Date(s.createdAt),
+        updatedAt: new Date(s.updatedAt),
+        updatedById: remapUser(s.updatedById),
+      },
+    });
+    inc(rowCounts, "scoreSyncs");
   }
   for (const n of manifest.songNotes) {
     const songId = songIdMap.get(n.songId);

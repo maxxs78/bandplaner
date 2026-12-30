@@ -16,7 +16,7 @@ export type TimelineBar = {
   endTick: number;
   numerator: number;
   denominator: number;
-  /** Name des Songteils, der hier beginnt. */
+  /** Name des Songteils, der hier beginnt; null auch bei weiteren Durchgaengen durch ein Wiederholungszeichen. */
   section: string | null;
   /** In diesem Takt klingt Schlagzeug. */
   drums: boolean;
@@ -48,7 +48,7 @@ export function beatQuarters(timeSignature: string | null | undefined, meter: Pi
   return [1, 2, 4, 8, 16, 32].includes(denominator) ? 4 / denominator : 1;
 }
 
-function barBeats(bar: TimelineBar, beatUnit: Meter["beatUnit"]) {
+export function barBeats(bar: TimelineBar, beatUnit: Meter["beatUnit"]) {
   const dotted = beatUnit === "DOTTED" && isCompoundMeter(`${bar.numerator}/${bar.denominator}`);
   return dotted
     ? { count: bar.numerator / 3, ticks: TICKS_PER_QUARTER * 1.5 }
@@ -78,23 +78,25 @@ export function timelineBeats(timeline: ScoreTimeline, meter: Pick<Meter, "patte
 }
 
 /**
- * Einzaehler vor dem ersten Takt: Zeiten (negativ) und angezeigte Zaehlzeit.
- * Ohne ausdrueckliche Anzahl zaehlt er einen Takt; ein Auftakt ergaenzt ihn dann.
+ * Vorzaehler vor dem ersten Takt: Zeiten (negativ) und angezeigte Zaehlzeit.
+ * Zaehlt einen Takt oder die ausdruecklich gewuenschte Anzahl, bei bars = 2 immer
+ * zwei Takte; ein Auftakt ergaenzt den letzten Takt.
  */
 export function countInBeats(
   timeline: ScoreTimeline,
   meter: Pick<Meter, "beatUnit">,
-  requested: number | null
+  requested: number | null,
+  bars: 1 | 2 = 1
 ): { time: number; beat: number }[] {
   const first = timeline.bars[0];
   if (!first) return [];
   const { count, ticks } = barBeats(first, meter.beatUnit);
   const length = first.endTick - first.startTick;
   const pickup = length < count * ticks - 1 ? length / ticks : 0;
-  let wanted = requested && requested > 0 ? requested : 0;
+  let wanted = requested && requested > 0 && bars === 1 ? requested : 0;
   if (!wanted) {
     wanted = Math.ceil(count - pickup);
-    if (wanted < 2) wanted += count;
+    if (wanted < 2 || bars === 2) wanted += count;
   }
   const beatSec = timeline.toTime(first.startTick + ticks) - timeline.toTime(first.startTick);
   // Raster an der ersten vollen Eins ausrichten, damit ein Auftakt richtig sitzt.

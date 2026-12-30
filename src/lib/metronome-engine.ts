@@ -119,9 +119,9 @@ export class MetronomeEngine {
 
   /**
    * Muss aus einer Nutzeraktion heraus aufgerufen werden (Autoplay-Sperre).
-   * scoreCountIn: Zaehlzeiten vor einer Notendatei, null = ein Takt, false = keine.
+   * countIn: ein Takt, eine eigene Anzahl Zaehlzeiten (beats) oder zwei Takte; null = kein Vorzaehler.
    */
-  async start(countInTotal = 0, scoreCountIn: number | null | false = false) {
+  async start(countIn: { beats: number | null; bars: 1 | 2 } | null = null) {
     this.stop();
     const run = this.run;
     const context = (this.context ??= this.createContext());
@@ -132,8 +132,9 @@ export class MetronomeEngine {
     this.output.connect(context.destination);
     this.timeline = this.config.score?.timeline ?? null;
     this.beatIndex = 0;
-    this.countInTotal = countInTotal;
-    this.countInLeft = countInTotal;
+    const barLength = this.config.pattern.length;
+    this.countInTotal = !countIn ? 0 : countIn.bars === 2 ? 2 * barLength : countIn.beats || barLength;
+    this.countInLeft = this.countInTotal;
     this.nextBeatTime = context.currentTime + START_DELAY_SEC;
     if (this.timeline) {
       this.drumOutput = context.createGain();
@@ -145,8 +146,9 @@ export class MetronomeEngine {
       this.cues = null;
       this.announced.clear();
       this.readBeats();
-      this.countIn =
-        scoreCountIn === false ? [] : countInBeats(this.timeline, { beatUnit: this.config.beatUnit ?? null }, scoreCountIn);
+      this.countIn = countIn
+        ? countInBeats(this.timeline, { beatUnit: this.config.beatUnit ?? null }, countIn.beats, countIn.bars)
+        : [];
       this.songTime = this.countIn[0]?.time ?? 0;
       this.audioTime = this.nextBeatTime;
       this.segments = [];
@@ -195,7 +197,7 @@ export class MetronomeEngine {
     return this.visible;
   }
 
-  /** Gerade zu hoerende Stelle im Song (Einzaehler: negativ); null ohne Notendatei. */
+  /** Gerade zu hoerende Stelle im Song (Vorzaehler: negativ); null ohne Notendatei. */
   songPosition(offsetSec = 0): number | null {
     const context = this.context;
     if (!context || !this.timeline || this.segments.length === 0) return null;
