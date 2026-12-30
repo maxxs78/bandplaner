@@ -11,7 +11,6 @@ export type BandFeatureFlags = Pick<
   | "locationsEnabled"
   | "rehearsalTrackingEnabled"
   | "metronomeEnabled"
-  | "scoreViewerEnabled"
   | "chatEnabled"
   | "datePollsEnabled"
 >;
@@ -26,7 +25,6 @@ export type EnabledFeatures = {
   locations: boolean;
   rehearsalTracking: boolean;
   metronome: boolean;
-  scoreViewer: boolean;
   chat: boolean;
   datePolls: boolean;
 };
@@ -50,7 +48,6 @@ export function getEnabledFeatures(band: BandFeatureFlags): EnabledFeatures {
     locations: band.locationsEnabled,
     rehearsalTracking: band.rehearsalTrackingEnabled,
     metronome: band.metronomeEnabled,
-    scoreViewer: band.scoreViewerEnabled,
     chat: band.chatEnabled,
     datePolls: band.datePollsEnabled,
   };

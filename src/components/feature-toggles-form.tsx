@@ -20,7 +20,6 @@ export function FeatureTogglesForm({
   initialLocationsEnabled,
   initialRehearsalTrackingEnabled,
   initialMetronomeEnabled,
-  initialScoreViewerEnabled,
   initialChatEnabled,
   initialDatePollsEnabled,
 }: {
@@ -35,7 +34,6 @@ export function FeatureTogglesForm({
   initialLocationsEnabled: boolean;
   initialRehearsalTrackingEnabled: boolean;
   initialMetronomeEnabled: boolean;
-  initialScoreViewerEnabled: boolean;
   initialChatEnabled: boolean;
   initialDatePollsEnabled: boolean;
 }) {
@@ -50,7 +48,6 @@ export function FeatureTogglesForm({
   const [locationsEnabled, setLocationsEnabled] = useState(initialLocationsEnabled);
   const [rehearsalTrackingEnabled, setRehearsalTrackingEnabled] = useState(initialRehearsalTrackingEnabled);
   const [metronomeEnabled, setMetronomeEnabled] = useState(initialMetronomeEnabled);
-  const [scoreViewerEnabled, setScoreViewerEnabled] = useState(initialScoreViewerEnabled);
   const [chatEnabled, setChatEnabled] = useState(initialChatEnabled);
   const [datePollsEnabled, setDatePollsEnabled] = useState(initialDatePollsEnabled);
   const t = useTranslations("bandSettings");
@@ -155,13 +152,6 @@ export function FeatureTogglesForm({
         description={t("features.metronome.description")}
         checked={metronomeEnabled}
         onChange={setMetronomeEnabled}
-      />
-      <ToggleRow
-        name="scoreViewerEnabled"
-        label={t("features.scoreViewer.label")}
-        description={t("features.scoreViewer.description")}
-        checked={scoreViewerEnabled}
-        onChange={setScoreViewerEnabled}
       />
       <ToggleRow
         name="locationsEnabled"

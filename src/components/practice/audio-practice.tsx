@@ -2,40 +2,32 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Minus,
-  Pause,
-  Play,
-  Plus,
-  RotateCcw,
-  SkipBack,
-  SkipForward,
-  SlidersHorizontal,
-  Square,
-  Timer,
-  Trash2,
-  Wand2,
-  X,
-} from "lucide-react";
+import { Minus, Plus, RotateCcw, Wand2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { transposeKey, keysMatch, keySemitoneDiff } from "@/lib/music-key";
+import {
+  ControlBar,
+  MAX_SEMITONES,
+  SavedSections,
+  StaircaseSettings,
+  useSpaceKey,
+  useStaircase,
+  type ActionResult,
+} from "@/components/practice/practice-controls";
+import { PracticeShell, type PracticeSong } from "@/components/practice/practice-shell";
+import { Waveform } from "@/components/practice/waveform";
+import { playClick as scheduleClick } from "@/lib/click";
+import { computePeaks } from "@/lib/waveform";
+import { keysMatch, keySemitoneDiff } from "@/lib/music-key";
 import { resolveMeter } from "@/lib/metronome";
 import { announcePlayerStart, onMetronomeStart } from "@/lib/audio-focus";
 import { detectKey, type DetectedKey } from "@/lib/key-detection";
 import { updateSongKeyAction, updateSongBpmAction } from "@/app/(app)/bands/[bandId]/songs/actions";
 
 const WORKLET_URL = "/audio-worklet/soundtouch-processor.js";
-const MIN_TEMPO = 0.5;
-const MAX_TEMPO = 1.5;
-const MAX_SEMITONES = 12;
 // Deckt vom langsamen Ballad-Tempo bis zu schnellem Punk/Metal praktisch alles ab,
 // was bei einer Bandprobe realistisch vorkommt.
 const BPM_DETECTION_RANGE = { minTempo: 60, maxTempo: 200 };
-// Kleinste Ziehbewegung in der Wellenform, die noch als Loop-Auswahl statt als
-// einfacher Klick zum Springen gilt (in CSS-Pixeln der angezeigten Breite).
-const DRAG_THRESHOLD_PX = 4;
 
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -52,42 +44,20 @@ function formatTimeMs(seconds: number) {
   return `${m}:${s.toString().padStart(2, "0")}.${ms.toString().padStart(3, "0")}`;
 }
 
-/** Reduziert den AudioBuffer auf Min/Max-Werte je Pixelspalte fuer die Wellenform. */
-function computePeaks(buffer: AudioBuffer, columns: number) {
-  const channel = buffer.getChannelData(0);
-  const blockSize = Math.floor(channel.length / columns) || 1;
-  const peaks = new Float32Array(columns * 2);
-
-  for (let i = 0; i < columns; i++) {
-    let min = 0;
-    let max = 0;
-    const start = i * blockSize;
-    for (let j = 0; j < blockSize; j++) {
-      const value = channel[start + j] ?? 0;
-      if (value < min) min = value;
-      if (value > max) max = value;
-    }
-    peaks[i * 2] = min;
-    peaks[i * 2 + 1] = max;
-  }
-  return peaks;
-}
-
-export type PracticeLoopItem = {
+type Section = {
   id: string;
   name: string;
-  startSec: number;
-  endSec: number;
+  startSec: number | null;
+  endSec: number | null;
   canDelete: boolean;
 };
 
-export function PracticePlayer({
-  src,
-  songKey,
-  playedKey,
+/** Uebungsmodus fuer Audiodateien. */
+export function AudioPractice({
+  song,
+  fileId,
+  fileUrl: src,
   songBpm,
-  bandId,
-  songId,
   keyDetectionEnabled,
   timeSignature,
   countInBeats,
@@ -95,22 +65,16 @@ export function PracticePlayer({
   clickPattern,
   clickBeatUnit,
   canManageSong = false,
-  practiceLoops = [],
-  saveLoopAction,
-  deleteLoopAction,
+  sections,
+  saveSectionAction,
+  deleteSectionAction,
   saveClickSettingsAction,
-  onClose,
 }: {
-  src: string;
-  /** Bandweit hinterlegte Tonart des Songs (freies Kurzschreibweise-Format, z. B. "Am"). */
-  songKey?: string | null;
-  /** Abweichende Tonart, in der die Band den Song tatsächlich spielt (Song.playedKey) -
-   * wird beim Öffnen automatisch als Tonhöhenversatz voreingestellt. */
-  playedKey?: string | null;
+  song: PracticeSong;
+  fileId: string;
+  fileUrl: string;
   /** Bandweit hinterlegtes Grundtempo des Songs. */
   songBpm?: number | null;
-  bandId: string;
-  songId: string;
   keyDetectionEnabled?: boolean;
   timeSignature?: string | null;
   /** Song.countInBeats - Vorzähler-Schläge (null/0 = Grundwert aus Taktart). */
@@ -123,19 +87,15 @@ export function PracticePlayer({
   /** Darf der Nutzer die Klick-Einstellungen dauerhaft am Song speichern? */
   canManageSong?: boolean;
   /** Bandweit gespeicherte Übungsabschnitte. */
-  practiceLoops?: PracticeLoopItem[];
-  saveLoopAction?: (input: {
-    name: string;
-    startSec: number;
-    endSec: number;
-  }) => Promise<{ error?: string; id?: string } | undefined>;
-  deleteLoopAction?: (loopId: string) => Promise<{ error?: string } | undefined>;
+  sections: Section[];
+  saveSectionAction: (input: { name: string; startSec: number; endSec: number }) => Promise<ActionResult>;
+  deleteSectionAction: (id: string) => Promise<ActionResult>;
   saveClickSettingsAction?: (settings: {
     countInBeats?: number | null;
     clickOffsetMs?: number | null;
   }) => Promise<{ error?: string } | undefined>;
-  onClose: () => void;
 }) {
+  const { bandId, songId, songKey, playedKey } = song;
   const router = useRouter();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -163,6 +123,7 @@ export function PracticePlayer({
   const [adoptPending, startAdopt] = useTransition();
   const [adoptBpmPending, startAdoptBpm] = useTransition();
   const t = useTranslations("practicePlayer");
+  const tPractice = useTranslations("practice");
 
   // Unterteilungen bleiben hier bewusst aussen vor: zur Aufnahme zählen nur die
   // Zählzeiten. Das Tempo kommt weiterhin zuerst aus der Aufnahme (clickBpm).
@@ -184,12 +145,7 @@ export function PracticePlayer({
   const [localCountIn, setLocalCountIn] = useState<number>(
     countInBeats && countInBeats > 0 ? countInBeats : beatsPerBar
   );
-  const [staircaseEnabled, setStaircaseEnabled] = useState(false);
-  const [staircaseToPct, setStaircaseToPct] = useState(100);
-  const [staircaseStepPct, setStaircaseStepPct] = useState(5);
-  const [staircaseEveryLoops, setStaircaseEveryLoops] = useState(2);
-  const [staircasePass, setStaircasePass] = useState(0);
-  const [loopName, setLoopName] = useState("");
+  const staircase = useStaircase();
   const [savePending, startSave] = useTransition();
   const [clickSettingsSaved, setClickSettingsSaved] = useState(false);
 
@@ -209,14 +165,13 @@ export function PracticePlayer({
     storedOffsetMs != null ? storedOffsetMs / 1000 : detectedOffsetSec ?? 0;
   const effectiveCountIn = Math.max(0, Math.round(localCountIn || 0));
   const loopIsSet = loopStart !== null && loopEnd !== null && loopEnd > loopStart;
-  const manualLoop = loopIsSet && (staircaseEnabled || countInEnabled);
+  const manualLoop = loopIsSet && (staircase.enabled || countInEnabled);
 
   const contextRef = useRef<AudioContext | null>(null);
   const bufferRef = useRef<AudioBuffer | null>(null);
   const soundTouchRef = useRef<AudioWorkletNode | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
-  const peaksRef = useRef<Float32Array | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [peaks, setPeaks] = useState<Float32Array | null>(null);
   // Bezugspunkte fuer die Positionsberechnung - AudioBufferSourceNode hat selbst
   // keine currentTime, die Position wird aus der verstrichenen Kontextzeit
   // hochgerechnet und bei jeder Aenderung neu geeicht.
@@ -230,6 +185,8 @@ export function PracticePlayer({
 
     (async () => {
       try {
+        // AudioWorklets gibt es nur ueber HTTPS (oder localhost).
+        if (!window.isSecureContext) throw new Error(t("needsHttps"));
         const context = new AudioContext();
         const [{ SoundTouchNode }, { guess }, response] = await Promise.all([
           import("@soundtouchjs/audio-worklet"),
@@ -257,7 +214,7 @@ export function PracticePlayer({
         contextRef.current = context;
         bufferRef.current = audioBuffer;
         soundTouchRef.current = node;
-        peaksRef.current = computePeaks(audioBuffer, 900);
+        setPeaks(computePeaks(audioBuffer, 900));
         setDuration(audioBuffer.duration);
         setStatus("ready");
 
@@ -380,22 +337,8 @@ export function PracticePlayer({
     [stopSource]
   );
 
-  /** Kurzer synthetischer Klick zum Zeitpunkt "when" (Kontextzeit). */
   const playClick = useCallback((when: number, accent: boolean) => {
-    const ctx = contextRef.current;
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "square";
-    osc.frequency.value = accent ? 1600 : 1040;
-    const vol = accent ? 0.5 : 0.3;
-    gain.gain.setValueAtTime(0.0001, when);
-    gain.gain.exponentialRampToValueAtTime(vol, when + 0.001);
-    gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.05);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(when);
-    osc.stop(when + 0.06);
+    if (contextRef.current) scheduleClick(contextRef.current, when, accent);
   }, []);
 
   /** Spielt "beats" Vorzähler-Klicks im aktuellen Tempo und ruft danach onDone. */
@@ -570,6 +513,7 @@ export function PracticePlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
+  const restartStaircase = staircase.restart;
   const applyLoop = useCallback(
     (start: number | null, end: number | null) => {
       setLoopStart(start);
@@ -588,7 +532,7 @@ export function PracticePlayer({
         }
       }
       // Neue Schleife: Tempo-Treppe von vorn beginnen.
-      setStaircasePass(0);
+      restartStaircase();
       repeatingRef.current = false;
 
       // Sobald ein Loop-Bereich gesetzt wird, sofort an dessen Anfang springen -
@@ -601,11 +545,12 @@ export function PracticePlayer({
         }
       }
     },
-    [currentPosition, seek]
+    [currentPosition, seek, restartStaircase]
   );
 
   // --- Metronom / Einzähler: Loop-Nachtrigger + Scheduler ------------------
 
+  const nextStaircaseTempo = staircase.next;
   /** Nächster Schleifendurchlauf: ggf. Tempo-Treppe stufen und Einzähler. */
   const repeatLoopNow = useCallback(() => {
     const loop = loopRef.current;
@@ -613,19 +558,7 @@ export function PracticePlayer({
     repeatingRef.current = true;
     stopSource();
 
-    let nextTempo = tempoRef.current;
-    if (staircaseEnabled) {
-      const pass = staircasePass + 1;
-      if (pass >= staircaseEveryLoops) {
-        setStaircasePass(0);
-        nextTempo = Math.min(
-          Math.round(tempoRef.current * 100 + staircaseStepPct) / 100,
-          staircaseToPct / 100
-        );
-      } else {
-        setStaircasePass(pass);
-      }
-    }
+    const nextTempo = nextStaircaseTempo(tempoRef.current);
 
     const go = () => {
       if (Math.abs(nextTempo - tempoRef.current) > 1e-4) setTempoValue(nextTempo);
@@ -642,11 +575,7 @@ export function PracticePlayer({
     startAt,
     setTempoValue,
     runCountIn,
-    staircaseEnabled,
-    staircasePass,
-    staircaseEveryLoops,
-    staircaseStepPct,
-    staircaseToPct,
+    nextStaircaseTempo,
     countInEnabled,
     effectiveCountIn,
     clickBpm,
@@ -702,106 +631,17 @@ export function PracticePlayer({
     return () => window.clearInterval(id);
   }, [status, manualLoop, currentPosition, repeatLoopNow]);
 
-  // Ziehauswahl des Loop-Bereichs direkt in der Wellenform (Maus oder Touch).
-  // "anchor" ist der fest bleibende Startpunkt der Geste, "current" die aktuelle
-  // Zeigerposition - der gezeichnete/uebernommene Bereich ist stets ihr Min/Max,
-  // damit auch ein Zurueckziehen ueber den Anker hinaus korrekt bleibt. Waehrend
-  // des Ziehens wird nur die Vorschau aktualisiert; erst beim Loslassen wird
-  // applyLoop() aufgerufen, damit ein einfacher Klick weiterhin nur springt.
-  const dragRef = useRef<{ anchor: number; current: number } | null>(null);
-
-  const timeFromPointer = useCallback(
-    (e: { clientX: number; currentTarget: HTMLCanvasElement }) => {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const ratio = rect.width > 0 ? (e.clientX - rect.left) / rect.width : 0;
-      return Math.max(0, Math.min(ratio, 1)) * duration;
-    },
-    [duration]
-  );
-
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLCanvasElement>) => {
-      e.currentTarget.setPointerCapture(e.pointerId);
-      const time = timeFromPointer(e);
-      dragRef.current = { anchor: time, current: time };
-    },
-    [timeFromPointer]
-  );
-
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!dragRef.current) return;
-      dragRef.current = { anchor: dragRef.current.anchor, current: timeFromPointer(e) };
-    },
-    [timeFromPointer]
-  );
-
-  const endDrag = useCallback(
-    (e: React.PointerEvent<HTMLCanvasElement>, commit: boolean) => {
-      const drag = dragRef.current;
-      dragRef.current = null;
-      if (!drag || !commit) return;
-
-      const start = Math.min(drag.anchor, drag.current);
-      const end = Math.max(drag.anchor, drag.current);
-      const rect = e.currentTarget.getBoundingClientRect();
-      const thresholdSeconds = rect.width > 0 ? (DRAG_THRESHOLD_PX / rect.width) * duration : 0;
-      if (end - start < thresholdSeconds) {
-        seek(drag.anchor);
-      } else {
-        applyLoop(start, end);
-      }
-    },
-    [applyLoop, duration, seek]
-  );
-
-  // Fortschrittsanzeige und Wellenform zeichnen.
+  // Fortschrittsanzeige.
   useEffect(() => {
     if (status !== "ready") return;
     let frame = 0;
 
-    const draw = () => {
-      const canvas = canvasRef.current;
-      const peaks = peaksRef.current;
-      const total = bufferRef.current?.duration ?? 0;
-      const pos = currentPosition();
-      setPosition(pos);
-
-      if (canvas && peaks && total > 0) {
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          const { width, height } = canvas;
-          const columns = peaks.length / 2;
-          const styles = getComputedStyle(canvas);
-          ctx.clearRect(0, 0, width, height);
-
-          const drag = dragRef.current;
-          const loop = drag ? { start: Math.min(drag.anchor, drag.current), end: Math.max(drag.anchor, drag.current) } : loopRef.current;
-          if (loop) {
-            ctx.fillStyle = styles.getPropertyValue("--player-loop") || "rgba(139,92,246,0.18)";
-            ctx.fillRect((loop.start / total) * width, 0, ((loop.end - loop.start) / total) * width, height);
-          }
-
-          const playedX = (pos / total) * width;
-          const mid = height / 2;
-          for (let i = 0; i < columns; i++) {
-            const x = (i / columns) * width;
-            ctx.fillStyle =
-              x <= playedX
-                ? styles.getPropertyValue("--player-played") || "#8b5cf6"
-                : styles.getPropertyValue("--player-wave") || "#c4b5fd";
-            const min = peaks[i * 2];
-            const max = peaks[i * 2 + 1];
-            const top = mid + min * mid;
-            const barHeight = Math.max((max - min) * mid, 1);
-            ctx.fillRect(x, top, Math.max(width / columns, 1), barHeight);
-          }
-        }
-      }
-      frame = requestAnimationFrame(draw);
+    const update = () => {
+      setPosition(currentPosition());
+      frame = requestAnimationFrame(update);
     };
 
-    frame = requestAnimationFrame(draw);
+    frame = requestAnimationFrame(update);
     return () => cancelAnimationFrame(frame);
   }, [currentPosition, status]);
 
@@ -839,31 +679,6 @@ export function PracticePlayer({
     [bandId, songId]
   );
 
-  function handleSaveLoop() {
-    if (!saveLoopAction || loopStart === null || loopEnd === null) return;
-    const name = loopName.trim();
-    if (!name) return;
-    startSave(async () => {
-      const res = await saveLoopAction({ name, startSec: loopStart, endSec: loopEnd });
-      if (!res?.error) {
-        setLoopName("");
-        router.refresh();
-      }
-    });
-  }
-
-  function handleDeleteLoop(loopId: string) {
-    if (!deleteLoopAction) return;
-    startSave(async () => {
-      await deleteLoopAction(loopId);
-      router.refresh();
-    });
-  }
-
-  function handleApplySavedLoop(l: PracticeLoopItem) {
-    applyLoop(l.startSec, Math.min(l.endSec, duration || l.endSec));
-  }
-
   function handleSaveClickSettings() {
     if (!saveClickSettingsAction) return;
     startSave(async () => {
@@ -892,426 +707,245 @@ export function PracticePlayer({
   const loopActive = loopStart !== null && loopEnd !== null && loopEnd > loopStart;
   const detectedBaseBpm = baseBpm !== null ? Math.round(baseBpm) : null;
   const bpmDiffers = detectedBaseBpm !== null && detectedBaseBpm !== songBpm;
-  const transposedKey = songKey ? transposeKey(songKey, semitones) : null;
+  const getRange = useCallback(() => loopRef.current, []);
+  useSpaceKey(status === "ready", togglePlay);
 
-  if (status === "error") {
-    return (
-      <div className="rounded-lg border border-danger/40 bg-danger/10 p-3 text-sm text-foreground">
-        <p>{t("loadError")}{errorText ? `: ${errorText}` : "."}</p>
-        <Button variant="secondary" size="sm" className="mt-2" onClick={onClose}>
-          {t("closeButton")}
-        </Button>
-      </div>
-    );
+  // Abschnitte aus Noten haben Takte statt Zeiten.
+  const timeSections = sections.flatMap((s) =>
+    s.startSec !== null && s.endSec !== null ? [{ ...s, startSec: s.startSec, endSec: s.endSec }] : []
+  );
+  function applySection(id: string) {
+    const section = timeSections.find((s) => s.id === id);
+    if (section) applyLoop(section.startSec, Math.min(section.endSec, duration || section.endSec));
   }
 
-  if (status === "loading") {
+  if (status !== "ready" || !peaks) {
     return (
-      <div className="rounded-lg border border-border p-3 text-sm text-muted">
-        {t("loading")}
-      </div>
+      <PracticeShell song={song} fileId={fileId}>
+        {status === "error" ? (
+          <p role="alert" className="p-6 text-center text-sm text-danger">
+            {t("loadError")}
+            {errorText ? `: ${errorText}` : "."}
+          </p>
+        ) : (
+          <p role="status" className="p-6 text-center text-sm text-muted">
+            {t("loading")}
+          </p>
+        )}
+      </PracticeShell>
     );
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-primary/40 bg-primary/5 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
-          <SlidersHorizontal className="h-4 w-4" />
-          {t("title")}
-        </span>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t("close")}
-          className="text-muted hover:text-foreground"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-
-      <canvas
-        ref={canvasRef}
-        width={900}
-        height={96}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={(e) => endDrag(e, true)}
-        onPointerCancel={(e) => endDrag(e, false)}
-        className="h-24 w-full touch-none cursor-pointer rounded-md bg-surface [--player-loop:rgba(139,92,246,0.18)] [--player-played:#8b5cf6] [--player-wave:#c4b5fd]"
-      />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={goToStart}
-          title={loopIsSet ? t("toSectionStart") : t("toStart")}
-          aria-label={loopIsSet ? t("toSectionStart") : t("toStart")}
-        >
-          <SkipBack className="h-4 w-4" />
-        </Button>
-        <Button size="sm" onClick={togglePlay}>
-          {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-          {playing ? t("pause") : t("play")}
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={stop}
-          title={loopIsSet ? t("stopSection") : t("stop")}
-          aria-label={loopIsSet ? t("stopSection") : t("stop")}
-        >
-          <Square className="h-4 w-4" />
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={goToEnd}
-          title={loopIsSet ? t("toSectionEnd") : t("toEnd")}
-          aria-label={loopIsSet ? t("toSectionEnd") : t("toEnd")}
-        >
-          <SkipForward className="h-4 w-4" />
-        </Button>
-        <span className="font-mono text-sm text-muted">
-          {formatTimeMs(position)} / {formatTimeMs(duration)} · −{formatTimeMs(duration - position)}
-        </span>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="flex items-center justify-between text-xs font-medium text-foreground">
-            {t("tempo")}
-            <span className="font-mono text-muted">
-              {Math.round(tempo * 100)} %
-              {baseBpm !== null ? ` · ${Math.round(baseBpm * tempo)} BPM` : ""}
-            </span>
-          </span>
-          <input
-            type="range"
-            min={MIN_TEMPO * 100}
-            max={MAX_TEMPO * 100}
-            step={5}
-            value={Math.round(tempo * 100)}
-            onChange={(e) => applyTempo(Number(e.target.value) / 100)}
-            className="mt-1 w-full accent-primary"
+    <PracticeShell song={song} fileId={fileId}>
+      <main className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+        <div className="mx-auto max-w-4xl space-y-4">
+          <Waveform
+            peaks={peaks}
+            duration={duration}
+            getPosition={currentPosition}
+            getRange={getRange}
+            onSeek={seek}
+            onSelect={applyLoop}
+            label={tPractice("waveform")}
+            className="h-32 sm:h-40"
           />
-        </label>
+          <p className="text-xs text-muted">{t("hint")}</p>
 
-        <label className="block">
-          <span className="flex items-center justify-between text-xs font-medium text-foreground">
-            {t("key")}
-            <span className="font-mono text-muted">
-              {semitones > 0 ? `+${semitones}` : semitones} {t("semitones")}
-              {semitones !== 0 && transposedKey ? ` · ${transposedKey}` : ""}
-            </span>
-          </span>
-          <input
-            type="range"
-            min={-MAX_SEMITONES}
-            max={MAX_SEMITONES}
-            step={1}
-            value={semitones}
-            onChange={(e) => applySemitones(Number(e.target.value))}
-            className="mt-1 w-full accent-primary"
-          />
-        </label>
-      </div>
-
-      {playedKey && !keysMatch(songKey, playedKey) && (
-        <p className="text-xs text-muted">{t("playedKeyApplied", { key: playedKey })}</p>
-      )}
-
-      {detectedBaseBpm !== null && bpmDiffers && !bpmAdopted && !bpmBannerDismissed && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-2 text-sm">
-          <span className="text-foreground">
-            {t("bpmDiffers", { detected: detectedBaseBpm, current: songBpm != null ? `${songBpm} BPM` : t("noBpm") })}
-          </span>
-          <Button size="sm" onClick={() => handleAdoptBpm(detectedBaseBpm)} disabled={adoptBpmPending}>
-            {t("adopt")}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setBpmBannerDismissed(true)}>
-            {t("discard")}
-          </Button>
-        </div>
-      )}
-      {bpmAdopted && <p className="text-xs text-muted">{t("bpmAdopted")}</p>}
-
-      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
-        <span className="text-xs font-medium text-foreground">{t("section")}</span>
-        <Button variant="secondary" size="sm" onClick={() => applyLoop(position, loopEnd)}>
-          {t("loopFromHere")}
-        </Button>
-        <Button variant="secondary" size="sm" onClick={() => applyLoop(loopStart, position)}>
-          {t("loopToHere")}
-        </Button>
-        {loopActive && (
-          <>
-            <span className="font-mono text-xs text-muted">
-              {formatTime(loopStart ?? 0)} – {formatTime(loopEnd ?? 0)}
-            </span>
-            <Button variant="ghost" size="sm" onClick={() => applyLoop(null, null)}>
-              <RotateCcw className="h-4 w-4" />
-              {t("loopOff")}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-foreground">{t("section")}</span>
+            <Button variant="secondary" size="sm" onClick={() => applyLoop(position, loopEnd)}>
+              {t("loopFromHere")}
             </Button>
-          </>
-        )}
-      </div>
+            <Button variant="secondary" size="sm" onClick={() => applyLoop(loopStart, position)}>
+              {t("loopToHere")}
+            </Button>
+            {loopActive && (
+              <>
+                <span className="font-mono text-xs text-muted">
+                  {formatTime(loopStart ?? 0)} – {formatTime(loopEnd ?? 0)}
+                </span>
+                <Button variant="ghost" size="sm" onClick={() => applyLoop(null, null)}>
+                  <RotateCcw className="h-4 w-4" />
+                  {t("loopOff")}
+                </Button>
+              </>
+            )}
+          </div>
 
-      {/* Gespeicherte Übungsabschnitte (bandweit) */}
-      {(practiceLoops.length > 0 || (saveLoopAction && loopActive)) && (
-        <div className="space-y-2 border-t border-border pt-2">
-          <span className="text-xs font-medium text-foreground">{t("savedLoops")}</span>
-          {practiceLoops.length > 0 ? (
-            <ul className="space-y-1">
-              {practiceLoops.map((l) => (
-                <li key={l.id} className="flex items-center gap-2 text-sm">
-                  <button
-                    type="button"
-                    onClick={() => handleApplySavedLoop(l)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs hover:border-primary"
-                  >
-                    <Play className="h-3 w-3" />
-                    {l.name}
-                  </button>
-                  <span className="font-mono text-xs text-muted">
-                    {formatTime(l.startSec)} – {formatTime(l.endSec)}
-                  </span>
-                  {l.canDelete && deleteLoopAction && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteLoop(l.id)}
-                      aria-label={t("deleteLoop")}
-                      className="text-muted hover:text-danger"
-                      disabled={savePending}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-xs text-muted">{t("noSavedLoops")}</p>
+          {playedKey && !keysMatch(songKey, playedKey) && (
+            <p className="text-xs text-muted">{t("playedKeyApplied", { key: playedKey })}</p>
           )}
-          {saveLoopAction && loopActive && (
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                value={loopName}
-                onChange={(e) => setLoopName(e.target.value)}
-                placeholder={t("loopNamePlaceholder")}
-                className="h-8 w-40 text-xs"
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={handleSaveLoop}
-                disabled={savePending || !loopName.trim()}
-              >
-                {t("saveLoop")}
+
+          {detectedBaseBpm !== null && bpmDiffers && !bpmAdopted && !bpmBannerDismissed && (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-2 text-sm">
+              <span className="text-foreground">
+                {t("bpmDiffers", { detected: detectedBaseBpm, current: songBpm != null ? `${songBpm} BPM` : t("noBpm") })}
+              </span>
+              <Button size="sm" onClick={() => handleAdoptBpm(detectedBaseBpm)} disabled={adoptBpmPending}>
+                {t("adopt")}
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setBpmBannerDismissed(true)}>
+                {t("discard")}
               </Button>
             </div>
           )}
-        </div>
-      )}
+          {bpmAdopted && <p className="text-xs text-muted">{t("bpmAdopted")}</p>}
 
-      {/* Klick-Spur / Einzähler */}
-      <div className="space-y-2 border-t border-border pt-2">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <input
-              type="checkbox"
-              checked={clickEnabled}
-              onChange={(e) => setClickEnabled(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-border accent-primary"
-            />
-            {t("metronome")}
-          </label>
-          <label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <input
-              type="checkbox"
-              checked={countInEnabled}
-              onChange={(e) => setCountInEnabled(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-border accent-primary"
-            />
-            {t("countIn")}
-          </label>
-          {countInEnabled && (
-            <label className="flex items-center gap-1.5 text-xs text-muted">
-              {t("countInBeatsLabel")}
-              <input
-                type="number"
-                min={1}
-                max={16}
-                value={localCountIn}
-                onChange={(e) =>
-                  setLocalCountIn(Math.max(1, Math.min(16, Number(e.target.value) || 1)))
-                }
-                className="w-14 rounded border border-border bg-surface px-1.5 py-0.5 text-xs"
-              />
-            </label>
-          )}
-          {countingIn && <span className="text-xs font-medium text-primary">{t("countingIn")}</span>}
-        </div>
-
-        {!clickBpm && (clickEnabled || countInEnabled) && (
-          <p className="text-xs text-danger">{t("needBpmForClick")}</p>
-        )}
-
-        {clickEnabled && clickBpm && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span>{t("clickOffset")}</span>
-            <button
-              type="button"
-              onClick={() => nudgeOffset(-10)}
-              className="rounded border border-border p-1 hover:border-primary"
-              aria-label="-10 ms"
-            >
-              <Minus className="h-3 w-3" />
-            </button>
-            <span className="font-mono">{Math.round((storedOffsetMs ?? (detectedOffsetSec ?? 0) * 1000))} ms</span>
-            <button
-              type="button"
-              onClick={() => nudgeOffset(10)}
-              className="rounded border border-border p-1 hover:border-primary"
-              aria-label="+10 ms"
-            >
-              <Plus className="h-3 w-3" />
-            </button>
-            {detectedOffsetSec !== null && (
-              <button
-                type="button"
-                onClick={() => setLocalOffsetMs(Math.round(detectedOffsetSec * 1000))}
-                className="underline hover:text-foreground"
-              >
-                {t("clickOffsetAuto")}
-              </button>
-            )}
-          </div>
-        )}
-
-        {canManageSong && saveClickSettingsAction && clickSettingsDirty && (
-          <Button variant="secondary" size="sm" onClick={handleSaveClickSettings} disabled={savePending}>
-            {clickSettingsSaved ? t("clickSettingsSaved") : t("saveClickSettings")}
-          </Button>
-        )}
-      </div>
-
-      {/* Tempo-Treppe */}
-      <div className="space-y-2 border-t border-border pt-2">
-        <label className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-          <input
-            type="checkbox"
-            checked={staircaseEnabled}
-            onChange={(e) => setStaircaseEnabled(e.target.checked)}
-            className="h-3.5 w-3.5 rounded border-border accent-primary"
+          <SavedSections
+            sections={timeSections.map((s) => ({
+              ...s,
+              range: `${formatTime(s.startSec)} – ${formatTime(s.endSec)}`,
+            }))}
+            onApply={applySection}
+            onSave={
+              loopStart !== null && loopEnd !== null && loopActive
+                ? (name) => saveSectionAction({ name, startSec: loopStart, endSec: loopEnd })
+                : undefined
+            }
+            onDelete={deleteSectionAction}
           />
-          <Timer className="h-3.5 w-3.5" />
-          {t("staircase")}
-        </label>
-        {staircaseEnabled && (
-          <>
-            <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-              <label className="flex items-center gap-1.5">
-                {t("staircaseTo")}
-                <input
-                  type="number"
-                  min={Math.round(tempo * 100)}
-                  max={MAX_TEMPO * 100}
-                  step={5}
-                  value={staircaseToPct}
-                  onChange={(e) => setStaircaseToPct(Number(e.target.value) || 100)}
-                  className="w-16 rounded border border-border bg-surface px-1.5 py-0.5"
-                />
-                %
-              </label>
-              <label className="flex items-center gap-1.5">
-                {t("staircaseStep")}
-                <input
-                  type="number"
-                  min={1}
-                  max={25}
-                  value={staircaseStepPct}
-                  onChange={(e) => setStaircaseStepPct(Math.max(1, Number(e.target.value) || 5))}
-                  className="w-14 rounded border border-border bg-surface px-1.5 py-0.5"
-                />
-                %
-              </label>
-              <label className="flex items-center gap-1.5">
-                {t("staircaseEvery")}
+
+          <StaircaseSettings staircase={staircase} speed={tempo} loopActive={loopActive} />
+
+          <div className="space-y-2">
+            {countInEnabled && (
+              <label className="flex items-center gap-1.5 text-xs text-muted">
+                {tPractice("countIn")}
                 <input
                   type="number"
                   min={1}
                   max={16}
-                  value={staircaseEveryLoops}
-                  onChange={(e) => setStaircaseEveryLoops(Math.max(1, Number(e.target.value) || 2))}
-                  className="w-14 rounded border border-border bg-surface px-1.5 py-0.5"
+                  value={localCountIn}
+                  onChange={(e) => setLocalCountIn(Math.max(1, Math.min(16, Number(e.target.value) || 1)))}
+                  className="w-14 rounded border border-border bg-surface px-1.5 py-0.5 text-xs"
                 />
+                {t("countInBeatsLabel")}
+                {countingIn && <span className="font-medium text-primary">{t("countingIn")}</span>}
               </label>
-            </div>
-            <p className="text-xs text-muted">
-              {t("staircaseHint")}
-              {loopActive
-                ? ` · ${t("staircasePassLabel", { pass: staircasePass + 1, every: staircaseEveryLoops })}`
-                : ` · ${t("staircaseNeedsLoop")}`}
-            </p>
-          </>
-        )}
-      </div>
-
-      {keyDetectionEnabled && (
-        <div className="border-t border-border pt-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleDetectKey}
-              disabled={keyDetection.status === "detecting"}
-            >
-              <Wand2 className="h-4 w-4" />
-              {keyDetection.status === "detecting" ? t("analyzing") : t("detectKey")}
-            </Button>
-            {keyDetection.status === "done" && (
-              <span className="text-sm text-muted">
-                {t("detected")} <span className="font-medium text-foreground">{keyDetection.result.label}</span>
-                {keyDetection.result.ambiguousWith && (
-                  <>
-                    {" "}
-                    {t("ambiguousHint", { label: keyDetection.result.ambiguousWith.label })}
-                  </>
-                )}
-              </span>
             )}
-            {keyDetection.status === "error" && (
-              <span className="text-sm text-danger">{t("detectionFailed")}</span>
+            {!clickBpm && (clickEnabled || countInEnabled) && (
+              <p className="text-xs text-danger">{t("needBpmForClick")}</p>
+            )}
+
+            {clickEnabled && clickBpm && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span>{t("clickOffset")}</span>
+                <button
+                  type="button"
+                  onClick={() => nudgeOffset(-10)}
+                  className="rounded border border-border p-1 hover:border-primary"
+                  aria-label="-10 ms"
+                >
+                  <Minus className="h-3 w-3" />
+                </button>
+                <span className="font-mono">{Math.round((storedOffsetMs ?? (detectedOffsetSec ?? 0) * 1000))} ms</span>
+                <button
+                  type="button"
+                  onClick={() => nudgeOffset(10)}
+                  className="rounded border border-border p-1 hover:border-primary"
+                  aria-label="+10 ms"
+                >
+                  <Plus className="h-3 w-3" />
+                </button>
+                {detectedOffsetSec !== null && (
+                  <button
+                    type="button"
+                    onClick={() => setLocalOffsetMs(Math.round(detectedOffsetSec * 1000))}
+                    className="underline hover:text-foreground"
+                  >
+                    {t("clickOffsetAuto")}
+                  </button>
+                )}
+              </div>
+            )}
+            {canManageSong && saveClickSettingsAction && clickSettingsDirty && (
+              <Button variant="secondary" size="sm" onClick={handleSaveClickSettings} disabled={savePending}>
+                {clickSettingsSaved ? t("clickSettingsSaved") : t("saveClickSettings")}
+              </Button>
             )}
           </div>
 
-          {keyDetection.status === "done" &&
-            !keyAdopted &&
-            !keyBannerDismissed &&
-            !keysMatch(songKey, keyDetection.result.label) && (
-              <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-2 text-sm">
-                <span className="text-foreground">
-                  {t("keyDiffers", { key: songKey || t("noKey") })}
-                </span>
+          {keyDetectionEnabled && (
+            <div className="border-t border-border pt-3">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
+                  variant="secondary"
                   size="sm"
-                  onClick={() => handleAdoptKey(keyDetection.result.label)}
-                  disabled={adoptPending}
+                  onClick={handleDetectKey}
+                  disabled={keyDetection.status === "detecting"}
                 >
-                  {t("adopt")}
+                  <Wand2 className="h-4 w-4" />
+                  {keyDetection.status === "detecting" ? t("analyzing") : t("detectKey")}
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setKeyBannerDismissed(true)}>
-                  {t("discard")}
-                </Button>
+                {keyDetection.status === "done" && (
+                  <span className="text-sm text-muted">
+                    {t("detected")} <span className="font-medium text-foreground">{keyDetection.result.label}</span>
+                    {keyDetection.result.ambiguousWith && (
+                      <>
+                        {" "}
+                        {t("ambiguousHint", { label: keyDetection.result.ambiguousWith.label })}
+                      </>
+                    )}
+                  </span>
+                )}
+                {keyDetection.status === "error" && (
+                  <span className="text-sm text-danger">{t("detectionFailed")}</span>
+                )}
               </div>
-            )}
-          {keyAdopted && <p className="mt-2 text-xs text-muted">{t("keyAdopted")}</p>}
-        </div>
-      )}
 
-      <p className="text-xs text-muted">{t("hint")}</p>
-    </div>
+              {keyDetection.status === "done" &&
+                !keyAdopted &&
+                !keyBannerDismissed &&
+                !keysMatch(songKey, keyDetection.result.label) && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/5 p-2 text-sm">
+                    <span className="text-foreground">
+                      {t("keyDiffers", { key: songKey || t("noKey") })}
+                    </span>
+                    <Button
+                      size="sm"
+                      onClick={() => handleAdoptKey(keyDetection.result.label)}
+                      disabled={adoptPending}
+                    >
+                      {t("adopt")}
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setKeyBannerDismissed(true)}>
+                      {t("discard")}
+                    </Button>
+                  </div>
+                )}
+              {keyAdopted && <p className="mt-2 text-xs text-muted">{t("keyAdopted")}</p>}
+            </div>
+          )}
+        </div>
+      </main>
+
+      <ControlBar
+        timeline={
+          <p className="text-center font-mono text-sm text-muted">
+            {formatTimeMs(position)} / {formatTimeMs(duration)} · −{formatTimeMs(duration - position)}
+          </p>
+        }
+        ready
+        playing={playing}
+        onPlayPause={togglePlay}
+        onToStart={goToStart}
+        onStop={stop}
+        onToEnd={goToEnd}
+        metronome={{ on: clickEnabled, onToggle: () => setClickEnabled(!clickEnabled) }}
+        countIn={{ on: countInEnabled, onToggle: () => setCountInEnabled(!countInEnabled) }}
+        loop={{
+          on: loopActive,
+          onToggle: () => (loopActive ? applyLoop(null, null) : applyLoop(0, duration)),
+        }}
+        speed={tempo}
+        onSpeed={applyTempo}
+        bpm={baseBpm}
+        pitch={semitones}
+        onPitch={applySemitones}
+        songKey={songKey}
+        playedKey={playedKey}
+      />
+    </PracticeShell>
   );
 }

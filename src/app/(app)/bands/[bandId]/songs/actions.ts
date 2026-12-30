@@ -679,12 +679,12 @@ export async function updateSongMetronomeAction(
 
 /**
  * Speichert einen benannten Übungsabschnitt (Loop) für einen Song - bandweit
- * geteilt. Jedes Mitglied darf einen Abschnitt anlegen.
+ * geteilt, in Audiodateien als Zeiten, in Noten als Takte. Jedes Mitglied darf einen Abschnitt anlegen.
  */
 export async function savePracticeLoopAction(
   bandId: string,
   songId: string,
-  input: { name: string; startSec: number; endSec: number }
+  input: { name: string } & ({ startSec: number; endSec: number } | { startBar: number; endBar: number })
 ): Promise<{ error?: string; id?: string } | undefined> {
   const { user } = await requireMembership(bandId);
   const t = await getTranslations("songs.actions");
@@ -693,14 +693,23 @@ export async function savePracticeLoopAction(
   if (!song) return { error: t("songNotFound") };
 
   const name = input.name.trim().slice(0, 60);
-  const start = Math.max(0, input.startSec);
-  const end = input.endSec;
-  if (!name || !Number.isFinite(start) || !Number.isFinite(end) || end - start < 0.2) {
-    return { error: t("invalidInput") };
+  let range: { startSec: number; endSec: number } | { startBar: number; endBar: number };
+  if ("startBar" in input) {
+    const { startBar, endBar } = input;
+    if (!Number.isInteger(startBar) || !Number.isInteger(endBar) || startBar < 1 || endBar < startBar || endBar > 9999) {
+      return { error: t("invalidInput") };
+    }
+    range = { startBar, endBar };
+  } else {
+    range = { startSec: Math.max(0, input.startSec), endSec: input.endSec };
+    if (!Number.isFinite(range.startSec) || !Number.isFinite(range.endSec) || range.endSec - range.startSec < 0.2) {
+      return { error: t("invalidInput") };
+    }
   }
+  if (!name) return { error: t("invalidInput") };
 
   const loop = await prisma.practiceLoop.create({
-    data: { songId, name, startSec: start, endSec: end, createdById: user.id },
+    data: { songId, name, ...range, createdById: user.id },
     select: { id: true },
   });
   revalidatePath(`/bands/${bandId}/songs/${songId}`);

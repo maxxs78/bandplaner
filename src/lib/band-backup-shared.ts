@@ -63,7 +63,6 @@ export interface BackupBand {
   /** Fehlt in aelteren Backups. */
   metronomeEnabled?: boolean;
   /** Fehlt in aelteren Backups. */
-  scoreViewerEnabled?: boolean;
   chatEnabled: boolean;
   datePollsEnabled: boolean;
   /** Rechte-Matrix (JSON, siehe band-permissions.ts) - fehlt in aelteren Backups. */
@@ -194,8 +193,11 @@ export interface BackupPracticeLoop {
   id: string;
   songId: string;
   name: string;
-  startSec: number;
-  endSec: number;
+  startSec: number | null;
+  endSec: number | null;
+  /** Fehlt in aelteren Backups. */
+  startBar?: number | null;
+  endBar?: number | null;
   createdAt: string;
   createdById: string | null;
 }

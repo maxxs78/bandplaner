@@ -251,10 +251,6 @@ model Band {
   /// Die Klick-Spur im Uebungsmodus bleibt davon unberuehrt. Standard aus.
   metronomeEnabled Boolean @default(false)
 
-  /// Notenanzeige mit Player fuer Guitar Pro, MusicXML und Capella (eigene Seite
-  /// je Songdatei). Beim Abschalten bleiben die Dateien erhalten. Standard aus.
-  scoreViewerEnabled Boolean @default(false)
-
   /// Bandinterner Chat: genau ein Gruppenchat pro Band plus private 1:1-Nachrichten
   /// zwischen Mitgliedern. Kein Anlegen weiterer Gruppen, kein banduebergreifender
   /// Chat - siehe ChatMessage/DirectMessage. "Advanced Feature", daher Standard aus.
@@ -665,8 +661,11 @@ model Song {
 model PracticeLoop {
   id        String   @id @default(cuid())
   name      String
-  startSec  Float
-  endSec    Float
+  /// Entweder Zeiten (Audiodatei) oder Takte (Notendatei, ab 1, einschliesslich).
+  startSec  Float?
+  endSec    Float?
+  startBar  Int?
+  endBar    Int?
   createdAt DateTime @default(now())
 
   song   Song   @relation(fields: [songId], references: [id], onDelete: Cascade)

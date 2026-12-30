@@ -6,7 +6,7 @@ Stand: 30. Dezember 2026, Basis Version 1.7.1. Noch nichts davon ist umgesetzt. 
 
 | Thema | Entscheidung |
 |---|---|
-| Notenbibliothek | alphaTab, fest bei Version 1.10.0 (5.1) |
+| Notenbibliothek | alphaTab, derzeit Version 1.10.0; vor jedem Umstieg auf eine neuere Version wird deren Lizenz geprüft (5.1) |
 | Demucs-Modelle | Werden nicht mitgeliefert. Jede Person lädt sie bei der ersten Verwendung nach einem Lizenzhinweis selbst herunter. Aufbewahrt werden sie im Browser, nicht auf dem Server (5.2). |
 | Zuordnung der Spuren | Sie hängen an der Original-Audiodatei. Je Song gibt es höchstens eine Datei mit Spuren. Wird die Datei oder der Song gelöscht, verschwinden nach einem Hinweis auch die Spuren (2.2). |
 | Ablage | Getrennt wird im Browser, das Ergebnis liegt auf dem Server. |
@@ -16,22 +16,23 @@ Stand: 30. Dezember 2026, Basis Version 1.7.1. Noch nichts davon ist umgesetzt. 
 
 ## 2. Wo die Funktionen aufrufbar sind und was sie tun
 
-### 2.1 Notenanzeige mit Player
+### 2.1 Übungsmodus mit Noten
 
 | Ort | Was dort erscheint | Wirkung |
 |---|---|---|
-| **Verwaltung (der Band) → Funktionsschalter** | Schalter „Notenanzeige“, Standard aus | Aus: alle Schaltflächen und die Notenseite entfallen. Dateien bleiben erhalten und herunterladbar. |
+| **Verwaltung (der Band) → Funktionsschalter** | kein eigener Schalter, gehört zum „Medienplayer“ | Medienplayer aus: alle Schaltflächen und der Übungsmodus entfallen. Dateien bleiben erhalten und herunterladbar. |
 | **Song → Karte „Dateien“** | Schaltfläche „Noten öffnen“ an jeder Notendatei | Öffnet die Notenseite. Ein Klick auf den Dateinamen lädt wie bisher die Datei. |
 | **Setliste → Song aufklappen → Dokumente** | „Noten öffnen“ neben dem Dateinamen | Wie oben. „Zurück“ führt wieder zur Setliste. |
 | **Dateien** (zentrale Dateiverwaltung) | „Noten öffnen“ bei Songdateien | Wie oben. |
 | **Song → Karte „Dateien“ → Hochladen** | zusätzlich MusicXML und Capella | Der Server prüft bei `.xml` und `.mxl`, ob Noten enthalten sind. |
 
-**Die Notenseite** (`/bands/…/songs/…/score/…`) ist eine eigene Seite, weil die Song-Seite für ein Notenblatt zu schmal ist. Sie bietet:
+**Der Übungsmodus** (`/bands/…/songs/…/practice/…`) ist eine eigene Seite für Audiodateien und Noten, mit gleicher Bedienung und Dateiauswahl in der Kopfzeile. Bei Noten bietet er:
 
 - Spurauswahl, Tabs, Noten oder beides, Größe, Seiten- oder fortlaufende Ansicht
 - Wiedergabe mit Markierung, Tempo, Metronom, Einzähler und Schleife über markierte Takte
 - Lautstärke, Stumm und Solo je Spur
-- Tonquelle „Original“, „Beides“ oder „Künstlich“, wenn in der Datei eine Originalaufnahme steckt (Einzähler nur bei „Künstlich“)
+- Tonquelle „Original“, „Beides“ oder „MIDI“, wenn in der Datei eine Originalaufnahme steckt; deren Wellenform lässt sich einblenden
+- Gespeicherte Abschnitte (in Takten) und Tempo-Treppe
 - Klangpaket „Einfach“ (1 MB), „Standard“ (4 MB) oder „Hohe Qualität“ (75 MB, nur wenn vom Server-Admin geladen, siehe 5.3)
 
 Sehen darf die Noten, wer auch die Datei sehen darf. Private Dateien bleiben privat. Ein eigenes Recht gibt es dafür nicht.
@@ -71,7 +72,7 @@ Ohne HTTPS oder ohne passende Grafikkarte erklärt die Seite den Grund und verwe
 
 ### 2.3 Metronom und Bühnenanzeige
 
-Voraussetzung sind die Module „Metronom“ und „Notenanzeige“ sowie eine Notendatei am Song.
+Voraussetzung sind die Module „Metronom“ und „Medienplayer“ sowie eine Notendatei am Song.
 
 | Ort | Was dort erscheint | Wirkung |
 |---|---|---|
@@ -120,7 +121,7 @@ Jede Stufe ist einzeln nutzbar und auslieferbar. Neue Module sind zunächst aus,
 
 Offen sind das Klangpaket „Hohe Qualität“ (5.3) und der Test auf echten Geräten. Zusätzlich umgesetzt: Schleife über Taktnummern, weil sich Takte auf dem Touchscreen nicht durch Ziehen markieren lassen; hochgeladene Dateien werden nur noch mit einem aus der Endung abgeleiteten, sicheren Typ ausgeliefert; Audio-Symbol an Dateien mit Originalaufnahme; Tonquelle in der Bedienleiste („Künstlich“ heißt jetzt „MIDI“); Tonhöhe einstellbar.
 
-- Datenbank: `Band.scoreViewerEnabled`; Schalter in `features.ts` und in den Einstellungen.
+- Übungsmodus und Notenanzeige sind auf einer Seite zusammengelegt, ein eigener Schalter entfällt. Datenbank: `PracticeLoop` mit Takten, `SongFile.hasAudio`.
 - Upload um `.musicxml`, `.mxl`, `.xml`, `.capx` erweitern.
 - Notenseite und Schaltflächen nach 2.1, Logik aus `guitarpro-test`. alphaTab wird erst beim Öffnen geladen.
 - alphaTab hinter einer eigenen Schnittstelle kapseln: Notenseite, Metronom und Bühne sprechen nur diese an. So bleibt ein späterer Wechsel der Bibliothek möglich.
@@ -199,7 +200,7 @@ Bandplaner steht unter AGPL-3.0. Die folgende Einschätzung beruht auf den Lizen
 | Piper, eSpeak NG | Ansage | MIT, GPL-3.0 oder neuer | Mit AGPL-3.0 vereinbar. Lizenztexte und Quellcode-Links. |
 | Stimmen Thorsten, LJ Speech | Ansage | CC0, gemeinfrei | Freiwillige Nennung |
 
-**alphaTab plant einen Lizenzwechsel:** Eine [künftige Version](https://alphatab.net/docs/attribution) soll unter eine Lizenz mit Pflicht zur Namensnennung gestellt werden, Favorit ist CPAL-1.0. Termin und Lizenz stehen noch nicht fest. Die Free Software Foundation stuft CPAL als unvereinbar mit der GPL ein, das dürfte auch die AGPL betreffen. Deshalb wird **genau Version 1.10.0 festgeschrieben**, ohne automatische Updates. Sie bleibt dauerhaft unter MPL-2.0. Neuere Versionen kommen nur nach erneuter Lizenzprüfung infrage. Nach dem Wechsel gibt es für 1.10.0 voraussichtlich keine Korrekturen mehr, die MPL erlaubt aber, sie selbst zu pflegen.
+**alphaTab plant einen Lizenzwechsel:** Eine [künftige Version](https://alphatab.net/docs/attribution) soll unter eine Lizenz mit Pflicht zur Namensnennung gestellt werden, Favorit ist CPAL-1.0. Termin und Lizenz stehen noch nicht fest. Die Free Software Foundation stuft CPAL als unvereinbar mit der GPL ein, das dürfte auch die AGPL betreffen. Deshalb gilt: **Vor jedem Umstieg auf eine neuere Version wird deren Lizenz geprüft, erst danach wird entschieden.** Eine dauerhafte Festlegung auf 1.10.0 ist das nicht. Damit keine Version ungeprüft hereinkommt, steht in `package.json` die genaue Versionsnummer, ohne automatische Updates. Passt die neue Lizenz nicht, bleibt 1.10.0 weiter unter MPL-2.0 nutzbar. Korrekturen gibt es dafür dann voraussichtlich keine mehr, die MPL erlaubt aber, sie selbst zu pflegen.
 
 **Alternativen:** Eine gleichwertige Bibliothek wurde bei der Suche nicht gefunden. Als Rückfallweg, noch nicht erprobt, käme infrage: Guitar Pro mit [guitarpro](https://github.com/slundi/guitarpro) (MIT) in MusicXML umwandeln und mit [OpenSheetMusicDisplay](https://github.com/opensheetmusicdisplay/opensheetmusicdisplay) (BSD-3) anzeigen. Der Player wäre dann selbst zu bauen.
 

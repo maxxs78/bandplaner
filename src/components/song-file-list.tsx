@@ -4,16 +4,12 @@ import { SongAudioPlayer } from "@/components/song-audio-player";
 import { ScoreAudioBadge } from "@/components/score-audio-badge";
 import { ScoreLink } from "@/components/score-link";
 import { isPlayableAudio } from "@/lib/media";
-import { isScoreFile, scoreHref } from "@/lib/score/files";
+import { isScoreFile, practiceHref } from "@/lib/score/files";
 import { FileActionsMenu } from "@/components/file-actions-menu";
 import {
   deleteSongFileAction,
   updateSongFileAction,
-  savePracticeLoopAction,
-  deletePracticeLoopAction,
-  updateSongClickSettingsAction,
 } from "@/app/(app)/bands/[bandId]/songs/actions";
-import type { PracticeLoopItem } from "@/components/practice-player";
 import { getSongFileVisibilityOptions } from "@/lib/band-file-categories";
 
 type SongFileItem = {
@@ -46,41 +42,19 @@ export function SongFileList({
   currentUserId,
   isAdmin,
   playerEnabled,
-  scoreEnabled = false,
   audioFileIds,
-  keyDetectionEnabled,
-  songKey,
-  playedKey,
-  songBpm,
-  songTimeSignature,
-  songCountInBeats,
-  songClickOffsetMs,
-  songClickPattern,
-  songClickBeatUnit,
   canManageSong = false,
-  practiceLoops = [],
 }: {
   bandId: string;
   songId: string;
   files: SongFileItem[];
   currentUserId: string;
   isAdmin: boolean;
+  /** Medienplayer der Band eingeschaltet: Abspielen, Uebungsmodus und "Noten oeffnen". */
   playerEnabled: boolean;
-  /** Notenanzeige der Band eingeschaltet: "Noten oeffnen" an Notendateien. */
-  scoreEnabled?: boolean;
   /** Notendateien mit enthaltener Originalaufnahme. */
   audioFileIds?: Set<string>;
-  keyDetectionEnabled?: boolean;
-  songKey?: string | null;
-  playedKey?: string | null;
-  songBpm?: number | null;
-  songTimeSignature?: string | null;
-  songCountInBeats?: number | null;
-  songClickOffsetMs?: number | null;
-  songClickPattern?: string | null;
-  songClickBeatUnit?: string | null;
   canManageSong?: boolean;
-  practiceLoops?: PracticeLoopItem[];
 }) {
   const t = useTranslations("songs.fileList");
   const tUpload = useTranslations("songs.fileUpload");
@@ -130,8 +104,8 @@ export function SongFileList({
               {file.uploadedBy?.name}
             </span>
             </div>
-            {scoreEnabled && isScoreFile(file.filename) && (
-              <ScoreLink href={scoreHref(bandId, songId, file.id)} filename={file.filename} />
+            {playerEnabled && isScoreFile(file.filename) && (
+              <ScoreLink href={practiceHref(bandId, songId, file.id)} filename={file.filename} />
             )}
             {canDelete && (
               <FileActionsMenu
@@ -156,22 +130,7 @@ export function SongFileList({
               <SongAudioPlayer
                 src={`/api/song-files/${file.id}`}
                 filename={file.filename}
-                songKey={songKey}
-                playedKey={playedKey}
-                songBpm={songBpm}
-                bandId={bandId}
-                songId={songId}
-                keyDetectionEnabled={keyDetectionEnabled}
-                timeSignature={songTimeSignature}
-                countInBeats={songCountInBeats}
-                clickOffsetMs={songClickOffsetMs}
-                clickPattern={songClickPattern}
-                clickBeatUnit={songClickBeatUnit}
-                canManageSong={canManageSong}
-                practiceLoops={practiceLoops}
-                saveLoopAction={savePracticeLoopAction.bind(null, bandId, songId)}
-                deleteLoopAction={deletePracticeLoopAction.bind(null, bandId, songId)}
-                saveClickSettingsAction={updateSongClickSettingsAction.bind(null, bandId, songId)}
+                practiceHref={practiceHref(bandId, songId, file.id)}
               />
             </div>
           )}

@@ -16,9 +16,15 @@ export type ScoreTrack = {
   capo: number;
 };
 
+export type ScoreHeaderKind = "title" | "subtitle" | "artist" | "album" | "words" | "music";
+/** Angabe ueber den Noten, schon fertig formuliert (z. B. "Music by ..."). */
+export type ScoreHeaderLine = { kind: ScoreHeaderKind; text: string; align: "left" | "center" | "right" };
+
 export type ScoreInfo = {
   title: string;
   artist: string;
+  /** Zeichnet die Seite selbst, das Notenbild enthaelt sie nicht. */
+  header: ScoreHeaderLine[];
   tracks: ScoreTrack[];
   /** Anzahl der Takte im Notenbild. */
   bars: number;
@@ -31,12 +37,23 @@ export type ScoreLayout = "page" | "horizontal";
 /** Tonquelle: Originalaufnahme aus der Datei, kuenstliche Klaenge oder beides. */
 export type ScoreSource = "audio" | "both" | "synth";
 
-export type ScoreDisplay = { view: ScoreView; layout: ScoreLayout; zoom: number };
+/** dark: helle Noten fuer dunklen Grund; den Grund selbst zeichnet die Seite. */
+export type ScoreDisplay = { view: ScoreView; layout: ScoreLayout; zoom: number; dark: boolean };
 
 export type ScorePosition = { timeMs: number; endMs: number; tick: number; endTick: number };
 
 /** Bereich in Takten, beide ab 1 gezaehlt und einschliesslich. */
 export type ScoreBarRange = { from: number; to: number };
+
+/** Die in der Datei enthaltene Originalaufnahme; Zeiten in Sekunden der Aufnahme. */
+export type ScoreRecording = {
+  bytes: Uint8Array;
+  position(): number;
+  seek(time: number): void;
+  /** Takt an dieser Stelle, ab 1 gezaehlt. */
+  barAt(time: number): number;
+  timesOf(range: ScoreBarRange): { start: number; end: number } | null;
+};
 
 export type ScoreEvents = {
   /** Wiedergabe moeglich bzw. (nach Wechsel der Tonquelle) gerade nicht. */
@@ -45,6 +62,8 @@ export type ScoreEvents = {
   onPosition: (position: ScorePosition) => void;
   /** Im Notenbild wurden Takte markiert, null = Markierung aufgehoben. */
   onRange: (range: ScoreBarRange | null) => void;
+  /** Ein Durchlauf (Stueck oder Schleife) ist zu Ende. */
+  onPassFinished: () => void;
   onRendered: () => void;
   onError: (error: unknown) => void;
 };
@@ -57,7 +76,9 @@ export interface ScoreEngine {
   setSoundFont(bytes: Uint8Array): void;
   setSource(source: ScoreSource): void;
   playPause(): void;
+  /** Springt an den Anfang des Stuecks bzw. der Schleife und spielt gegebenenfalls weiter. */
   toStart(): void;
+  stop(): void;
   seek(tick: number): void;
   setSpeed(factor: number): void;
   /**
@@ -66,13 +87,17 @@ export interface ScoreEngine {
    */
   setPitch(semitones: number): Promise<void>;
   readonly canShiftAudio: boolean;
+  /** Braucht auch bei reiner Originalaufnahme ein Klangpaket (setSoundFont). */
   setMetronome(on: boolean): void;
+  /** Einen Takt einzaehlen: beim Start und vor jedem Schleifendurchlauf. */
   setCountIn(on: boolean): void;
   setLoop(on: boolean): void;
   /** Bereich fuer die Schleife, null = das ganze Stueck. */
   setRange(range: ScoreBarRange | null): void;
   /** Lautstaerke der Originalaufnahme, 0 bis 1. */
   setAudioVolume(volume: number): void;
+  /** null, wenn in der Datei keine Aufnahme steckt. */
+  recording(): ScoreRecording | null;
   setTrackVolume(index: number, volume: number): void;
   setTrackMute(index: number, on: boolean): void;
   setTrackSolo(index: number, on: boolean): void;

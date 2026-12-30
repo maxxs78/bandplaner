@@ -32,20 +32,25 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 - **Packages and licenses** – new page behind the info button listing the packages
   used by the installation, with their licenses and license texts. The list is
   generated during installation; the CI fails on packages without a cleared license.
-- **Sheet music viewer** – shows and plays Guitar Pro, MusicXML and Capella files in
-  the browser: *Open score* next to the files of a song, in setlists and on the
-  files page. Track selection, notes and/or tabs, size, page or continuous layout,
-  tempo (50 to 150 percent), pitch, metronome, count-in, loop over marked bars or a range of bar numbers,
-  volume/mute/solo per track.
-  Files with an embedded original recording are marked in the file lists; on the
-  score page you switch between *Original*, *Both* and *MIDI*. Changing the pitch of
-  the recording requires HTTPS. New band setting, off by default. Based on alphaTab; library,
-  music font and sounds are served by your own server.
+- **Practice mode for sheet music** – shows and plays Guitar Pro, MusicXML and Capella
+  files in the browser: *Open score* next to the files of a song, in setlists and on the
+  files page. Track selection, notes and/or tabs, size, page or continuous layout and
+  volume/mute/solo per track. Part of the *Media player* module, no separate band
+  setting. Based on alphaTab; library, music font and sounds are served by your own
+  server.
+- Files with an embedded original recording are marked in the file lists; in practice
+  mode you switch between *Original*, *Both* and *MIDI* and can show the waveform of the
+  recording.
 - Song files can now also be MusicXML (`.musicxml`, `.mxl`, `.xml`) and Capella
   (`.capx`). The server checks that these files contain sheet music.
 
 ### Changed
 
+- **Practice mode now has its own full-screen page**, the same for audio files and sheet
+  music: tempo, pitch, metronome, count-in, loop, saved sections and tempo staircase work
+  in both. If a song has several audio or score files, you switch between them at the top.
+- In dark mode the sheet music is shown light on dark; a setting in practice mode keeps
+  it on a light background.
 - Files: *Edit*, *Remove link* and *Delete* moved into a "⋯" menu at the end of
   the row, so files are no longer deleted by accident. This applies to all file
   lists (songs, files, events, equipment, locations).

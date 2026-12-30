@@ -108,7 +108,7 @@ export default async function SetlistDetailPage({
   const myNote = activeEventId
     ? (setlist.eventNotes.find((n) => n.eventId === activeEventId)?.content ?? "")
     : (setlist.notes[0]?.content ?? "");
-  const audioFileIds = features.scoreViewer
+  const audioFileIds = features.mediaPlayer
     ? await filesWithEmbeddedAudio(setlist.items.flatMap((item) => item.song?.files ?? []))
     : null;
   const items = setlist.items.map((item) => ({
@@ -343,7 +343,7 @@ export default async function SetlistDetailPage({
               readOnly={!canManage || isPastActiveEvent}
               equipmentOptions={equipmentOptions}
               equipmentIconDisplay={setlist.equipmentIconDisplay}
-              scoreEnabled={features.scoreViewer}
+              scoreEnabled={features.mediaPlayer}
             />
           </>
         )}

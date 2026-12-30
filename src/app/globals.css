@@ -77,12 +77,12 @@ body {
 
 /* Notenseite: Markierungen von alphaTab (Takt, Schlag, ausgewaehlter Bereich). */
 .score-paper .at-cursor-bar {
-  background: rgb(109 40 217 / 0.1);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
 .score-paper .at-cursor-beat {
   width: 3px;
-  background: #6d28d9;
+  background: var(--primary);
 }
 .score-paper .at-selection div {
-  background: rgb(109 40 217 / 0.18);
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
 }

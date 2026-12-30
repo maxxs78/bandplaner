@@ -73,14 +73,10 @@ export default async function SongDetailPage({
         orderBy: { createdAt: "asc" },
         include: { user: { select: { name: true } } },
       },
-      practiceLoops: {
-        orderBy: { startSec: "asc" },
-        select: { id: true, name: true, startSec: true, endSec: true, createdById: true },
-      },
     },
   });
   if (!song) notFound();
-  const audioFileIds = features.scoreViewer ? await filesWithEmbeddedAudio(song.files) : undefined;
+  const audioFileIds = features.mediaPlayer ? await filesWithEmbeddedAudio(song.files) : undefined;
 
   const canDeleteSong = isAdmin && (song.status === "PROPOSED" || song.status === "ARCHIVED");
   const setlistUsages = canDeleteSong
@@ -329,25 +325,8 @@ export default async function SongDetailPage({
             currentUserId={user.id}
             isAdmin={canManageSongs}
             playerEnabled={features.mediaPlayer}
-            scoreEnabled={features.scoreViewer}
             audioFileIds={audioFileIds}
-            keyDetectionEnabled={features.keyDetection}
-            songKey={song.key}
-            playedKey={song.playedKey}
-            songBpm={song.bpm}
-            songTimeSignature={song.timeSignature}
-            songCountInBeats={song.countInBeats}
-            songClickOffsetMs={song.clickOffsetMs}
-            songClickPattern={song.clickPattern}
-            songClickBeatUnit={song.clickBeatUnit}
             canManageSong={canEditSong}
-            practiceLoops={song.practiceLoops.map((l) => ({
-              id: l.id,
-              name: l.name,
-              startSec: l.startSec,
-              endSec: l.endSec,
-              canDelete: canEditSong || l.createdById === user.id,
-            }))}
           />
         </div>
         {(canManage || canEditSong) && (

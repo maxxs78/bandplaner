@@ -54,7 +54,6 @@ async function dispatch(options: {
         locationsEnabled: true,
         rehearsalTrackingEnabled: true,
         metronomeEnabled: true,
-        scoreViewerEnabled: true,
         chatEnabled: true,
         datePollsEnabled: true,
       },

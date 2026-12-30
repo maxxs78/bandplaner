@@ -301,7 +301,6 @@ async function createBandFromManifest(
       locationsEnabled: band.locationsEnabled,
       rehearsalTrackingEnabled: band.rehearsalTrackingEnabled,
       metronomeEnabled: band.metronomeEnabled ?? false,
-      scoreViewerEnabled: band.scoreViewerEnabled ?? false,
       chatEnabled: band.chatEnabled,
       datePollsEnabled: band.datePollsEnabled ?? false,
       // Ungueltige Werte fallen beim Lesen ohnehin auf den Standard zurueck.
@@ -514,6 +513,8 @@ async function createBandFromManifest(
         name: p.name,
         startSec: p.startSec,
         endSec: p.endSec,
+        startBar: p.startBar ?? null,
+        endBar: p.endBar ?? null,
         createdAt: new Date(p.createdAt),
         createdById: remapUser(p.createdById),
       },

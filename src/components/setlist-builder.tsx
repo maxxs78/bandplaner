@@ -38,7 +38,7 @@ import { CueAnnotationEditor, type AnnotationValues, type EquipmentOption } from
 import { CueBadges, EquipmentIconStrip } from "@/components/cue-badges";
 import { ScoreAudioBadge } from "@/components/score-audio-badge";
 import { ScoreLink } from "@/components/score-link";
-import { isScoreFile, scoreHref } from "@/lib/score/files";
+import { isScoreFile, practiceHref } from "@/lib/score/files";
 import type { EquipmentIconDisplay } from "@/lib/setlist-cues";
 import { parseCues } from "@/lib/setlist-cues";
 import { computeSetlistNumbers, type SetlistItemKind } from "@/lib/setlist-items";
@@ -703,7 +703,7 @@ export function SetlistBuilder({
             <SongItemExtras
               item={item}
               scoreHrefFor={(songId, file) =>
-                scoreEnabled && isScoreFile(file.filename) ? scoreHref(bandId, songId, file.id, setlistId) : null
+                scoreEnabled && isScoreFile(file.filename) ? practiceHref(bandId, songId, file.id, setlistId) : null
               }
               readOnly={!editable}
               syncing={syncingItemId === item.id}
