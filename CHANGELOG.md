@@ -22,9 +22,31 @@ All notable changes to Bandplaner are documented here. The format is based on
 - Log entries are deleted automatically after 90 days. The personal data export
   contains a person's own entries; when an account is deleted, its entries stay
   without the person's name, sign-in name and IP address.
+- **Storage per band** can be set in the server administration (*Settings &
+  accounts*, 1 to 1000 GB). The default stays at 2 GB.
+- **Packages and licenses** – new page behind the info button listing the packages
+  used by the installation, with their licenses and license texts. The list is
+  generated during installation; the CI fails on packages without a cleared license.
+
+### Changed
+
+- Files: *Edit*, *Remove link* and *Delete* moved into a "⋯" menu at the end of
+  the row, so files are no longer deleted by accident. This applies to all file
+  lists (songs, files, events, equipment, locations).
+
+### Fixed
+
+- The storage limit per band is now also checked when uploading song files. Until
+  now it only applied to files uploaded in the band's file area.
+- Deleting a song now also removes its files and cover image from the disk.
 
 ### Security
 
+- Song files, song links and personal song notes: the server now checks that the
+  song belongs to the band. Before, a signed-in user with the matching rights in
+  their own band could add, change or delete files and links of a song in another
+  band on the same server, if they knew its internal IDs. Reading files of other
+  bands was not possible.
 - `semver` updated to 7.8.6 and `minimatch` (used by `archiver`) to 11.0.27, which
   fixes three moderate advisories. Both are only indirect dependencies.
 

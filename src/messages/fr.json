@@ -138,7 +138,27 @@
     "sourceLink": "Code source",
     "sourceHint": "Bandplaner est un logiciel libre (AGPL-3.0). Ouvre le dépôt dans un nouvel onglet.",
     "appVersion": "Version de l'application",
-    "license": "Licence : AGPL-3.0"
+    "license": "Licence : AGPL-3.0",
+    "licensesLink": "Paquets et licences"
+  },
+  "licenses": {
+    "title": "Paquets utilisés et licences",
+    "intro": "Bandplaner s'appuie sur des logiciels libres. Cette page indique les paquets utilisés par cette installation et leurs licences.",
+    "appLicense": "Logiciel libre sous licence GNU Affero General Public License, version 3 (AGPL-3.0).",
+    "source": "Source",
+    "licenseText": "Texte de la licence",
+    "featuredTitle": "Son, cartes et police",
+    "purposes": {
+      "soundtouch": "Mode répétition : modifier le tempo et la hauteur indépendamment",
+      "beatDetector": "Mode répétition : détecter le tempo d'un enregistrement",
+      "chordRecognition": "Mode répétition : détecter la tonalité d'un enregistrement",
+      "leaflet": "Cartes des lieux et des événements",
+      "geist": "Police de caractères de l'application"
+    },
+    "othersTitle": "Tous les autres paquets",
+    "othersHint": "Liste générée automatiquement à partir des paquets installés.",
+    "showOthers": "Afficher {count} paquets",
+    "listMissing": "La liste des paquets est absente de cette installation. Elle est créée lors de l'exécution de npm install."
   },
   "bandNav": {
     "editTitle": "Modifier le groupe (profil, membres, invitations)",
@@ -938,6 +958,8 @@
     }
   },
   "fileEdit": {
+    "actions": "Actions",
+    "actionsFor": "Actions pour {filename}",
     "edit": "Modifier le fichier",
     "filename": "Nom du fichier",
     "category": "Catégorie",
@@ -1705,6 +1727,13 @@
     "recipientNotAMember": "Cette personne n'est pas membre de ce groupe."
   },
   "admin": {
+    "storage": {
+      "title": "Espace de stockage",
+      "hint": "Espace dont chaque groupe dispose pour ses fichiers, y compris ceux des morceaux. Vérifie que le serveur a assez d’espace libre.",
+      "label": "Espace de stockage par groupe",
+      "lowerHint": "Si un groupe utilise déjà plus que cette limite, ses fichiers sont conservés. Il ne peut simplement plus rien envoyer.",
+      "invalid": "L’espace de stockage par groupe doit être un nombre entier compris entre {min} et {max} Go."
+    },
     "app": {
       "title": "Application et notifications",
       "hint": "Les deux nécessitent une adresse en https://. Les membres les configurent dans leur profil, sous « Configurer l’application ».",
@@ -1809,6 +1838,7 @@
       },
       "settings": {
         "bandCreationPolicy": "Création de groupes",
+        "bandStorageQuotaGb": "Espace de stockage par groupe",
         "pwaEnabled": "Installation comme application",
         "pushEnabled": "Notifications push",
         "updateCheckEnabled": "Vérification automatique des mises à jour"

@@ -138,7 +138,27 @@
     "sourceLink": "Quellcode",
     "sourceHint": "Bandplaner ist freie Software (AGPL-3.0). Öffnet das Repository in einem neuen Tab.",
     "appVersion": "App-Version",
-    "license": "Lizenz: AGPL-3.0"
+    "license": "Lizenz: AGPL-3.0",
+    "licensesLink": "Pakete und Lizenzen"
+  },
+  "licenses": {
+    "title": "Verwendete Pakete und Lizenzen",
+    "intro": "Bandplaner baut auf freier Software auf. Hier steht, welche Pakete diese Installation verwendet und unter welcher Lizenz sie stehen.",
+    "appLicense": "Freie Software unter der GNU Affero General Public License, Version 3 (AGPL-3.0).",
+    "source": "Quelle",
+    "licenseText": "Lizenztext",
+    "featuredTitle": "Klang, Karten und Schrift",
+    "purposes": {
+      "soundtouch": "Übungsmodus: Tempo und Tonhöhe unabhängig voneinander ändern",
+      "beatDetector": "Übungsmodus: Tempo einer Aufnahme erkennen",
+      "chordRecognition": "Übungsmodus: Tonart einer Aufnahme erkennen",
+      "leaflet": "Karten bei Orten und Terminen",
+      "geist": "Schriftart der Anwendung"
+    },
+    "othersTitle": "Alle weiteren Pakete",
+    "othersHint": "Automatisch aus den installierten Paketen erzeugt.",
+    "showOthers": "{count} Pakete anzeigen",
+    "listMissing": "Die Paketliste fehlt in dieser Installation. Sie entsteht beim Ausführen von npm install."
   },
   "bandNav": {
     "editTitle": "Band bearbeiten (Profil, Mitglieder, Einladungen)",
@@ -938,6 +958,8 @@
     }
   },
   "fileEdit": {
+    "actions": "Aktionen",
+    "actionsFor": "Aktionen für {filename}",
     "edit": "Datei bearbeiten",
     "filename": "Dateiname",
     "category": "Kategorie",
@@ -1705,6 +1727,13 @@
     "recipientNotAMember": "Diese Person ist kein Mitglied dieser Band."
   },
   "admin": {
+    "storage": {
+      "title": "Speicherplatz",
+      "hint": "So viel Platz hat jede Band für ihre Dateien, Songdateien eingeschlossen. Achte darauf, dass der Server genug freien Speicher hat.",
+      "label": "Speicherplatz pro Band",
+      "lowerHint": "Belegt eine Band schon mehr als eingestellt, bleiben ihre Dateien erhalten. Sie kann dann nur nichts Neues hochladen.",
+      "invalid": "Der Speicherplatz pro Band muss eine ganze Zahl zwischen {min} und {max} GB sein."
+    },
     "app": {
       "title": "App und Benachrichtigungen",
       "hint": "Beides braucht eine Adresse mit https://. Mitglieder richten es im eigenen Profil unter „App einrichten“ ein.",
@@ -1809,6 +1838,7 @@
       },
       "settings": {
         "bandCreationPolicy": "Bands anlegen",
+        "bandStorageQuotaGb": "Speicherplatz pro Band",
         "pwaEnabled": "Installation als App",
         "pushEnabled": "Push-Benachrichtigungen",
         "updateCheckEnabled": "Automatische Update-Prüfung"

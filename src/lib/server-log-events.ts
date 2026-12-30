@@ -68,9 +68,15 @@ export function eventsOfCategory(category: ServerLogCategory): ServerLogEvent[] 
 }
 
 /** Serverweite Einstellungen, deren Aenderung protokolliert wird. */
-export const LOGGED_SETTINGS = ["bandCreationPolicy", "pwaEnabled", "pushEnabled", "updateCheckEnabled"] as const;
+export const LOGGED_SETTINGS = [
+  "bandCreationPolicy",
+  "bandStorageQuotaGb",
+  "pwaEnabled",
+  "pushEnabled",
+  "updateCheckEnabled",
+] as const;
 export type LoggedSetting = (typeof LOGGED_SETTINGS)[number];
-export type LoggedSettings = Partial<Record<LoggedSetting, string | boolean>>;
+export type LoggedSettings = Partial<Record<LoggedSetting, string | boolean | number>>;
 
 /** Nur die geaenderten Einstellungen als "schluessel=neuerWert;…"; null, wenn sich nichts geaendert hat. */
 export function describeSettingsChange(before: LoggedSettings, after: LoggedSettings): string | null {

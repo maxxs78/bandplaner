@@ -38,7 +38,7 @@ function planPrivateFile(storageKey: string, kind: "song-files" | "band-files") 
  * Baut ein vollstaendiges Backup-Archiv (manifest.json + alle referenzierten
  * Dateien) einer Band und liefert es als Web-ReadableStream, direkt aus
  * archiver gestreamt - nie als Ganzes im Speicher gepuffert (Bands koennen
- * bis zu BAND_STORAGE_QUOTA_BYTES = 2GB an privaten Dateien haben).
+ * viele GB an privaten Dateien haben, siehe ServerSettings.bandStorageQuotaGb).
  */
 export async function buildBandBackupArchive(
   bandId: string,

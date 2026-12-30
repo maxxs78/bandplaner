@@ -117,7 +117,9 @@ export default async function AdminLogsPage({
         const label =
           key === "bandCreationPolicy"
             ? tPolicy(`${value as "ALL" | "SELECTED" | "ADMINS_ONLY"}.label`)
-            : t(value === "true" ? "on" : "off");
+            : key === "bandStorageQuotaGb"
+              ? `${value} GB`
+              : t(value === "true" ? "on" : "off");
         return `${t(`settings.${key}`)}: ${label}`;
       })
       .join(", ");

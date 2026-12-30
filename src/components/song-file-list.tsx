@@ -2,8 +2,7 @@ import { FileAudio, FileMusic, FileText, Lock, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SongAudioPlayer } from "@/components/song-audio-player";
 import { isPlayableAudio } from "@/lib/media";
-import { DeleteButton } from "@/components/delete-button";
-import { FileEditButton } from "@/components/file-edit-button";
+import { FileActionsMenu } from "@/components/file-actions-menu";
 import {
   deleteSongFileAction,
   updateSongFileAction,
@@ -90,26 +89,17 @@ export function SongFileList({
           <div key={file.id} className="rounded-lg border border-border px-3 py-2">
           <div className="flex flex-wrap items-center gap-3">
             <Icon className="h-5 w-5 shrink-0 text-muted" />
+            {/* Schmal: Angaben unter dem Namen, sonst bliebe vom Dateinamen nichts uebrig. */}
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
             <a
               href={`/api/song-files/${file.id}`}
               target="_blank"
               rel="noreferrer"
-              className="min-w-0 flex-1 truncate text-sm font-medium text-foreground hover:text-primary hover:underline"
+              className="w-full min-w-0 truncate text-sm font-medium sm:w-auto sm:flex-1 text-foreground hover:text-primary hover:underline"
             >
               {file.filename}
             </a>
             <span className="shrink-0 text-xs text-muted">{formatSize(file.size)}</span>
-            {canDelete && (
-              <FileEditButton
-                filename={file.filename}
-                visibility={file.visibility}
-                visibilityOptions={getSongFileVisibilityOptions(tUpload).filter(
-                  // Ohne "Songs bearbeiten" darf eine private Datei nicht fuer die Band freigegeben werden.
-                  (v) => canManageSong || file.visibility === "BAND" || v.value === "PRIVATE"
-                )}
-                action={updateSongFileAction.bind(null, bandId, songId, file.id)}
-              />
-            )}
             <span
               className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-muted"
               title={
@@ -129,11 +119,22 @@ export function SongFileList({
               )}
               {file.uploadedBy?.name}
             </span>
+            </div>
             {canDelete && (
-              <DeleteButton
-                action={deleteSongFileAction.bind(null, bandId, songId, file.id)}
-                label=""
-                confirmMessage={t("deleteConfirm")}
+              <FileActionsMenu
+                filename={file.filename}
+                edit={{
+                  visibility: file.visibility,
+                  visibilityOptions: getSongFileVisibilityOptions(tUpload).filter(
+                    // Ohne "Songs bearbeiten" darf eine private Datei nicht fuer die Band freigegeben werden.
+                    (v) => canManageSong || file.visibility === "BAND" || v.value === "PRIVATE"
+                  ),
+                  action: updateSongFileAction.bind(null, bandId, songId, file.id),
+                }}
+                remove={{
+                  action: deleteSongFileAction.bind(null, bandId, songId, file.id),
+                  confirmMessage: t("deleteConfirm"),
+                }}
               />
             )}
           </div>

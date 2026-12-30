@@ -58,8 +58,11 @@ next-env.d.ts
 !/public/uploads/bands/.gitkeep
 !/public/uploads/songs/.gitkeep
 
-# vom postinstall aus node_modules kopiert (siehe scripts/copy-audio-worklet.mjs)
+# vom postinstall aus node_modules kopiert (siehe scripts/copy-browser-packages.mjs)
 /public/audio-worklet/
+
+# vom postinstall erzeugt (siehe scripts/collect-licenses.mjs)
+/public/vendor/
 
 # private file storage (song files - access-controlled, not public)
 /storage/

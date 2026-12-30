@@ -5,7 +5,7 @@ import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { FieldError } from "@/components/ui/input";
+import { FieldError, Input, Label } from "@/components/ui/input";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import type { AdminFormState } from "@/app/(app)/admin/actions";
 
@@ -43,21 +43,32 @@ function toPermissions(users: AdminUserRow[]): Permissions {
 export function ServerAdminForm({
   action,
   initialPolicy,
+  initialQuotaGb,
+  quotaRange,
   initialApp,
   users,
 }: {
   action: (prevState: AdminFormState, formData: FormData) => Promise<AdminFormState>;
   initialPolicy: Policy;
+  initialQuotaGb: number;
+  quotaRange: { min: number; max: number };
   initialApp: AppSwitches;
   users: AdminUserRow[];
 }) {
   const t = useTranslations("admin");
 
   const [policy, setPolicy] = useState<Policy>(initialPolicy);
+  // Als Text, damit das Feld beim Tippen auch leer sein darf.
+  const [quotaGb, setQuotaGb] = useState(String(initialQuotaGb));
   const [app, setApp] = useState<AppSwitches>(initialApp);
   const [permissions, setPermissions] = useState<Permissions>(() => toPermissions(users));
   // Zuletzt erfolgreich gespeicherter Stand - Grundlage fuer "ungespeicherte Aenderungen".
-  const [saved, setSaved] = useState({ policy: initialPolicy, app: initialApp, permissions: toPermissions(users) });
+  const [saved, setSaved] = useState({
+    policy: initialPolicy,
+    quotaGb: String(initialQuotaGb),
+    app: initialApp,
+    permissions: toPermissions(users),
+  });
   const submitted = useRef(saved);
 
   const [state, formAction, pending] = useActionState(
@@ -71,6 +82,7 @@ export function ServerAdminForm({
 
   const dirty =
     policy !== saved.policy ||
+    quotaGb !== saved.quotaGb ||
     app.pwaEnabled !== saved.app.pwaEnabled ||
     app.pushEnabled !== saved.app.pushEnabled ||
     users.some(
@@ -86,7 +98,7 @@ export function ServerAdminForm({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    submitted.current = { policy, app, permissions };
+    submitted.current = { policy, quotaGb, app, permissions };
     startTransition(() => {
       formAction(formData);
     });
@@ -123,6 +135,31 @@ export function ServerAdminForm({
               </div>
             </label>
           ))}
+        </Card>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-semibold text-foreground">{t("storage.title")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("storage.hint")}</p>
+        <Card className="mt-4">
+          <Label htmlFor="bandStorageQuotaGb">{t("storage.label")}</Label>
+          <div className="flex items-center gap-2">
+            <Input
+              id="bandStorageQuotaGb"
+              name="bandStorageQuotaGb"
+              type="number"
+              inputMode="numeric"
+              min={quotaRange.min}
+              max={quotaRange.max}
+              step={1}
+              required
+              value={quotaGb}
+              onChange={(e) => setQuotaGb(e.target.value)}
+              className="max-w-28"
+            />
+            <span className="text-sm text-muted">GB</span>
+          </div>
+          <p className="mt-2 text-xs text-muted">{t("storage.lowerHint")}</p>
         </Card>
       </section>
 

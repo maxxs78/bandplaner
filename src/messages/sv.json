@@ -138,7 +138,27 @@
     "sourceLink": "Källkod",
     "sourceHint": "Bandplaner är fri programvara (AGPL-3.0). Öppnar kodförrådet i en ny flik.",
     "appVersion": "Appversion",
-    "license": "Licens: AGPL-3.0"
+    "license": "Licens: AGPL-3.0",
+    "licensesLink": "Paket och licenser"
+  },
+  "licenses": {
+    "title": "Använda paket och licenser",
+    "intro": "Bandplaner bygger på fri programvara. Här visas vilka paket den här installationen använder och deras licenser.",
+    "appLicense": "Fri programvara under GNU Affero General Public License, version 3 (AGPL-3.0).",
+    "source": "Källa",
+    "licenseText": "Licenstext",
+    "featuredTitle": "Ljud, kartor och typsnitt",
+    "purposes": {
+      "soundtouch": "Övningsläge: ändra tempo och tonhöjd oberoende av varandra",
+      "beatDetector": "Övningsläge: känna av tempot i en inspelning",
+      "chordRecognition": "Övningsläge: känna av tonarten i en inspelning",
+      "leaflet": "Kartor för platser och händelser",
+      "geist": "Appens typsnitt"
+    },
+    "othersTitle": "Alla övriga paket",
+    "othersHint": "Skapas automatiskt från de installerade paketen.",
+    "showOthers": "Visa {count} paket",
+    "listMissing": "Paketlistan saknas i den här installationen. Den skapas när npm install körs."
   },
   "bandNav": {
     "editTitle": "Redigera bandet (profil, medlemmar, inbjudningar)",
@@ -938,6 +958,8 @@
     }
   },
   "fileEdit": {
+    "actions": "Åtgärder",
+    "actionsFor": "Åtgärder för {filename}",
     "edit": "Redigera fil",
     "filename": "Filnamn",
     "category": "Kategori",
@@ -1705,6 +1727,13 @@
     "recipientNotAMember": "Den här personen är inte medlem i detta band."
   },
   "admin": {
+    "storage": {
+      "title": "Lagringsutrymme",
+      "hint": "Så mycket utrymme har varje band för sina filer, låtfiler inräknade. Se till att servern har tillräckligt med ledigt utrymme.",
+      "label": "Lagringsutrymme per band",
+      "lowerHint": "Om ett band redan använder mer än så behålls filerna. Det går bara inte att ladda upp något nytt.",
+      "invalid": "Lagringsutrymmet per band måste vara ett heltal mellan {min} och {max} GB."
+    },
     "app": {
       "title": "App och aviseringar",
       "hint": "Båda kräver en adress med https://. Medlemmarna ställer in det i sin egen profil under ”Konfigurera appen”.",
@@ -1809,6 +1838,7 @@
       },
       "settings": {
         "bandCreationPolicy": "Skapa band",
+        "bandStorageQuotaGb": "Lagringsutrymme per band",
         "pwaEnabled": "Installation som app",
         "pushEnabled": "Push-notiser",
         "updateCheckEnabled": "Automatisk uppdateringskontroll"

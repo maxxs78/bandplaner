@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
 
 # Cancel superseded runs on the same ref (e.g. new push to a PR branch).
 concurrency:
@@ -33,7 +33,7 @@ jobs:
 
       # Compiles the native better-sqlite3 module; ubuntu-latest ships the
       # required build tools. Also runs postinstall (patch-package +
-      # copy-audio-worklet).
+      # copy-browser-packages + collect-licenses).
       - name: Install dependencies
         run: npm ci
 
@@ -59,6 +59,11 @@ jobs:
 
       - name: Check translations
         run: npm run check:i18n
+
+      # Fails on packages without a license or with one that has not been
+      # cleared for use with AGPL-3.0 (see scripts/collect-licenses.mjs).
+      - name: Check licenses
+        run: npm run check:licenses
 
       # Matches the Dockerfile: `next build` runs without DATABASE_URL.
       - name: Build

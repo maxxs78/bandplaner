@@ -3,7 +3,8 @@
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { requireMembership, canManageBandContent } from "@/lib/access";
-import { saveBandFile, deleteStoredFile, BAND_STORAGE_QUOTA_BYTES } from "@/lib/uploads";
+import { saveBandFile, deleteStoredFile } from "@/lib/uploads";
+import { checkStorageQuota } from "@/lib/band-storage";
 import { BAND_FILE_CATEGORIES } from "@/lib/band-file-categories";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { notifyBand } from "@/lib/notifications";
@@ -13,14 +14,6 @@ import type { BandFileCategory, BandFileVisibility } from "@/generated/prisma/cl
 export type FormState = { error?: string } | undefined;
 
 const CATEGORIES: readonly string[] = BAND_FILE_CATEGORIES;
-
-export async function bandFileStorageUsage(bandId: string) {
-  const [bandFiles, songFiles] = await Promise.all([
-    prisma.bandFile.aggregate({ where: { bandId }, _sum: { size: true } }),
-    prisma.songFile.aggregate({ where: { song: { bandId } }, _sum: { size: true } }),
-  ]);
-  return (bandFiles._sum.size ?? 0) + (songFiles._sum.size ?? 0);
-}
 
 export async function uploadBandFileAction(
   bandId: string,
@@ -38,12 +31,8 @@ export async function uploadBandFileAction(
     return { error: t("fileRequired") };
   }
 
-  const used = await bandFileStorageUsage(bandId);
-  if (used + file.size > BAND_STORAGE_QUOTA_BYTES) {
-    const usedMb = Math.round(used / (1024 * 1024));
-    const quotaMb = Math.round(BAND_STORAGE_QUOTA_BYTES / (1024 * 1024));
-    return { error: t("quotaExceeded", { used: usedMb, quota: quotaMb }) };
-  }
+  const exceeded = await checkStorageQuota(bandId, file.size);
+  if (exceeded) return { error: t("quotaExceeded", exceeded) };
 
   const categoryRaw = formData.get("category");
   const category = (CATEGORIES.includes(categoryRaw as string) ? categoryRaw : "OTHER") as BandFileCategory;

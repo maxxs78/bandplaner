@@ -12,6 +12,10 @@ export function isBandCreationPolicy(value: unknown): value is BandCreationPolic
   return typeof value === "string" && (BAND_CREATION_POLICIES as readonly string[]).includes(value);
 }
 
+/** Grenzen fuer den einstellbaren Speicherplatz je Band (ganze GB). */
+export const MIN_BAND_STORAGE_QUOTA_GB = 1;
+export const MAX_BAND_STORAGE_QUOTA_GB = 1000;
+
 /** Liest die serverweiten Einstellungen; legt die Zeile bei Bedarf mit den Standardwerten an. */
 export async function getServerSettings() {
   return prisma.serverSettings.upsert({

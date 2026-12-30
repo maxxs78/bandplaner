@@ -120,7 +120,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 The media player needs **no** additional configuration – it is simply enabled per band under *Management → Features* (off by default). Two points are still relevant for operation:
 
 - **Practice mode and memory:** for the tempo, key, and loop features, the audio file is held fully decoded in memory – roughly 20 MB per minute of stereo, so a four-minute song is around 85 MB. This happens exclusively **in the browser of the respective device**, not on the server, and only when someone actively starts practice mode. On older mobile devices it can be noticeable; normal playback is unaffected.
-- **Audio worklet file:** transposition needs `public/audio-worklet/soundtouch-processor.js`. This file is copied automatically from the dependencies during `npm install` (`scripts/copy-audio-worklet.mjs`) and is therefore deliberately not in the repository. In the Docker build this happens automatically – with a manual install without `npm install`, only practice mode would start with an error message; everything else stays usable.
+- **Audio worklet file:** transposition needs `public/audio-worklet/soundtouch-processor.js`. This file is copied automatically from the dependencies during `npm install` (`scripts/copy-browser-packages.mjs`) and is therefore deliberately not in the repository. In the Docker build this happens automatically – with a manual install without `npm install`, only practice mode would start with an error message; everything else stays usable.
 
 The player streams files via HTTP range requests so you can seek within a track. If Bandplaner runs behind a reverse proxy, that proxy should pass range requests through unchanged – the DSM configuration described in section 3.8 already does this.
 
@@ -289,7 +289,7 @@ The headers `X-Forwarded-For`, `X-Forwarded-Proto`, and the original `Host` head
 
 Set `NEXT_PUBLIC_APP_URL` in the `.env` to the new `https://…` address and restart the project, so that e.g. links in the ICS calendar feed, in WhatsApp share buttons, and in notification emails are correct.
 
-**Upload size for band backups:** restoring a band from a backup file (*Create new band → Restore from backup*) can mean uploading a multi-gigabyte `.zip` (a band's files are capped at 2 GB, plus the database export). Bandplaner itself has no fixed limit for this upload, but many reverse proxies do by default – e.g. nginx's `client_max_body_size` (default 1 MB) or Nginx Proxy Manager's equivalent setting. If restoring a large backup fails immediately with a connection or gateway error, raise that limit on whatever reverse proxy sits in front of the app (DSM's reverse proxy has no such cap out of the box).
+**Upload size for band backups:** restoring a band from a backup file (*Create new band → Restore from backup*) can mean uploading a multi-gigabyte `.zip` (a band's files are capped at the storage per band set in the server administration, 2 GB by default, plus the database export). Bandplaner itself has no fixed limit for this upload, but many reverse proxies do by default – e.g. nginx's `client_max_body_size` (default 1 MB) or Nginx Proxy Manager's equivalent setting. If restoring a large backup fails immediately with a connection or gateway error, raise that limit on whatever reverse proxy sits in front of the app (DSM's reverse proxy has no such cap out of the box).
 
 **5. Verify**
 

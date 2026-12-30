@@ -15,6 +15,7 @@ import {
   saveUploadedImage,
   deleteUploadedFile,
 } from "@/lib/uploads";
+import { checkStorageQuota } from "@/lib/band-storage";
 import type { ImageFormState } from "@/components/image-upload-form";
 import { previewAudioMetadata, previewStoredAudioMetadata, type AudioMetadataPreview } from "@/lib/audio-metadata";
 import { isPlayableAudio } from "@/lib/media";
@@ -37,6 +38,23 @@ import { revalidatePath } from "next/cache";
 import type { SongStatus, FileVisibility } from "@/generated/prisma/client";
 
 export type FormState = { error?: string } | undefined;
+
+/**
+ * Song-IDs kommen vom Client. Die Rechte gelten nur fuer die Band aus
+ * requireMembership() - deshalb muss vor jedem Schreiben ueber eine Song-ID
+ * feststehen, dass der Song auch zu dieser Band gehoert.
+ */
+async function isSongInBand(bandId: string, songId: string) {
+  return (await prisma.song.count({ where: { id: songId, bandId } })) > 0;
+}
+
+/** Fehlermeldung, wenn die Datei nicht mehr in das Speicherkontingent der Band passt. */
+async function songFileQuotaError(bandId: string, file: File) {
+  const exceeded = await checkStorageQuota(bandId, file.size);
+  if (!exceeded) return null;
+  const t = await getTranslations("bandFiles.actions");
+  return t("quotaExceeded", exceeded);
+}
 
 async function upsertOrPruneSongNote(
   songId: string,
@@ -155,6 +173,12 @@ export async function createSongAction(
   }
   const d = parsed.data;
 
+  const attachedFile = formData.get("file") as File | null;
+  if (attachedFile && attachedFile.size > 0) {
+    const quotaError = await songFileQuotaError(bandId, attachedFile);
+    if (quotaError) return { error: quotaError };
+  }
+
   // Nicht-Admins reichen Songs nur als Vorschlag ein - serverseitig erzwungen,
   // unabhängig davon, was im (für sie ausgeblendeten) Status-Feld übermittelt wurde.
   const song = await prisma.song.create({
@@ -195,7 +219,6 @@ export async function createSongAction(
     }
   }
 
-  const attachedFile = formData.get("file") as File | null;
   if (attachedFile && attachedFile.size > 0) {
     // Fehler beim Speichern der angehängten Datei dürfen die bereits erfolgte
     // Song-Anlage nicht rückgängig machen - rein additiver Bonus, still übersprungen.
@@ -273,6 +296,12 @@ export async function updateSongAction(
   });
   if (!existing) return { error: t("songNotFound") };
 
+  const attachedFile = formData.get("file") as File | null;
+  if (attachedFile && attachedFile.size > 0) {
+    const quotaError = await songFileQuotaError(bandId, attachedFile);
+    if (quotaError) return { error: quotaError };
+  }
+
   // Nur Admins dürfen den Status ändern (u. a. damit Abstimmungen über Vorschläge
   // nicht durch einfaches Bearbeiten umgangen werden können).
   const status = isAdmin ? (d.status as SongStatus) : existing.status;
@@ -319,7 +348,6 @@ export async function updateSongAction(
     }
   }
 
-  const attachedFile = formData.get("file") as File | null;
   if (attachedFile && attachedFile.size > 0) {
     // Fehler beim Speichern der angehängten Datei dürfen die übrige Bearbeitung
     // nicht rückgängig machen - rein additiver Bonus, still übersprungen.
@@ -360,7 +388,10 @@ export async function deleteSongAction(bandId: string, songId: string) {
   // erweitert, da das endgültige Löschen die einschneidendste dieser Aktionen ist.
   if (!canManageBand(membership.role)) return;
 
-  const song = await prisma.song.findUnique({ where: { id: songId, bandId }, select: { title: true, status: true } });
+  const song = await prisma.song.findUnique({
+    where: { id: songId, bandId },
+    select: { title: true, status: true, coverUrl: true, files: { select: { storageKey: true } } },
+  });
   if (!song) return;
   // Songs müssen im Status "Vorschlag" oder "Archiviert" stehen, bevor sie gelöscht werden dürfen.
   if (song.status !== "PROPOSED" && song.status !== "ARCHIVED") return;
@@ -375,12 +406,20 @@ export async function deleteSongAction(bandId: string, songId: string) {
     prisma.song.delete({ where: { id: songId, bandId } }),
   ]);
 
+  // Die Datensaetze der Songdateien verschwinden per Cascade, die Dateien auf der
+  // Platte nicht. Erst nach erfolgreichem DB-Loeschen entfernen.
+  await Promise.all([
+    ...song.files.map((f) => deleteStoredFile(f.storageKey)),
+    deleteUploadedFile(song.coverUrl),
+  ]);
+
   revalidatePath(`/bands/${bandId}/songs`);
   redirect(`/bands/${bandId}/songs`);
 }
 
 export async function saveNoteAction(bandId: string, songId: string, formData: FormData) {
   const { user } = await requireMembership(bandId);
+  if (!(await isSongInBand(bandId, songId))) return;
   const content = (formData.get("content") as string) ?? "";
 
   await upsertOrPruneSongNote(songId, user.id, { content });
@@ -393,6 +432,10 @@ export async function saveSongCueAction(
   data: AnnotationValues
 ): Promise<{ error?: string } | undefined> {
   const { user } = await requireMembership(bandId);
+  if (!(await isSongInBand(bandId, songId))) {
+    const t = await getTranslations("songs.actions");
+    return { error: t("songNotFound") };
+  }
 
   await upsertOrPruneSongNote(songId, user.id, {
     shortNote: data.note.trim() || null,
@@ -421,12 +464,18 @@ export async function uploadSongFileAction(
   if (!file || file.size === 0) {
     return { error: t("selectFile") };
   }
+  if (!(await isSongInBand(bandId, songId))) {
+    return { error: t("songNotFound") };
+  }
   const visibility = formData.get("visibility") === "PRIVATE" ? "PRIVATE" : "BAND";
   // Private Dateien sind persoenlich und immer erlaubt; fuer die ganze Band
   // sichtbare Dateien braucht es "Songs bearbeiten" (Rechte-Matrix).
   if (visibility === "BAND" && !can("songs", "EDIT")) {
     return { error: t("noPermission") };
   }
+
+  const quotaError = await songFileQuotaError(bandId, file);
+  if (quotaError) return { error: quotaError };
 
   const result = await saveSongFileWithCoverFallback(songId, user.id, file, visibility);
   if ("error" in result) return { error: result.error };
@@ -438,8 +487,8 @@ export async function uploadSongFileAction(
 export async function deleteSongFileAction(bandId: string, songId: string, fileId: string) {
   const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
 
-  const file = await prisma.songFile.findUnique({ where: { id: fileId } });
-  if (!file || file.songId !== songId) return;
+  const file = await prisma.songFile.findFirst({ where: { id: fileId, songId, song: { bandId } } });
+  if (!file) return;
 
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
   if (!isAdmin && file.uploadedById !== user.id) return;
@@ -462,8 +511,8 @@ export async function updateSongFileAction(
   if (!filename) return;
   if (data.visibility !== "PRIVATE" && data.visibility !== "BAND") return;
 
-  const file = await prisma.songFile.findUnique({ where: { id: fileId } });
-  if (!file || file.songId !== songId) return;
+  const file = await prisma.songFile.findFirst({ where: { id: fileId, songId, song: { bandId } } });
+  if (!file) return;
 
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
   if (!isAdmin && file.uploadedById !== user.id) return;
@@ -501,6 +550,10 @@ export async function addSongLinkAction(
     return { error: parsed.error.issues[0]?.message ?? t("invalidInput") };
   }
 
+  if (!(await isSongInBand(bandId, songId))) {
+    return { error: t("songNotFound") };
+  }
+
   await prisma.songLink.create({
     data: {
       songId,
@@ -517,7 +570,7 @@ export async function deleteSongLinkAction(bandId: string, songId: string, linkI
   const { can } = await requireMembership(bandId);
   if (!can("songs", "EDIT")) return;
 
-  await prisma.songLink.delete({ where: { id: linkId, songId } });
+  await prisma.songLink.deleteMany({ where: { id: linkId, songId, song: { bandId } } });
   revalidatePath(`/bands/${bandId}/songs/${songId}`);
 }
 

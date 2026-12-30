@@ -14,7 +14,7 @@ import { BACKUP_STAGING_ROOT, BandBackupImportError } from "@/lib/band-backup-sh
 /**
  * Importiert ein Band-Backup als brandneue Band. Eigene Route statt Server
  * Action: ein Backup-Archiv kann mehrere GB groß sein (siehe
- * BAND_STORAGE_QUOTA_BYTES), Server Actions sind aber auf
+ * ServerSettings.bandStorageQuotaGb), Server Actions sind aber auf
  * next.config.ts serverActions.bodySizeLimit ("30mb") gedeckelt. Liest den
  * Request-Body deshalb direkt gestreamt in eine Temp-Datei statt ueber
  * request.formData() (das puffert den kompletten Body im Speicher).

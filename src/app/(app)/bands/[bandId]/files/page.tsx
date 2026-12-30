@@ -7,9 +7,9 @@ import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { Card } from "@/components/ui/card";
 import { BandFileUpload } from "@/components/band-file-upload";
 import { FileList, type FileListItem } from "@/components/file-list";
-import { uploadBandFileAction, deleteBandFileAction, updateBandFileAction, bandFileStorageUsage } from "./actions";
+import { uploadBandFileAction, deleteBandFileAction, updateBandFileAction } from "./actions";
+import { bandFileStorageUsage, bandStorageQuotaBytes } from "@/lib/band-storage";
 import { deleteSongFileAction, updateSongFileAction } from "../songs/actions";
-import { BAND_STORAGE_QUOTA_BYTES } from "@/lib/uploads";
 import { BAND_FILE_CATEGORIES, getBandFileCategoryLabels } from "@/lib/band-file-categories";
 import type { BandFileCategory } from "@/generated/prisma/client";
 import clsx from "clsx";
@@ -43,7 +43,7 @@ export default async function FilesPage({
     ...BAND_FILE_CATEGORIES.map((value) => ({ value, label: categoryLabels[value] })),
   ];
 
-  const [bandFiles, songFiles, events, songs, equipment, locations, usedBytes] = await Promise.all([
+  const [bandFiles, songFiles, events, songs, equipment, locations, usedBytes, quotaBytes] = await Promise.all([
     prisma.bandFile.findMany({
       where: { bandId, ...(category ? { category: category as BandFileCategory } : {}) },
       orderBy: { createdAt: "desc" },
@@ -86,6 +86,7 @@ export default async function FilesPage({
       ? prisma.location.findMany({ where: { bandId }, orderBy: { name: "asc" }, select: { id: true, name: true } })
       : Promise.resolve([]),
     bandFileStorageUsage(bandId),
+    bandStorageQuotaBytes(),
   ]);
 
   const fromBandFiles: FileListItem[] = bandFiles.map((f) => ({
@@ -129,8 +130,8 @@ export default async function FilesPage({
   const files = [...fromBandFiles, ...fromSongFiles].sort((a, b) => a.filename.localeCompare(b.filename));
 
   const usedMb = usedBytes / (1024 * 1024);
-  const quotaMb = BAND_STORAGE_QUOTA_BYTES / (1024 * 1024);
-  const usedPct = Math.min(100, (usedBytes / BAND_STORAGE_QUOTA_BYTES) * 100);
+  const quotaMb = quotaBytes / (1024 * 1024);
+  const usedPct = Math.min(100, (usedBytes / quotaBytes) * 100);
 
   return (
     <div>

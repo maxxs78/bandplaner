@@ -3,9 +3,8 @@
 import { useMemo, useState } from "react";
 import { File, FileArchive, FileAudio, FileImage, FileText, FileVideo, Globe, Lock, Users } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
-import { DeleteButton } from "@/components/delete-button";
 import { CopyLinkButton } from "@/components/copy-link-button";
-import { FileEditButton } from "@/components/file-edit-button";
+import { FileActionsMenu } from "@/components/file-actions-menu";
 import { Input, Label, Select } from "@/components/ui/input";
 import {
   getBandFileCategoryLabels,
@@ -180,16 +179,6 @@ export function FileList({
             ))}
           </p>
         </div>
-        {canDelete && file.updateAction && (
-          <FileEditButton
-            filename={file.filename}
-            category={file.kind === "band" ? file.category : undefined}
-            categoryOptions={file.kind === "band" ? BAND_CATEGORY_OPTIONS : undefined}
-            visibility={file.rawVisibility}
-            visibilityOptions={file.kind === "band" ? bandVisibilityOptions : songVisibilityOptions}
-            action={file.updateAction}
-          />
-        )}
         <span
           className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-muted"
           title={visibility.title}
@@ -200,11 +189,27 @@ export function FileList({
         {publicLinksEnabled && file.visibility === "PUBLIC" && file.shareToken && (
           <CopyLinkButton path={`/api/band-files/public/${file.shareToken}`} />
         )}
-        {canDelete && file.unlinkAction && (
-          <DeleteButton action={file.unlinkAction} label={tList("unlink")} confirmMessage={tList("unlinkConfirm")} />
-        )}
         {canDelete && (
-          <DeleteButton action={file.deleteAction} label="" confirmMessage={tList("deleteConfirm")} />
+          <FileActionsMenu
+            filename={file.filename}
+            edit={
+              file.updateAction && {
+                category: file.kind === "band" ? file.category : undefined,
+                categoryOptions: file.kind === "band" ? BAND_CATEGORY_OPTIONS : undefined,
+                visibility: file.rawVisibility,
+                visibilityOptions: file.kind === "band" ? bandVisibilityOptions : songVisibilityOptions,
+                action: file.updateAction,
+              }
+            }
+            unlink={
+              file.unlinkAction && {
+                label: tList("unlink"),
+                confirmMessage: tList("unlinkConfirm"),
+                action: file.unlinkAction,
+              }
+            }
+            remove={{ action: file.deleteAction, confirmMessage: tList("deleteConfirm") }}
+          />
         )}
       </div>
     );

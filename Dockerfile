@@ -6,7 +6,7 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
     && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
-# postinstall (patch-package, copy-audio-worklet.mjs) braucht beide Verzeichnisse
+# postinstall (patch-package, copy-browser-packages.mjs, collect-licenses.mjs) braucht beide Verzeichnisse
 # bereits waehrend "npm ci" - ohne sie bricht der postinstall-Hook mit
 # MODULE_NOT_FOUND ab, noch bevor der eigentliche Quellcode kopiert wird.
 COPY patches ./patches
@@ -23,12 +23,14 @@ FROM node:20-bookworm-slim AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# Wird durch postinstall (scripts/copy-audio-worklet.mjs) im deps-Stage aus
+# Wird durch postinstall (scripts/copy-browser-packages.mjs) im deps-Stage aus
 # node_modules erzeugt und ist bewusst nicht im Repository (siehe dort) -
 # "COPY . ." aus dem Quellbaum bringt die Datei deshalb nicht mit, obwohl sie
 # im deps-Stage bereits existiert. Ohne diese Zeile fehlt public/audio-worklet
 # im fertigen Image komplett und der Uebungsmodus kann das Worklet nicht laden.
 COPY --from=deps /app/public/audio-worklet ./public/audio-worklet
+# Ebenso die Lizenzliste samt Texten (scripts/collect-licenses.mjs) fuer /licenses.
+COPY --from=deps /app/public/vendor ./public/vendor
 RUN npx prisma generate
 RUN npm run build
 

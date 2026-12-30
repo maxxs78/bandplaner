@@ -138,7 +138,27 @@
     "sourceLink": "Quellcode",
     "sourceHint": "Bandplaner is freii Software (AGPL-3.0). Macht's Repository in me neie Tab uff.",
     "appVersion": "App-Version",
-    "license": "Lizenz: AGPL-3.0"
+    "license": "Lizenz: AGPL-3.0",
+    "licensesLink": "Pakete unn Lizenze"
+  },
+  "licenses": {
+    "title": "Was fer Pakete unn Lizenze do drin sinn",
+    "intro": "Bandplaner baut uff freier Software uff. Do steht, was fer Pakete die Installation braucht unn unner welcher Lizenz se stehn.",
+    "appLicense": "Freii Software unner der GNU Affero General Public License, Version 3 (AGPL-3.0).",
+    "source": "Quell",
+    "licenseText": "Lizenztext",
+    "featuredTitle": "Klang, Karte unn Schrift",
+    "purposes": {
+      "soundtouch": "Übungsmodus: Tempo unn Tonhöh unabhängig vunenanner ännere",
+      "beatDetector": "Übungsmodus: Tempo vun ner Uffnahm erkenne",
+      "chordRecognition": "Übungsmodus: Tonart vun ner Uffnahm erkenne",
+      "leaflet": "Karte bei Orte unn Termine",
+      "geist": "Die Schrift vun der App"
+    },
+    "othersTitle": "All die annere Pakete",
+    "othersHint": "Automatisch aus de installierte Pakete gemacht.",
+    "showOthers": "{count} Pakete aanzeige",
+    "listMissing": "Die Paketlischt fehlt in der Installation. Die werd gemacht, wenn mer npm install laafe losst."
   },
   "bandNav": {
     "editTitle": "Band ännere (Profil, Mitglieder, Innladunge)",
@@ -938,6 +958,8 @@
     }
   },
   "fileEdit": {
+    "actions": "Was mache?",
+    "actionsFor": "Was mache mit {filename}?",
     "edit": "Datei ännere",
     "filename": "Dateiname",
     "category": "Kategorie",
@@ -1705,6 +1727,13 @@
     "recipientNotAMember": "Die Person is kaa Mitglied vun dere Band."
   },
   "admin": {
+    "storage": {
+      "title": "Speicherplatz",
+      "hint": "So viel Platz hot jede Band fer ihr Dateie, Songdateie sinn debei. Guck, dass de Server genuch freie Speicher hot.",
+      "label": "Speicherplatz pro Band",
+      "lowerHint": "Wenn e Band schunn meh belegt, bleiwe ihr Dateie do. Se kann dann nur nix Neies uffelade.",
+      "invalid": "De Speicherplatz pro Band muss e ganzi Zahl zwische {min} unn {max} GB sinn."
+    },
     "app": {
       "title": "App unn Bscheid",
       "hint": "Allebeides braucht e Adress mit https://. Die Mitglieder richte's im eigne Profil unner „App innrichte“ inn.",
@@ -1809,6 +1838,7 @@
       },
       "settings": {
         "bandCreationPolicy": "Bands aalege",
+        "bandStorageQuotaGb": "Speicherplatz pro Band",
         "pwaEnabled": "Installation als App",
         "pushEnabled": "Push-Benachrichtigunge",
         "updateCheckEnabled": "Automatische Update-Prüfung"

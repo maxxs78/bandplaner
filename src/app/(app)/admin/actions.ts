@@ -4,7 +4,12 @@ import { getTranslations } from "next-intl/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireServerAdmin } from "@/lib/access";
-import { getServerSettings, isBandCreationPolicy } from "@/lib/server-settings";
+import {
+  getServerSettings,
+  isBandCreationPolicy,
+  MAX_BAND_STORAGE_QUOTA_GB,
+  MIN_BAND_STORAGE_QUOTA_GB,
+} from "@/lib/server-settings";
 import { logServerEvent } from "@/lib/server-log";
 import { describeSettingsChange } from "@/lib/server-log-events";
 import { ensureVapidKeys } from "@/lib/push";
@@ -13,7 +18,7 @@ export type AdminFormState = { error?: string; success?: string } | undefined;
 
 /**
  * Speichert alle Einstellungen des Admin-Bereichs auf einmal: die Regel fuer
- * die Band-Erstellung, die App-Schalter und die Berechtigungen aller Konten. Das Formular schickt
+ * die Band-Erstellung, der Speicherplatz je Band, die App-Schalter und die Berechtigungen aller Konten. Das Formular schickt
  * je Konto ein `userId`-Feld sowie die Checkboxen `isServerAdmin:<id>` und
  * `canCreateBands:<id>` (nur gesetzt, wenn angehakt).
  */
@@ -27,6 +32,12 @@ export async function saveServerAdminSettingsAction(
   const policy = formData.get("bandCreationPolicy");
   if (!isBandCreationPolicy(policy)) {
     return { error: t("invalidInput") };
+  }
+
+  const quotaInput = String(formData.get("bandStorageQuotaGb") ?? "").trim();
+  const bandStorageQuotaGb = /^\d+$/.test(quotaInput) ? Number(quotaInput) : NaN;
+  if (!(bandStorageQuotaGb >= MIN_BAND_STORAGE_QUOTA_GB && bandStorageQuotaGb <= MAX_BAND_STORAGE_QUOTA_GB)) {
+    return { error: t("storage.invalid", { min: MIN_BAND_STORAGE_QUOTA_GB, max: MAX_BAND_STORAGE_QUOTA_GB }) };
   }
 
   const submittedIds = [...new Set(formData.getAll("userId").map(String))];
@@ -66,8 +77,8 @@ export async function saveServerAdminSettingsAction(
   await prisma.$transaction([
     prisma.serverSettings.upsert({
       where: { id: "singleton" },
-      update: { bandCreationPolicy: policy, ...app },
-      create: { id: "singleton", bandCreationPolicy: policy, ...app },
+      update: { bandCreationPolicy: policy, bandStorageQuotaGb, ...app },
+      create: { id: "singleton", bandCreationPolicy: policy, bandStorageQuotaGb, ...app },
     }),
     ...updates.map((u) =>
       prisma.user.update({
@@ -77,7 +88,7 @@ export async function saveServerAdminSettingsAction(
     ),
   ]);
 
-  const settingsChange = describeSettingsChange(previousSettings, { bandCreationPolicy: policy, ...app });
+  const settingsChange = describeSettingsChange(previousSettings, { bandCreationPolicy: policy, bandStorageQuotaGb, ...app });
   if (settingsChange) {
     await logServerEvent({ event: "SETTINGS_CHANGED", actorId: sessionUser.id, detail: settingsChange });
   }

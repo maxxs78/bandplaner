@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Info, BookOpen, Code } from "lucide-react";
+import Link from "next/link";
+import { Info, BookOpen, Code, Scale } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 export function InfoMenu({
@@ -74,6 +75,14 @@ export function InfoMenu({
             {t("sourceLink")}
           </a>
           <p className="mt-1.5 text-xs text-muted">{t("sourceHint")}</p>
+          <Link
+            href="/licenses"
+            onClick={() => setOpen(false)}
+            className="mt-3 flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm text-foreground hover:bg-surface-muted"
+          >
+            <Scale className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+            {t("licensesLink")}
+          </Link>
           <p className="mt-3 border-t border-border pt-2 text-xs text-muted">
             {t("appVersion")} {version}
           </p>

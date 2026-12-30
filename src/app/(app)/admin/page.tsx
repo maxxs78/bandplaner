@@ -1,7 +1,11 @@
 import { getTranslations, getFormatter } from "next-intl/server";
 import { requireServerAdmin } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
-import { getServerSettings } from "@/lib/server-settings";
+import {
+  getServerSettings,
+  MAX_BAND_STORAGE_QUOTA_GB,
+  MIN_BAND_STORAGE_QUOTA_GB,
+} from "@/lib/server-settings";
 import { ServerAdminForm } from "@/components/admin/server-admin-form";
 import { saveServerAdminSettingsAction } from "./actions";
 
@@ -30,6 +34,8 @@ export default async function AdminPage() {
     <ServerAdminForm
       action={saveServerAdminSettingsAction}
       initialPolicy={settings.bandCreationPolicy}
+      initialQuotaGb={settings.bandStorageQuotaGb}
+      quotaRange={{ min: MIN_BAND_STORAGE_QUOTA_GB, max: MAX_BAND_STORAGE_QUOTA_GB }}
       initialApp={{ pwaEnabled: settings.pwaEnabled, pushEnabled: settings.pushEnabled }}
       users={users.map((u) => ({
         id: u.id,

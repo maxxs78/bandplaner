@@ -137,9 +137,6 @@ const ALLOWED_BAND_FILE_EXTENSIONS = new Set([
 // bei 25 MB wäre die Video-Kategorie in der Praxis kaum nutzbar gewesen.
 const MAX_BAND_FILE_SIZE_BYTES = 200 * 1024 * 1024;
 
-/** Speicherkontingent pro Band für den zentralen Dateispeicher (BandFile + SongFile zusammen). */
-export const BAND_STORAGE_QUOTA_BYTES = 2 * 1024 * 1024 * 1024;
-
 export async function saveBandFile(
   file: File
 ): Promise<

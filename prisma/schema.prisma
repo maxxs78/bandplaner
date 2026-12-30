@@ -1287,6 +1287,8 @@ enum BandCreationPolicy {
 model ServerSettings {
   id                 String             @id @default("singleton")
   bandCreationPolicy BandCreationPolicy @default(ALL)
+  /// Speicherplatz je Band in GB (Band- und Songdateien zusammen).
+  bandStorageQuotaGb Int                @default(2)
   /// Update-Pruefung (Admin -> Updates): automatisch beim Oeffnen des
   /// Admin-Bereichs bei GitHub nach neuen Releases fragen (hoechstens alle 12 h).
   /// Es werden keine Daten uebertragen, nur die oeffentliche Release-Liste gelesen.

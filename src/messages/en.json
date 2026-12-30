@@ -138,7 +138,27 @@
     "sourceLink": "Source code",
     "sourceHint": "Bandplaner is free software (AGPL-3.0). Opens the repository in a new tab.",
     "appVersion": "App version",
-    "license": "License: AGPL-3.0"
+    "license": "License: AGPL-3.0",
+    "licensesLink": "Packages and licenses"
+  },
+  "licenses": {
+    "title": "Packages and licenses",
+    "intro": "Bandplaner is built on free software. This page lists the packages used by this installation and their licenses.",
+    "appLicense": "Free software under the GNU Affero General Public License, version 3 (AGPL-3.0).",
+    "source": "Source",
+    "licenseText": "License text",
+    "featuredTitle": "Sound, maps and font",
+    "purposes": {
+      "soundtouch": "Practice mode: change tempo and pitch independently",
+      "beatDetector": "Practice mode: detect the tempo of a recording",
+      "chordRecognition": "Practice mode: detect the key of a recording",
+      "leaflet": "Maps for locations and events",
+      "geist": "The app's typeface"
+    },
+    "othersTitle": "All other packages",
+    "othersHint": "Generated automatically from the installed packages.",
+    "showOthers": "Show {count} packages",
+    "listMissing": "The package list is missing in this installation. It is created when running npm install."
   },
   "bandNav": {
     "editTitle": "Edit band (profile, members, invites)",
@@ -938,6 +958,8 @@
     }
   },
   "fileEdit": {
+    "actions": "Actions",
+    "actionsFor": "Actions for {filename}",
     "edit": "Edit file",
     "filename": "Filename",
     "category": "Category",
@@ -1705,6 +1727,13 @@
     "recipientNotAMember": "This person is not a member of this band."
   },
   "admin": {
+    "storage": {
+      "title": "Storage",
+      "hint": "This is how much space each band has for its files, including song files. Make sure the server has enough free disk space.",
+      "label": "Storage per band",
+      "lowerHint": "If a band already uses more than this, its files are kept. It just can't upload anything new.",
+      "invalid": "Storage per band must be a whole number between {min} and {max} GB."
+    },
     "app": {
       "title": "App and notifications",
       "hint": "Both require an https:// address. Members set this up in their own profile under “Set up the app”.",
@@ -1809,6 +1838,7 @@
       },
       "settings": {
         "bandCreationPolicy": "Creating bands",
+        "bandStorageQuotaGb": "Storage per band",
         "pwaEnabled": "Installation as an app",
         "pushEnabled": "Push notifications",
         "updateCheckEnabled": "Automatic update check"
