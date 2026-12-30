@@ -33,6 +33,7 @@ import { SongVoteList } from "@/components/song-vote-list";
 import { AdminProposalDecision } from "@/components/admin-proposal-decision";
 import { parseCues } from "@/lib/setlist-cues";
 import { getEnabledFeatures } from "@/lib/features";
+import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
 import { getSongRehearsalHistory } from "@/lib/rehearsal-songs";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { detectStreamingEmbed } from "@/lib/media";
@@ -79,6 +80,7 @@ export default async function SongDetailPage({
     },
   });
   if (!song) notFound();
+  const audioFileIds = features.scoreViewer ? await filesWithEmbeddedAudio(song.files) : undefined;
 
   const canDeleteSong = isAdmin && (song.status === "PROPOSED" || song.status === "ARCHIVED");
   const setlistUsages = canDeleteSong
@@ -327,6 +329,8 @@ export default async function SongDetailPage({
             currentUserId={user.id}
             isAdmin={canManageSongs}
             playerEnabled={features.mediaPlayer}
+            scoreEnabled={features.scoreViewer}
+            audioFileIds={audioFileIds}
             keyDetectionEnabled={features.keyDetection}
             songKey={song.key}
             playedKey={song.playedKey}

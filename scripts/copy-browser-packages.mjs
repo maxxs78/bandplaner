@@ -22,18 +22,38 @@ const PACKAGES = [
     target: "audio-worklet",
     // Ohne die Datei bleibt nur der Uebungsmodus unbenutzbar.
   },
+  {
+    // Unveraendert ausliefern: MPL-2.0, und das Logo im Notenbild muss sichtbar bleiben.
+    name: "@coderline/alphatab",
+    files: [
+      "dist/alphaTab.min.js",
+      "dist/font/Bravura.woff2",
+      "dist/font/Bravura.woff",
+      "dist/font/Bravura.otf",
+      "dist/font/Bravura-OFL.txt",
+      "dist/soundfont/sonivox.sf3",
+      "dist/soundfont/sonivox-LICENSE.txt",
+      "dist/soundfont/default.sf3",
+      "dist/soundfont/default-LICENSE.txt",
+    ],
+    base: "dist",
+    target: "vendor/alphatab",
+  },
 ];
 
 const root = path.dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
 
-for (const { name, files, target } of PACKAGES) {
+// Mit "base" bleiben die Unterordner darunter erhalten, sonst landet alles direkt im Ziel.
+for (const { name, files, target, base } of PACKAGES) {
   const sourceDir = path.join(root, "node_modules", name);
   const targetDir = path.join(root, "public", target);
   try {
     await mkdir(targetDir, { recursive: true });
     const licenses = (await readdir(sourceDir)).filter((f) => /^(licen[cs]e|copying|notice)([.-].*)?$/i.test(f));
     for (const file of [...files, ...licenses]) {
-      await copyFile(path.join(sourceDir, file), path.join(targetDir, path.basename(file)));
+      const relative = base && file.startsWith(`${base}/`) ? file.slice(base.length + 1) : path.basename(file);
+      await mkdir(path.dirname(path.join(targetDir, relative)), { recursive: true });
+      await copyFile(path.join(sourceDir, file), path.join(targetDir, relative));
     }
     console.log(`[copy-browser-packages] ${name} nach public/${target}/ kopiert`);
   } catch (error) {

@@ -3,7 +3,9 @@ import { stat } from "fs/promises";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isGuestAccessExpired, canManageBand } from "@/lib/access";
+import { isGuestAccessExpired } from "@/lib/access";
+import { uploadedFileHeaders } from "@/lib/file-headers";
+import { canSeeSongFile } from "@/lib/song-file-access";
 import { resolveStoredFilePath } from "@/lib/uploads";
 
 /**
@@ -38,9 +40,7 @@ export async function GET(
     return new NextResponse("Forbidden", { status: 403 });
   }
 
-  const isAdmin = canManageBand(membership.role);
-  const isOwner = songFile.uploadedById === session.user.id;
-  if (songFile.visibility === "PRIVATE" && !isAdmin && !isOwner) {
+  if (!canSeeSongFile(membership, songFile)) {
     return new NextResponse("Forbidden", { status: 403 });
   }
 
@@ -53,8 +53,7 @@ export async function GET(
   }
 
   const baseHeaders: Record<string, string> = {
-    "Content-Type": songFile.mimeType,
-    "Content-Disposition": `inline; filename="${encodeURIComponent(songFile.filename)}"`,
+    ...uploadedFileHeaders(songFile.storageKey, songFile.filename),
     "Accept-Ranges": "bytes",
     // Privat, aber im Browser-Cache erlaubt: sonst laedt der Player die Datei
     // bei jedem Spulvorgang komplett neu.

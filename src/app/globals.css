@@ -74,3 +74,15 @@ body {
   opacity: 0;
   animation: stage-flash 180ms ease-out;
 }
+
+/* Notenseite: Markierungen von alphaTab (Takt, Schlag, ausgewaehlter Bereich). */
+.score-paper .at-cursor-bar {
+  background: rgb(109 40 217 / 0.1);
+}
+.score-paper .at-cursor-beat {
+  width: 3px;
+  background: #6d28d9;
+}
+.score-paper .at-selection div {
+  background: rgb(109 40 217 / 0.18);
+}

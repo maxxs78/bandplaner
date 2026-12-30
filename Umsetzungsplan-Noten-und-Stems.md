@@ -116,7 +116,9 @@ Jede Stufe ist einzeln nutzbar und auslieferbar. Neue Module sind zunächst aus,
   - Das Kontingent von 2 GB je Band wird beim Hochladen von Songdateien nicht geprüft, nur bei Banddateien. *Behoben.*
 - **Speicherplatz pro Band einstellbar** (nachträglich gewünscht, vor allem für die Stems): in der Server-Administration unter „Einstellungen & Konten“, 1 bis 1000 GB, Standard 2 GB, gleich für alle Bands. Stems zählen ab Stufe 3 mit.
 
-### Stufe 2: Notenanzeige
+### Stufe 2: Notenanzeige (umgesetzt am 30.12.2026, zwei Punkte offen)
+
+Offen sind das Klangpaket „Hohe Qualität“ (5.3) und der Test auf echten Geräten. Zusätzlich umgesetzt: Schleife über Taktnummern, weil sich Takte auf dem Touchscreen nicht durch Ziehen markieren lassen; hochgeladene Dateien werden nur noch mit einem aus der Endung abgeleiteten, sicheren Typ ausgeliefert; Audio-Symbol an Dateien mit Originalaufnahme; Tonquelle in der Bedienleiste („Künstlich“ heißt jetzt „MIDI“); Tonhöhe einstellbar.
 
 - Datenbank: `Band.scoreViewerEnabled`; Schalter in `features.ts` und in den Einstellungen.
 - Upload um `.musicxml`, `.mxl`, `.xml`, `.capx` erweitern.

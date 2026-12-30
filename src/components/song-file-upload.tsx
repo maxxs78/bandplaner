@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Select, FieldError } from "@/components/ui/input";
 import { getSongFileVisibilityOptions } from "@/lib/band-file-categories";
+import { SCORE_EXTENSIONS } from "@/lib/score/files";
 import type { FormState } from "@/app/(app)/bands/[bandId]/songs/actions";
 
 export function SongFileUpload({
@@ -26,7 +27,7 @@ export function SongFileUpload({
           type="file"
           name="file"
           required
-          accept=".mp3,.wav,.ogg,.m4a,.pdf,.gp,.gp3,.gp4,.gp5,.gpx,audio/*,application/pdf"
+          accept={`.mp3,.wav,.ogg,.m4a,.pdf,${SCORE_EXTENSIONS.map((e) => `.${e}`).join(",")},audio/*,application/pdf`}
           className="block w-full text-sm text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-surface-muted file:px-3 file:py-2 file:text-sm file:font-medium file:text-foreground hover:file:bg-border"
         />
       </div>

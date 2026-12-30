@@ -32,12 +32,26 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 - **Packages and licenses** – new page behind the info button listing the packages
   used by the installation, with their licenses and license texts. The list is
   generated during installation; the CI fails on packages without a cleared license.
+- **Sheet music viewer** – shows and plays Guitar Pro, MusicXML and Capella files in
+  the browser: *Open score* next to the files of a song, in setlists and on the
+  files page. Track selection, notes and/or tabs, size, page or continuous layout,
+  tempo (50 to 150 percent), pitch, metronome, count-in, loop over marked bars or a range of bar numbers,
+  volume/mute/solo per track.
+  Files with an embedded original recording are marked in the file lists; on the
+  score page you switch between *Original*, *Both* and *MIDI*. Changing the pitch of
+  the recording requires HTTPS. New band setting, off by default. Based on alphaTab; library,
+  music font and sounds are served by your own server.
+- Song files can now also be MusicXML (`.musicxml`, `.mxl`, `.xml`) and Capella
+  (`.capx`). The server checks that these files contain sheet music.
 
 ### Changed
 
 - Files: *Edit*, *Remove link* and *Delete* moved into a "⋯" menu at the end of
   the row, so files are no longer deleted by accident. This applies to all file
   lists (songs, files, events, equipment, locations).
+- Uploaded files are served with a type derived from their file extension. PDF,
+  images, audio, MP4 video and plain text open in the browser as before,
+  everything else is downloaded.
 
 ### Fixed
 

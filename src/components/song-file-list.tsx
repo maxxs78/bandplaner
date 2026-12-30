@@ -1,7 +1,10 @@
 import { FileAudio, FileMusic, FileText, Lock, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SongAudioPlayer } from "@/components/song-audio-player";
+import { ScoreAudioBadge } from "@/components/score-audio-badge";
+import { ScoreLink } from "@/components/score-link";
 import { isPlayableAudio } from "@/lib/media";
+import { isScoreFile, scoreHref } from "@/lib/score/files";
 import { FileActionsMenu } from "@/components/file-actions-menu";
 import {
   deleteSongFileAction,
@@ -43,6 +46,8 @@ export function SongFileList({
   currentUserId,
   isAdmin,
   playerEnabled,
+  scoreEnabled = false,
+  audioFileIds,
   keyDetectionEnabled,
   songKey,
   playedKey,
@@ -61,6 +66,10 @@ export function SongFileList({
   currentUserId: string;
   isAdmin: boolean;
   playerEnabled: boolean;
+  /** Notenanzeige der Band eingeschaltet: "Noten oeffnen" an Notendateien. */
+  scoreEnabled?: boolean;
+  /** Notendateien mit enthaltener Originalaufnahme. */
+  audioFileIds?: Set<string>;
   keyDetectionEnabled?: boolean;
   songKey?: string | null;
   playedKey?: string | null;
@@ -99,6 +108,7 @@ export function SongFileList({
             >
               {file.filename}
             </a>
+            {audioFileIds?.has(file.id) && <ScoreAudioBadge />}
             <span className="shrink-0 text-xs text-muted">{formatSize(file.size)}</span>
             <span
               className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-muted"
@@ -120,6 +130,9 @@ export function SongFileList({
               {file.uploadedBy?.name}
             </span>
             </div>
+            {scoreEnabled && isScoreFile(file.filename) && (
+              <ScoreLink href={scoreHref(bandId, songId, file.id)} filename={file.filename} />
+            )}
             {canDelete && (
               <FileActionsMenu
                 filename={file.filename}

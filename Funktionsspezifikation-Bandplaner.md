@@ -1,6 +1,6 @@
 # Funktionsspezifikation: Band-Planer-Software
 
-Version 1.28 — Stand 30.12.2026
+Version 1.29 — Stand 30.12.2026
 
 *Änderungen gegenüber Version 1.0: um bereits in der Anwendung umgesetzte Funktionen ergänzt, die in Version 1.0 noch nicht beschrieben waren — u. a. Songvorschläge mit Abstimmung (3.3), personalisierte Setlist-Kennzeichnung inkl. Bühnen-Hinweis-Icons (3.4), öffentliche Datei-Freigabelinks (3.7), Equipment-Kategorisierung und Zuständigkeiten (3.9) sowie Bandprofil/Stammdaten (3.11, neu).*
 
@@ -58,6 +58,8 @@ Version 1.28 — Stand 30.12.2026
 
 *Änderungen gegenüber Version 1.27: Speicherplatz pro Band in der Server-Administration einstellbar (2.2, 3.7); Bearbeiten und Löschen von Dateien in ein Menü verlegt (3.3); Seite „Verwendete Pakete und Lizenzen“ ergänzt (4).*
 
+*Änderungen gegenüber Version 1.28: Notenanzeige mit Player umgesetzt (3.12) mit eigenem Modul-Schalter (2.1); Song-Dateien auch als MusicXML und Capella (3.3).*
+
 ## 1. Zweck und Zielgruppe
 
 Die Anwendung ist ein webbasierter Dienst, der Bands und anderen Musikgruppen (Chöre, Orchester, DJ-Kollektive, Ensembles) hilft, ihren organisatorischen Alltag an einem zentralen Ort zu bündeln: Termine, Verfügbarkeiten, Repertoire, Setlisten, Kommunikation, Dateien, Finanzen und Equipment. Ziel ist es, die heute oft über E-Mail, Messenger-Gruppen, Tabellen und Papier verstreute Organisation in ein einziges, gemeinsam genutztes System zu überführen.
@@ -97,6 +99,7 @@ Nicht jede Gruppe benötigt jeden Funktionsbereich. Umfangreichere Module lassen
 | Medienplayer | aus | steuert nur die Wiedergabe-Oberfläche; Dateien und Links bleiben unabhängig davon nutzbar |
 | davon: Tonart-Erkennung | ein | granularer Unterschalter, nur wirksam bei aktiviertem Medienplayer |
 | Metronom | aus | unabhängig vom Medienplayer; die Klick-Spur im Übungsmodus bleibt davon unberührt |
+| Notenanzeige | aus | betrifft nur Anzeige und Wiedergabe; die Dateien bleiben herunterladbar (siehe 3.12) |
 | Orte | aus | ohne aktiviertes Modul bleibt im Terminformular nur das bisherige Freitext-Ortsfeld erhalten |
 | Proben-Tracking | aus | zeichnet je Probentermin die geübten Songs auf (siehe 3.3) |
 | Terminumfragen | aus | Terminvorschläge zur Abstimmung stellen; Einstieg über den Kalender (siehe 3.6) |
@@ -146,7 +149,7 @@ Leitprinzip: Ein ausgeschaltetes Modul verschwindet aus der Navigation, **lösch
 - **Song-Dokumente je Song:**
   - Audiodateien mit integriertem Player zur direkten Wiedergabe in der App (z. B. Referenzaufnahmen, Proberaum-Mitschnitte); geplante Erweiterungen des Players (Streaming-Wiedergabe, Übungsfunktionen) siehe Abschnitt 3.12.
   - Songtexte inklusive Online-Suche zum Auffinden von Texten sowie Speicherung/Export als PDF.
-  - Tabulaturen/Noten inklusive Verwaltung gängiger Dateiformate (z. B. Guitar-Pro-Dateien) sowie klassischer Notenblätter/Leadsheets als PDF.
+  - Tabulaturen/Noten inklusive Verwaltung gängiger Dateiformate (Guitar Pro, MusicXML, Capella) sowie klassischer Notenblätter/Leadsheets als PDF.
   - Je Datei einstellbare Sichtbarkeit: nur für die hochladende Person oder für die gesamte Band.
   - Bearbeiten, Verknüpfung lösen und Löschen liegen in allen Dateilisten (Songs, Dateiverwaltung, Termine, Equipment, Orte) in einem Menü „⋯“ am Zeilenende, damit niemand versehentlich löscht. Vor dem Löschen wird weiterhin nachgefragt.
 - Verknüpfung von Songs mit externen Musikdiensten (z. B. Verlinkung zu Streaming-Plattformen) als Referenz.
@@ -271,12 +274,14 @@ Beide Funktionen sind als unterstützende Zusatzfunktionen zu verstehen, die bes
 - **Voraussetzungen und Grenzen:** HTTPS sowie ein Browser mit WebGPU, geprüft mit Edge; die 4-Spur-Fassung braucht zusätzlich halbe Genauigkeit (`shader-f16`). Beim ersten Mal lädt der Browser rund 126 MB Modelldaten (vier Spuren) bzw. 285 MB (sechs Spuren); der Abruf beim Anbieter ist bei der Umsetzung in 6.2 zu ergänzen. Der Tab muss während der Trennung offen bleiben. Beim 4-Spur-Modell liegen Gitarre und Keyboard gemeinsam in der Spur „Rest“. Beide Modelle führen Lead- und Backgroundgesang gemeinsam in „Gesang“. Sechs Spuren brauchen mehr Speicherplatz, Bandbreite und Arbeitsspeicher als vier.
 - **Vor der Umsetzung zu klären:** Lizenz der Modelldaten (die Download-Quellen nennen MIT, für die ursprünglichen Gewichte ist das nicht eindeutig; daher nicht mit ausliefern), Speicherbedarf beim Abspielen auf Mobilgeräten, Anrechnung auf den Speicherplatz sowie Aufnahme der Spuren in Band-Backup und Datenexport.
 
-*Geplante Erweiterung:* **Notenanzeige mit Player.** Am Song hinterlegte Notendateien lassen sich direkt in der App als Tabulatur und Noten ansehen und abspielen. Machbarkeit mit einer Testseite geprüft (`guitarpro-test/index.html`, Dezember 2026), in der Anwendung noch nicht umgesetzt.
+**Notenanzeige mit Player** (eigenes Modul, siehe 2.1): Am Song hinterlegte Notendateien lassen sich direkt in der App als Tabulatur und Noten ansehen und abspielen. „Noten öffnen“ steht an der Datei auf der Song-Seite, in der Setliste (Song aufklappen) und in der Dateiverwaltung und führt auf eine eigene, bildschirmfüllende Seite. Sehen darf die Noten, wer die Datei sehen darf.
 
-- **Formate:** Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML (.musicxml, .mxl, .xml) und Capella (.capx). Guitar-Pro-Dateien lassen sich bereits hochladen, für MusicXML und Capella ist der Upload zu erweitern. Bei .xml prüft der Server, ob die Datei tatsächlich Noten enthält. Dateien ohne Tabulatur werden nur als Noten gezeigt.
+- **Formate:** Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML (.musicxml, .mxl, .xml) und Capella (.capx). Bei MusicXML und Capella prüft der Server beim Hochladen, ob die Datei Noten enthält. Notendateien werden immer zum Herunterladen ausgeliefert, nie im Browser ausgeführt. Dateien ohne Tabulatur werden nur als Noten gezeigt.
 - **Abschaltbar:** Band-Admins aktivieren oder deaktivieren Notenanzeige und Player in den Band-Einstellungen (eigener Schalter, siehe 2.1). Ausgeschaltet bleiben die Dateien erhalten und lassen sich weiterhin herunterladen.
 - **Ansicht:** Spur wählbar; Tabs, Noten oder beides; Größe einstellbar; als Seite oder fortlaufend. Schlagzeug erscheint immer als Noten.
-- **Player:** Wiedergabe mit künstlichen Klängen und mitlaufender Markierung. Tempo, Metronom, Einzähler, Schleife über markierte Takte sowie Lautstärke, Stumm und Solo je Spur.
+- **Player:** Wiedergabe mit künstlichen Klängen und mitlaufender Markierung. Tempo von 50 bis 150 %, Tonhöhe bis ±12 Halbtöne (auch auf die gespielte Tonart des Songs; das Notenbild bleibt unverändert), Metronom, Einzähler, Schleife über markierte Takte (mit der Maus oder über die Taktnummern) sowie Lautstärke, Stumm und Solo je Spur. Zwei Klangpakete („Einfach“, „Standard“).
+- **Originalaufnahme in der Datei:** in den Dateilisten durch ein Audio-Symbol gekennzeichnet. In der Bedienleiste umschaltbar zwischen „Original“, „Beides“ und „MIDI“. Die Tonhöhe der Aufnahme ändert dieselbe Technik wie im Übungsmodus; das erfordert HTTPS. Einzähler nur mit künstlichen Klängen allein.
+- **Noch offen:** Klangpaket „Hohe Qualität“ (75 MB), das die Server-Administration einmalig nachlädt.
 - **Technik:** Bibliothek alphaTab (MPL-2.0), Darstellung und Klang entstehen im Browser. Bibliothek, Notenschrift und Klänge liefert der Bandplaner-Server selbst aus, damit kein Abruf bei Dritten nötig ist. Der Hinweis „alphaTab.net“ im Notenbild muss sichtbar bleiben; ihn zu entfernen erfordert die Erlaubnis der Entwickler.
 - **Geprüft:** je mindestens eine Datei aller genannten Formate wird gelesen und dargestellt. Offen ist der Test auf echten Mobilgeräten.
 

@@ -62,6 +62,8 @@ export interface BackupBand {
   rehearsalTrackingEnabled: boolean;
   /** Fehlt in aelteren Backups. */
   metronomeEnabled?: boolean;
+  /** Fehlt in aelteren Backups. */
+  scoreViewerEnabled?: boolean;
   chatEnabled: boolean;
   datePollsEnabled: boolean;
   /** Rechte-Matrix (JSON, siehe band-permissions.ts) - fehlt in aelteren Backups. */

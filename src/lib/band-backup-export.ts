@@ -170,6 +170,7 @@ export async function buildBandBackupArchive(
       locationsEnabled: band.locationsEnabled,
       rehearsalTrackingEnabled: band.rehearsalTrackingEnabled,
       metronomeEnabled: band.metronomeEnabled,
+      scoreViewerEnabled: band.scoreViewerEnabled,
       chatEnabled: band.chatEnabled,
       datePollsEnabled: band.datePollsEnabled,
       memberPermissions: band.memberPermissions,

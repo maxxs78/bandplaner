@@ -251,6 +251,10 @@ model Band {
   /// Die Klick-Spur im Uebungsmodus bleibt davon unberuehrt. Standard aus.
   metronomeEnabled Boolean @default(false)
 
+  /// Notenanzeige mit Player fuer Guitar Pro, MusicXML und Capella (eigene Seite
+  /// je Songdatei). Beim Abschalten bleiben die Dateien erhalten. Standard aus.
+  scoreViewerEnabled Boolean @default(false)
+
   /// Bandinterner Chat: genau ein Gruppenchat pro Band plus private 1:1-Nachrichten
   /// zwischen Mitgliedern. Kein Anlegen weiterer Gruppen, kein banduebergreifender
   /// Chat - siehe ChatMessage/DirectMessage. "Advanced Feature", daher Standard aus.
@@ -712,6 +716,9 @@ model SongFile {
   size       Int
   visibility FileVisibility @default(BAND)
   createdAt  DateTime       @default(now())
+  /// Steckt in der Notendatei eine Originalaufnahme? null = noch nicht geprueft
+  /// (siehe src/lib/score/embedded-audio.ts).
+  hasAudio   Boolean?
 
   song   Song   @relation(fields: [songId], references: [id], onDelete: Cascade)
   songId String

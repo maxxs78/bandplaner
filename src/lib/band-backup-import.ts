@@ -301,6 +301,7 @@ async function createBandFromManifest(
       locationsEnabled: band.locationsEnabled,
       rehearsalTrackingEnabled: band.rehearsalTrackingEnabled,
       metronomeEnabled: band.metronomeEnabled ?? false,
+      scoreViewerEnabled: band.scoreViewerEnabled ?? false,
       chatEnabled: band.chatEnabled,
       datePollsEnabled: band.datePollsEnabled ?? false,
       // Ungueltige Werte fallen beim Lesen ohnehin auf den Standard zurueck.

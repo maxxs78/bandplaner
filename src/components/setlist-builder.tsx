@@ -36,6 +36,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CueAnnotationEditor, type AnnotationValues, type EquipmentOption } from "@/components/cue-annotation-editor";
 import { CueBadges, EquipmentIconStrip } from "@/components/cue-badges";
+import { ScoreAudioBadge } from "@/components/score-audio-badge";
+import { ScoreLink } from "@/components/score-link";
+import { isScoreFile, scoreHref } from "@/lib/score/files";
 import type { EquipmentIconDisplay } from "@/lib/setlist-cues";
 import { parseCues } from "@/lib/setlist-cues";
 import { computeSetlistNumbers, type SetlistItemKind } from "@/lib/setlist-items";
@@ -63,7 +66,7 @@ type SetlistItem = {
     durationSec: number | null;
     status: string;
     /** Fuer alle sichtbare bzw. eigene Song-Dokumente (Downloads) - siehe Setlist-Detailseite. */
-    files?: { id: string; filename: string }[];
+    files?: { id: string; filename: string; hasAudio?: boolean }[];
     /** Aktuelle persoenliche Song-Notiz des Nutzers (Vorgabewerte fuer die Sync-Funktion). */
     myNote?: { shortNote: string | null; color: string | null; cues: string | null } | null;
   } | null;
@@ -362,12 +365,15 @@ function ItemTechNoteForm({
  * der Song-Notiz und (nur bearbeitbar) der Segue-Schalter. */
 function SongItemExtras({
   item,
+  scoreHrefFor,
   readOnly,
   syncing,
   onSync,
   onToggleSegue,
 }: {
   item: SetlistItem;
+  /** Adresse der Notenseite zu einer Datei, null = keine Noten oder Notenanzeige aus. */
+  scoreHrefFor: (songId: string, file: { id: string; filename: string }) => string | null;
   readOnly: boolean;
   syncing: boolean;
   onSync: () => void;
@@ -385,18 +391,23 @@ function SongItemExtras({
             {t("songDocuments", { count: files.length })}
           </p>
           <ul className="space-y-1">
-            {files.map((f) => (
-              <li key={f.id}>
-                <a
-                  href={`/api/song-files/${f.id}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  {f.filename}
-                </a>
-              </li>
-            ))}
+            {files.map((f) => {
+              const href = item.songId && scoreHrefFor(item.songId, f);
+              return (
+                <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <a
+                    href={`/api/song-files/${f.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="min-w-0 break-words text-primary hover:underline"
+                  >
+                    {f.filename}
+                  </a>
+                  {href && f.hasAudio && <ScoreAudioBadge />}
+                  {href && <ScoreLink href={href} filename={f.filename} />}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
@@ -432,6 +443,7 @@ export function SetlistBuilder({
   readOnly = false,
   equipmentOptions,
   equipmentIconDisplay = "IN_TAG",
+  scoreEnabled = false,
 }: {
   bandId: string;
   setlistId: string;
@@ -444,6 +456,8 @@ export function SetlistBuilder({
   equipmentOptions?: EquipmentOption[];
   /** Setlist.equipmentIconDisplay - steuert, wie Equipment-Icons an den Zeilen dargestellt werden. */
   equipmentIconDisplay?: EquipmentIconDisplay;
+  /** Notenanzeige der Band eingeschaltet: "Noten oeffnen" an den Dokumenten. */
+  scoreEnabled?: boolean;
 }) {
   const [items, setItems] = useState(initialItems);
   const [search, setSearch] = useState("");
@@ -688,6 +702,9 @@ export function SetlistBuilder({
             )}
             <SongItemExtras
               item={item}
+              scoreHrefFor={(songId, file) =>
+                scoreEnabled && isScoreFile(file.filename) ? scoreHref(bandId, songId, file.id, setlistId) : null
+              }
               readOnly={!editable}
               syncing={syncingItemId === item.id}
               onSync={() => handleSyncFromSongNote(item.id)}

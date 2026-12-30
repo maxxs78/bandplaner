@@ -62,7 +62,7 @@ export default async function BandSettingsPage({
         <p className="mt-1 text-sm text-muted">{t("hint")}</p>
         <Card className="mt-4">
           <FeatureTogglesForm
-            key={`${membership.band.equipmentEnabled}-${membership.band.packlistsEnabled}-${membership.band.financeEnabled}-${membership.band.financeSettlementMode}-${membership.band.communicationEnabled}-${membership.band.mediaPlayerEnabled}-${membership.band.keyDetectionEnabled}-${membership.band.locationsEnabled}-${membership.band.rehearsalTrackingEnabled}-${membership.band.metronomeEnabled}-${membership.band.chatEnabled}-${membership.band.datePollsEnabled}`}
+            key={`${membership.band.equipmentEnabled}-${membership.band.packlistsEnabled}-${membership.band.financeEnabled}-${membership.band.financeSettlementMode}-${membership.band.communicationEnabled}-${membership.band.mediaPlayerEnabled}-${membership.band.keyDetectionEnabled}-${membership.band.locationsEnabled}-${membership.band.rehearsalTrackingEnabled}-${membership.band.metronomeEnabled}-${membership.band.scoreViewerEnabled}-${membership.band.chatEnabled}-${membership.band.datePollsEnabled}`}
             action={updateBandFeaturesAction.bind(null, bandId)}
             initialEquipmentEnabled={membership.band.equipmentEnabled}
             initialPacklistsEnabled={membership.band.packlistsEnabled}
@@ -74,6 +74,7 @@ export default async function BandSettingsPage({
             initialLocationsEnabled={membership.band.locationsEnabled}
             initialRehearsalTrackingEnabled={membership.band.rehearsalTrackingEnabled}
             initialMetronomeEnabled={membership.band.metronomeEnabled}
+            initialScoreViewerEnabled={membership.band.scoreViewerEnabled}
             initialChatEnabled={membership.band.chatEnabled}
             initialDatePollsEnabled={membership.band.datePollsEnabled}
           />

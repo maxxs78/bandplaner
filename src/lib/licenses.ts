@@ -1,4 +1,4 @@
-import { readFile } from "fs/promises";
+import { access, readFile } from "fs/promises";
 import path from "path";
 
 export type LicensedPackage = {
@@ -7,7 +7,7 @@ export type LicensedPackage = {
   license: string;
   author: string | null;
   url: string;
-  /** Dateiname unter /vendor/licenses/, null = das Paket liegt ohne Lizenztext vor. */
+  /** Dateiname unter /vendor/licenses/ oder ganze Adresse; null = das Paket liegt ohne Lizenztext vor. */
   textFile: string | null;
 };
 
@@ -23,6 +23,51 @@ const FEATURED_PACKAGES = {
 } as const;
 
 export type FeaturedKey = keyof typeof FEATURED_PACKAGES | "geist";
+
+const ALPHATAB = "@coderline/alphatab";
+
+/**
+ * Teile, die mit alphaTab kommen, aber eigene Lizenzen haben. "file" ist die
+ * ausgelieferte Datei: Aufgefuehrt wird nur, was die Installation enthaelt.
+ */
+const SCORE_ASSETS = {
+  bravura: {
+    file: "font/Bravura.woff2",
+    pkg: {
+      name: "Bravura",
+      version: null,
+      license: "OFL-1.1",
+      author: "Steinberg Media Technologies GmbH",
+      url: "https://github.com/steinbergmedia/bravura",
+      textFile: "/vendor/alphatab/font/Bravura-OFL.txt",
+    },
+  },
+  sonivox: {
+    file: "soundfont/sonivox.sf3",
+    pkg: {
+      name: "SONiVOX EAS",
+      version: null,
+      license: "Apache-2.0",
+      author: "Sonic Network Inc.",
+      url: "https://android.googlesource.com/platform/external/sonivox/",
+      textFile: "/vendor/alphatab/soundfont/sonivox-LICENSE.txt",
+    },
+  },
+  generalUser: {
+    file: "soundfont/default.sf3",
+    pkg: {
+      name: "GeneralUser GS",
+      version: "2.0.3",
+      license: "GeneralUser GS License v2.0",
+      author: "S. Christian Collins",
+      // Nur auf die Website: Direkte Links auf seine Downloads untersagt der Autor.
+      url: "https://www.schristiancollins.com",
+      textFile: "/vendor/alphatab/soundfont/default-LICENSE.txt",
+    },
+  },
+} satisfies Record<string, { file: string; pkg: LicensedPackage }>;
+
+export type ScoreLicenseKey = "alphatab" | keyof typeof SCORE_ASSETS;
 
 /** Schriften kommen ueber next/font und stehen deshalb nicht in der Paketliste. */
 const GEIST: LicensedPackage = {
@@ -49,5 +94,19 @@ export async function getLicenses() {
     if (pkg) featured.push({ key: key as FeaturedKey, pkg });
   }
   featured.push({ key: "geist", pkg: GEIST });
-  return { featured, others: packages.filter((p) => !featured.some((f) => f.pkg === p)) };
+
+  const score: { key: ScoreLicenseKey; pkg: LicensedPackage }[] = [];
+  const alphaTab = packages.find((p) => p.name === ALPHATAB);
+  if (alphaTab) score.push({ key: "alphatab", pkg: alphaTab });
+  for (const [key, { file, pkg }] of Object.entries(SCORE_ASSETS)) {
+    try {
+      await access(path.join(process.cwd(), "public", "vendor", "alphatab", file));
+      score.push({ key: key as ScoreLicenseKey, pkg });
+    } catch {
+      // Nicht ausgeliefert, also auch nicht nennen.
+    }
+  }
+
+  const listed = [...featured, ...score].map((entry) => entry.pkg);
+  return { featured, score, others: packages.filter((p) => !listed.includes(p)) };
 }

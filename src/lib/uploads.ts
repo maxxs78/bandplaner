@@ -1,6 +1,8 @@
 import { randomUUID } from "crypto";
 import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
+import { SCORE_EXTENSIONS } from "@/lib/score/files";
+import { hasScoreContent } from "@/lib/score/validate";
 
 const ALLOWED_IMAGE_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -68,11 +70,7 @@ const ALLOWED_SONG_FILE_EXTENSIONS = new Set([
   ".ogg",
   ".m4a",
   ".pdf",
-  ".gp",
-  ".gp3",
-  ".gp4",
-  ".gp5",
-  ".gpx",
+  ...SCORE_EXTENSIONS.map((e) => `.${e}`),
 ]);
 
 const MAX_SONG_FILE_SIZE_BYTES = 25 * 1024 * 1024;
@@ -91,18 +89,21 @@ export async function saveSongFile(
   if (!ALLOWED_SONG_FILE_EXTENSIONS.has(extension)) {
     return {
       error:
-        "Dateityp nicht erlaubt. Erlaubt: MP3, WAV, OGG, M4A, PDF, Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx)",
+        "Dateityp nicht erlaubt. Erlaubt: MP3, WAV, OGG, M4A, PDF, Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML (.musicxml, .mxl, .xml), Capella (.capx)",
     };
   }
   if (file.size > MAX_SONG_FILE_SIZE_BYTES) {
     return { error: "Datei darf maximal 25 MB groß sein" };
+  }
+  const buffer = Buffer.from(await file.arrayBuffer());
+  if (!(await hasScoreContent(file.name, buffer))) {
+    return { error: "In dieser Datei wurden keine Noten gefunden (erwartet: MusicXML oder Capella)" };
   }
 
   const storedFilename = `${randomUUID()}${extension}`;
   const dir = path.join(PRIVATE_STORAGE_ROOT, "song-files");
   await mkdir(dir, { recursive: true });
 
-  const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(path.join(dir, storedFilename), buffer);
 
   return {

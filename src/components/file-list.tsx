@@ -5,7 +5,10 @@ import { File, FileArchive, FileAudio, FileImage, FileText, FileVideo, Globe, Lo
 import { useTranslations, useLocale } from "next-intl";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { FileActionsMenu } from "@/components/file-actions-menu";
+import { ScoreAudioBadge } from "@/components/score-audio-badge";
+import { ScoreLink } from "@/components/score-link";
 import { Input, Label, Select } from "@/components/ui/input";
+import { SCORE_EXTENSIONS } from "@/lib/score/files";
 import {
   getBandFileCategoryLabels,
   getBandFileCategoryOptions,
@@ -32,6 +35,10 @@ export type FileListItem = {
   equipment?: { id: string; name: string }[];
   locations?: { id: string; name: string }[];
   downloadHref: string;
+  /** Adresse der Notenseite; nur bei Notendateien und eingeschalteter Notenanzeige. */
+  scoreHref?: string;
+  /** In der Notendatei steckt eine Originalaufnahme. */
+  hasAudio?: boolean;
   deleteAction: () => Promise<void>;
   updateAction?: (data: { filename: string; category?: string; visibility: string }) => Promise<void>;
   /** Nur die Verknüpfung zum aktuellen Kontext lösen (z. B. "von diesem Termin trennen"), ohne die Datei zu löschen. */
@@ -54,7 +61,7 @@ function fileIcon(filename: string) {
   if (ext === "mp4") return FileVideo;
   if (["jpg", "jpeg", "png", "webp", "gif"].includes(ext ?? "")) return FileImage;
   if (ext === "zip") return FileArchive;
-  if (["pdf", "doc", "docx", "xls", "xlsx", "txt", "gp", "gp3", "gp4", "gp5", "gpx"].includes(ext ?? ""))
+  if (["pdf", "doc", "docx", "xls", "xlsx", "txt", ...SCORE_EXTENSIONS].includes(ext ?? ""))
     return FileText;
   return File;
 }
@@ -189,6 +196,8 @@ export function FileList({
         {publicLinksEnabled && file.visibility === "PUBLIC" && file.shareToken && (
           <CopyLinkButton path={`/api/band-files/public/${file.shareToken}`} />
         )}
+        {file.hasAudio && <ScoreAudioBadge />}
+        {file.scoreHref && <ScoreLink href={file.scoreHref} filename={file.filename} />}
         {canDelete && (
           <FileActionsMenu
             filename={file.filename}

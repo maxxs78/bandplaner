@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isGuestAccessExpired } from "@/lib/access";
+import { uploadedFileHeaders } from "@/lib/file-headers";
 import { resolveStoredFilePath } from "@/lib/uploads";
 
 export async function GET(
@@ -36,8 +37,7 @@ export async function GET(
 
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
-      "Content-Type": bandFile.mimeType,
-      "Content-Disposition": `inline; filename="${encodeURIComponent(bandFile.filename)}"`,
+      ...uploadedFileHeaders(bandFile.storageKey, bandFile.filename),
       "Content-Length": String(bandFile.size),
       "Cache-Control": "private, no-store",
     },

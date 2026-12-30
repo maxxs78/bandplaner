@@ -1,6 +1,7 @@
 import { readFile } from "fs/promises";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { uploadedFileHeaders } from "@/lib/file-headers";
 import { resolveStoredFilePath } from "@/lib/uploads";
 
 /** Öffentlicher, nicht authentifizierter Download - nur für Dateien mit visibility=PUBLIC. */
@@ -27,8 +28,7 @@ export async function GET(
 
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
-      "Content-Type": bandFile.mimeType,
-      "Content-Disposition": `inline; filename="${encodeURIComponent(bandFile.filename)}"`,
+      ...uploadedFileHeaders(bandFile.storageKey, bandFile.filename),
       "Content-Length": String(bandFile.size),
       "Cache-Control": "public, max-age=3600",
     },

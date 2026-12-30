@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { StageMetronomeLink } from "@/components/stage-metronome-link";
 import { resolveActiveEventId } from "@/lib/stage-data";
 import { getEnabledFeatures } from "@/lib/features";
+import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { SetlistBuilder } from "@/components/setlist-builder";
 import { EventContextSelector } from "@/components/event-context-selector";
@@ -53,7 +54,7 @@ export default async function SetlistDetailPage({
               files: {
                 where: { OR: [{ visibility: "BAND" }, { visibility: "PRIVATE", uploadedById: user.id }] },
                 orderBy: { createdAt: "asc" },
-                select: { id: true, filename: true },
+                select: { id: true, filename: true, storageKey: true, hasAudio: true },
               },
               notes: {
                 where: { userId: user.id },
@@ -107,10 +108,17 @@ export default async function SetlistDetailPage({
   const myNote = activeEventId
     ? (setlist.eventNotes.find((n) => n.eventId === activeEventId)?.content ?? "")
     : (setlist.notes[0]?.content ?? "");
+  const audioFileIds = features.scoreViewer
+    ? await filesWithEmbeddedAudio(setlist.items.flatMap((item) => item.song?.files ?? []))
+    : null;
   const items = setlist.items.map((item) => ({
     ...item,
     song: item.song
-      ? { ...item.song, myNote: item.song.notes[0] ?? null }
+      ? {
+          ...item.song,
+          files: item.song.files.map(({ id, filename }) => ({ id, filename, hasAudio: audioFileIds?.has(id) })),
+          myNote: item.song.notes[0] ?? null,
+        }
       : null,
     myAnnotation: activeEventId
       ? (item.eventAnnotations.find((a) => a.eventId === activeEventId) ?? null)
@@ -335,6 +343,7 @@ export default async function SetlistDetailPage({
               readOnly={!canManage || isPastActiveEvent}
               equipmentOptions={equipmentOptions}
               equipmentIconDisplay={setlist.equipmentIconDisplay}
+              scoreEnabled={features.scoreViewer}
             />
           </>
         )}

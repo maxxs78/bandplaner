@@ -3,6 +3,8 @@ import { getTranslations } from "next-intl/server";
 import { requireMembership, canManageBandContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
+import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
+import { isScoreFile, scoreHref } from "@/lib/score/files";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { Card } from "@/components/ui/card";
 import { BandFileUpload } from "@/components/band-file-upload";
@@ -109,6 +111,7 @@ export default async function FilesPage({
     updateAction: updateBandFileAction.bind(null, bandId, f.id),
   }));
 
+  const audioFileIds = features.scoreViewer ? await filesWithEmbeddedAudio(songFiles) : null;
   const fromSongFiles: FileListItem[] = songFiles
     .filter((f) => !category || categoryForSongFile(f.filename) === category)
     .map((f) => ({
@@ -123,6 +126,9 @@ export default async function FilesPage({
       uploadedById: f.uploadedById,
       songs: [{ id: f.song.id, title: f.song.title }],
       downloadHref: `/api/song-files/${f.id}`,
+      scoreHref:
+        features.scoreViewer && isScoreFile(f.filename) ? scoreHref(bandId, f.song.id, f.id, "files") : undefined,
+      hasAudio: audioFileIds?.has(f.id),
       deleteAction: deleteSongFileAction.bind(null, bandId, f.song.id, f.id),
       updateAction: updateSongFileAction.bind(null, bandId, f.song.id, f.id),
     }));

@@ -336,6 +336,7 @@ footer.end {
 <a class="side-link" href="#availability"><span class="dot"></span>Availability</a>
 <a class="side-link" href="#songs"><span class="dot"></span>Song library</a>
 <a class="side-link" href="#practice-mode"><span class="dot"></span>Practice Mode</a>
+<a class="side-link" href="#score"><span class="dot"></span>Sheet music viewer</a>
 <a class="side-link" href="#metronome"><span class="dot"></span>Metronome</a>
 <a class="side-link" href="#setlists"><span class="dot"></span>Setlists</a>
   </div>
@@ -555,7 +556,7 @@ footer.end {
   </div>
   <ul class="feature-list">
     <li><span class="lbl">Band-wide information</span> — <span class="d">key, tempo, time signature, duration, genre, artist, album and release year — the same for everyone.</span></li>
-    <li><span class="lbl">Links &amp; files</span> — <span class="d">reference links to streaming platforms, plus uploaded audio, PDFs or Guitar Pro tabs. Files can be marked private (just you) or visible to the whole band.</span></li>
+    <li><span class="lbl">Links &amp; files</span> — <span class="d">reference links to streaming platforms, plus uploaded audio, PDFs or sheet music (Guitar Pro, MusicXML, Capella — see <a href="#score">Sheet music viewer</a>). Files can be marked private (just you) or visible to the whole band.</span></li>
     <li><span class="lbl">My Personal Notes</span> — <span class="d">your own playing hints or fingering reminders, visible to nobody else.</span></li>
     <li><span class="lbl">My Stage Cues</span> — <span class="d">a short private hint, a colour, and pick-from-a-list cue badges (retune, change instrument, capo, program change, click, looper, backing vocal, solo, count-in, in-ear, or a custom note). These carry over automatically the first time the song is added to a setlist — see <a href="#setlists">Setlists</a>.</span></li>
   </ul>
@@ -588,6 +589,20 @@ footer.end {
     <li><span class="lbl">Detect key</span> — <span class="d">an optional one-click estimate of the track's musical key, with a nudge to adopt it into the song's shared metadata if it differs from what's stored. It's an approximation (major/minor relatives are hard to tell apart automatically) and never changes song data on its own.</span></li>
   </ul>
   <div class="callout">Practice Mode and its key detector are each separate toggles in band settings — an admin can offer tempo/pitch practice without the auto key guesser, or turn off the whole media player if it's not wanted.</div>
+</section>
+
+<section class="mod" id="score">
+  <div class="mod-head"><h2>Sheet music viewer</h2><span class="feature-flag">Optional module — Sheet music viewer</span></div>
+  <p class="mod-intro">Shows and plays sheet music and tabs right in the browser. Supported are Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML (.musicxml, .mxl, .xml) and Capella (.capx). Upload the file on the song page, then choose <strong>Open score</strong> next to it. The button also appears in setlists (expand a song) and on the Files page. Clicking the filename still downloads the file.</p>
+  <ul class="feature-list">
+    <li><span class="lbl">Track</span> — <span class="d">pick the instrument at the top right. Drums and vocals are always shown as notes.</span></li>
+    <li><span class="lbl">Playback</span> — <span class="d">play and pause with the button or the space bar; the current beat is marked in the score. Click a note to jump to it.</span></li>
+    <li><span class="lbl">Tempo and pitch</span> — <span class="d">50 to 150 percent, and up to 12 semitones up or down. Click the value to reset it. If a played key is stored with the song, one click switches to it. Drums keep their pitch, and the notation is not transposed. Changing the pitch of a recording requires HTTPS.</span></li>
+    <li><span class="lbl">Loop</span> — <span class="d">drag across bars with the mouse button held down to mark a section, then switch on <strong>Loop</strong>. On a touchscreen, switch on Loop and choose the first and last bar below it. Without a marked section the whole piece repeats.</span></li>
+    <li><span class="lbl">Settings</span> — <span class="d">notes, tabs or both, size, pages or one continuous line, and the sound pack. These are remembered on your device. Volume, mute and solo for each track are there too.</span></li>
+    <li><span class="lbl">Original recording</span> — <span class="d">files that contain a recording are marked with an <strong>Audio</strong> icon in the file lists. In the control bar, switch between <strong>Original</strong>, <strong>Both</strong> and <strong>MIDI</strong>. The count-in works with MIDI only; metronome and track volumes need MIDI or Both.</span></li>
+  </ul>
+  <div class="callout">Whoever may see the file may open the score; private files stay private.</div>
 </section>
 
 <section class="mod" id="metronome">
@@ -757,7 +772,7 @@ footer.end {
     
   </figure>
   </div>
-  <p>Open this page with the <strong>gear icon</strong> next to the band name. Every optional module in this manual — Equipment, Packing lists, Finance, Communication, Media player (and its key-detection sub-toggle), Metronome, Locations, Rehearsal tracking, Chat and Date polls — is a simple on/off switch here. Turning one off just hides it from the navigation; nothing is deleted, and all its data comes straight back the moment it's switched back on.</p>
+  <p>Open this page with the <strong>gear icon</strong> next to the band name. Every optional module in this manual — Equipment, Packing lists, Finance, Communication, Media player (and its key-detection sub-toggle), Sheet music viewer, Metronome, Locations, Rehearsal tracking, Chat and Date polls — is a simple on/off switch here. Turning one off just hides it from the navigation; nothing is deleted, and all its data comes straight back the moment it's switched back on.</p>
   <ul class="feature-list">
     <li><span class="lbl">Finance admins</span> — <span class="d">tick which members see the full Finance ledger — this also grants them admin-equivalent rights for songs, equipment, files and events, but not member management or this settings page itself.</span></li>
     <li><span class="lbl">Guest access expiry</span> — <span class="d">a default number of days that pre-fills new guest invitations, still freely editable per invite; leave blank for unlimited access by default.</span></li>

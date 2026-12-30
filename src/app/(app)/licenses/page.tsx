@@ -10,7 +10,11 @@ const linkClass = "text-primary hover:underline";
 export default async function LicensesPage() {
   await requireUser();
   const t = await getTranslations("licenses");
-  const { featured, others } = await getLicenses();
+  const { featured, score, others } = await getLicenses();
+  const groups = [
+    { title: t("scoreTitle"), entries: score },
+    { title: t("featuredTitle"), entries: featured },
+  ].filter((group) => group.entries.length > 0);
   const repositoryUrl = packageJson.homepage.replace(/#.*$/, "");
 
   function details(pkg: LicensedPackage) {
@@ -22,7 +26,7 @@ export default async function LicensesPage() {
           {t("source")}
         </a>
         {pkg.textFile && (
-          <a href={`/vendor/licenses/${pkg.textFile}`} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          <a href={pkg.textFile.startsWith("/") ? pkg.textFile : `/vendor/licenses/${pkg.textFile}`} target="_blank" rel="noopener noreferrer" className={linkClass}>
             {t("licenseText")}
           </a>
         )}
@@ -55,20 +59,22 @@ export default async function LicensesPage() {
         </p>
       </Card>
 
-      <Card>
-        <h2 className="font-semibold text-foreground">{t("featuredTitle")}</h2>
-        <ul className="mt-2 divide-y divide-border">
-          {featured.map(({ key, pkg }) => (
-            <li key={key} className="py-2.5">
-              <p className="break-words text-sm font-medium text-foreground">
-                {pkg.name} {pkg.version && <span className="font-normal text-muted">{pkg.version}</span>}
-              </p>
-              <p className="text-sm text-muted">{t(`purposes.${key}`)}</p>
-              {details(pkg)}
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {groups.map(({ title, entries }) => (
+        <Card key={title}>
+          <h2 className="font-semibold text-foreground">{title}</h2>
+          <ul className="mt-2 divide-y divide-border">
+            {entries.map(({ key, pkg }) => (
+              <li key={key} className="py-2.5">
+                <p className="break-words text-sm font-medium text-foreground">
+                  {pkg.name} {pkg.version && <span className="font-normal text-muted">{pkg.version}</span>}
+                </p>
+                <p className="text-sm text-muted">{t(`purposes.${key}`)}</p>
+                {details(pkg)}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ))}
 
       <Card>
         <h2 className="font-semibold text-foreground">{t("othersTitle")}</h2>
