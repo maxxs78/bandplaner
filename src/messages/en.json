@@ -160,12 +160,16 @@
       "generalUser": "Sheet music viewer: “Standard” sound pack",
       "geist": "The app's typeface",
       "mp3Encoder": "Multitrack: convert stems and mixes to MP3",
-      "lame": "Multitrack: MP3 encoder, contained in wasm-media-encoders"
+      "lame": "Multitrack: MP3 encoder, contained in wasm-media-encoders",
+      "onnxRuntime": "Multitrack: separate recordings into stems on the graphics card",
+      "demucs": "Multitrack: processing before and after the model, without model data"
     },
     "othersTitle": "All other packages",
     "othersHint": "Generated automatically from the installed packages.",
     "showOthers": "Show {count} packages",
-    "listMissing": "The package list is missing in this installation. It is created when running npm install."
+    "listMissing": "The package list is missing in this installation. It is created when running npm install.",
+    "thirdPartyNotices": "Third-party notices",
+    "notIncludedTitle": "Not included"
   },
   "practice": {
     "file": "File",
@@ -477,7 +481,7 @@
       "datePolls": { "label": "Date polls", "description": "Put several date proposals to a vote; the best one becomes an event with one click (answers carry over as availability). Shows up in the calendar." },
       "stems": {
         "label": "Multitrack",
-        "description": "Upload separate stems (vocals, drums, bass …) for an audio file and turn each one up, down or off in practice mode. Counts towards the band's storage."
+        "description": "Upload separate stems (vocals, drums, bass …) or create them from a recording on your computer, and turn each one up, down or off in practice mode. Counts towards the band's storage."
       }
     },
     "settlementModes": {
@@ -2219,6 +2223,65 @@
       "savedInFolder": "{count, plural, one {# file} other {# files}} saved in the “Stems” folder.",
       "savedInDownloads": "{count, plural, one {# file} other {# files}} handed to the browser's downloads.",
       "failed": "Saving failed."
+    },
+    "separate": {
+      "title": "Separate into stems",
+      "checking": "Checking the graphics card…",
+      "insecure": "Separating only works over a secure connection (https). At this address the browser does not allow access to the graphics card.",
+      "unsupported": "This browser cannot use the graphics card for computing here (WebGPU). A current Chrome or Edge on a computer works best.",
+      "uploadInstead": "You can also separate the stems with another program and add them to the song with “Upload stems” in the file's “⋯” menu.",
+      "backToSong": "Back to the song",
+      "intro": "Your device separates the recording into individual instruments; the server does none of the work. This works best on a computer. You listen to the result first; nothing is saved until you confirm.",
+      "model": "Number of stems",
+      "models": {
+        "htdemucs": {
+          "label": "Four stems",
+          "description": "Vocals, drums, bass, other (guitar and keyboard together)"
+        },
+        "htdemucs_6s": {
+          "label": "Six stems",
+          "description": "Guitar and piano as well"
+        }
+      },
+      "stored": "{size} MB, stored in this browser",
+      "notStored": "{size} MB, downloaded the first time",
+      "needsF16": "This graphics card does not support the model (shader-f16).",
+      "deleteModel": "Delete the “{name}” model from this browser",
+      "deleteModelConfirm": "Delete the model from this browser? The next separation will download {size} MB again.",
+      "licenseNote": "To separate stems, the browser needs an AI model (Demucs) that is not part of Bandplaner and is loaded directly from its provider. The license of the model data is unclear: according to the <link>author of Demucs</link>, some of the training data was for research only. For the six-stem model, commercial use is probably excluded, which could include paid gigs. “Upload stems” works without this model.",
+      "source": "Source: <link>Hugging Face</link> (USA), {size} MB. The provider sees your IP address during the download. The song is not sent there. The model then stays stored in this browser.",
+      "accept": "I have read the license note and am downloading the model myself.",
+      "progress": {
+        "reading": "Reading the audio file…",
+        "downloading": "Downloading the model: {current} of {total} MB…",
+        "preparing": "Preparing the graphics card…",
+        "separating": "Section {current} of {total} separated…"
+      },
+      "progressLabel": "Progress",
+      "keepOpen": "Please keep this tab open.",
+      "separate": "Separate",
+      "downloadAndSeparate": "Download model and separate",
+      "errors": {
+        "fileUnreadable": "The browser cannot read this audio file.",
+        "tooLong": "The recording is longer than {minutes} minutes. The browser does not have enough memory for that.",
+        "downloadFailed": "The model could not be downloaded. Please check your internet connection and try again.",
+        "checksum": "The downloaded model file is not the expected one and was discarded.",
+        "separationFailed": "Separating did not work. The graphics card may not have enough memory. Close other programs and tabs, or use the other model."
+      },
+      "empty": {
+        "question": "{count, plural, one {One stem is practically empty: {names}. Delete it?} other {These stems are practically empty: {names}. Delete them?}}",
+        "delete": "Delete",
+        "keep": "Keep"
+      },
+      "original": "Original",
+      "position": "Position in the song",
+      "notSaved": "So far the stems exist only in this tab.",
+      "saved": "Saved. The band finds the stems in practice mode.",
+      "save": "Save for the band",
+      "discard": "Discard",
+      "discardConfirm": "Discard the separated stems? The song stays unchanged.",
+      "again": "Separate again",
+      "openPractice": "Open practice mode"
     }
   }
 }

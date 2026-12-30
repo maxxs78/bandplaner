@@ -47,6 +47,18 @@ const PACKAGES = [
     target: "vendor/wasm-media-encoders",
     ownFiles: ["scripts/licenses/LAME-LICENSE.txt"],
   },
+  {
+    // Nur die WebGPU-Fassung. Das Paket legt weder seine Lizenz noch die Liste der
+    // enthaltenen Fremdpakete bei; beide stammen aus dem Quellcode zu dieser Version.
+    name: "onnxruntime-web",
+    files: [
+      "dist/ort.webgpu.min.js",
+      "dist/ort-wasm-simd-threaded.asyncify.mjs",
+      "dist/ort-wasm-simd-threaded.asyncify.wasm",
+    ],
+    target: "vendor/onnxruntime-web",
+    ownFiles: ["scripts/licenses/ONNXRUNTIME-LICENSE.txt", "scripts/licenses/ONNXRUNTIME-ThirdPartyNotices.txt"],
+  },
 ];
 
 const root = path.dirname(fileURLToPath(new URL("../package.json", import.meta.url)));

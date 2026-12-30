@@ -160,12 +160,16 @@
       "generalUser": "Affichage des partitions : pack de sons « Standard »",
       "geist": "Police de caractères de l'application",
       "mp3Encoder": "Multipiste : convertir les pistes et les mix en MP3",
-      "lame": "Multipiste : encodeur MP3, contenu dans wasm-media-encoders"
+      "lame": "Multipiste : encodeur MP3, contenu dans wasm-media-encoders",
+      "onnxRuntime": "Multipiste : séparer les enregistrements en pistes sur la carte graphique",
+      "demucs": "Multipiste : calculs avant et après le modèle, sans données du modèle"
     },
     "othersTitle": "Tous les autres paquets",
     "othersHint": "Liste générée automatiquement à partir des paquets installés.",
     "showOthers": "Afficher {count} paquets",
-    "listMissing": "La liste des paquets est absente de cette installation. Elle est créée lors de l'exécution de npm install."
+    "listMissing": "La liste des paquets est absente de cette installation. Elle est créée lors de l'exécution de npm install.",
+    "thirdPartyNotices": "Composants tiers inclus",
+    "notIncludedTitle": "Non inclus"
   },
   "practice": {
     "file": "Fichier",
@@ -477,7 +481,7 @@
       "datePolls": { "label": "Sondages de dates", "description": "Soumettre plusieurs dates au vote ; la meilleure devient un événement en un clic (les réponses sont reprises comme disponibilités). Apparaît dans le calendrier." },
       "stems": {
         "label": "Multipiste",
-        "description": "Téléverser des pistes séparées (chant, batterie, basse…) pour un fichier audio et régler ou couper chacune d'elles en mode entraînement. Compte dans l'espace de stockage du groupe."
+        "description": "Téléverser des pistes séparées (chant, batterie, basse…) ou les créer sur l'ordinateur à partir d'un enregistrement, et régler ou couper chacune d'elles en mode entraînement. Compte dans l'espace de stockage du groupe."
       }
     },
     "settlementModes": {
@@ -2219,6 +2223,65 @@
       "savedInFolder": "{count, plural, one {# fichier enregistré} other {# fichiers enregistrés}} dans le dossier « Stems ».",
       "savedInDownloads": "{count, plural, one {# fichier transmis} other {# fichiers transmis}} aux téléchargements du navigateur.",
       "failed": "L'enregistrement a échoué."
+    },
+    "separate": {
+      "title": "Séparer en pistes",
+      "checking": "Vérification de la carte graphique…",
+      "insecure": "La séparation nécessite une connexion sécurisée (https). À cette adresse, le navigateur ne donne pas accès à la carte graphique.",
+      "unsupported": "Ce navigateur ne peut pas calculer sur la carte graphique ici (WebGPU). Utilise de préférence une version récente de Chrome ou Edge sur un ordinateur.",
+      "uploadInstead": "Tu peux aussi séparer les pistes avec un autre programme et les ajouter au morceau avec « Téléverser des pistes » dans le menu « ⋯ » du fichier.",
+      "backToSong": "Retour au morceau",
+      "intro": "Ton appareil sépare l'enregistrement en instruments ; le serveur ne calcule rien. Un ordinateur convient le mieux. Tu écoutes d'abord le résultat ; rien n'est enregistré avant ton accord.",
+      "model": "Nombre de pistes",
+      "models": {
+        "htdemucs": {
+          "label": "Quatre pistes",
+          "description": "Chant, batterie, basse, autres (guitare et clavier ensemble)"
+        },
+        "htdemucs_6s": {
+          "label": "Six pistes",
+          "description": "En plus : guitare et piano"
+        }
+      },
+      "stored": "{size} Mo, enregistré dans ce navigateur",
+      "notStored": "{size} Mo, téléchargé la première fois",
+      "needsF16": "Cette carte graphique ne prend pas en charge ce modèle (shader-f16).",
+      "deleteModel": "Supprimer le modèle « {name} » de ce navigateur",
+      "deleteModelConfirm": "Supprimer le modèle de ce navigateur ? La prochaine séparation retéléchargera {size} Mo.",
+      "licenseNote": "Pour séparer les pistes, le navigateur a besoin d'un modèle d'IA (Demucs) qui ne fait pas partie de Bandplaner et qui est chargé directement chez son fournisseur. La licence des données du modèle n'est pas claire : selon l'<link>auteur de Demucs</link>, une partie des données d'entraînement était réservée à la recherche. Pour le modèle à six pistes, l'usage commercial est probablement exclu, ce qui pourrait inclure les concerts payés. « Téléverser des pistes » fonctionne sans ce modèle.",
+      "source": "Source : <link>Hugging Face</link> (États-Unis), {size} Mo. Le fournisseur voit ton adresse IP pendant le téléchargement. Le morceau ne lui est pas transmis. Le modèle reste ensuite enregistré dans ce navigateur.",
+      "accept": "J'ai lu la note sur la licence et je télécharge le modèle moi-même.",
+      "progress": {
+        "reading": "Lecture du fichier audio…",
+        "downloading": "Téléchargement du modèle : {current} sur {total} Mo…",
+        "preparing": "Préparation de la carte graphique…",
+        "separating": "Section {current} sur {total} séparée…"
+      },
+      "progressLabel": "Progression",
+      "keepOpen": "Garde cet onglet ouvert.",
+      "separate": "Séparer",
+      "downloadAndSeparate": "Télécharger le modèle et séparer",
+      "errors": {
+        "fileUnreadable": "Le navigateur ne peut pas lire ce fichier audio.",
+        "tooLong": "L'enregistrement dure plus de {minutes} minutes. La mémoire du navigateur ne suffit pas.",
+        "downloadFailed": "Le modèle n'a pas pu être téléchargé. Vérifie ta connexion Internet et réessaie.",
+        "checksum": "Le fichier du modèle téléchargé n'est pas celui attendu et a été rejeté.",
+        "separationFailed": "La séparation a échoué. La mémoire de la carte graphique ne suffit peut-être pas. Ferme d'autres programmes et onglets, ou choisis l'autre modèle."
+      },
+      "empty": {
+        "question": "{count, plural, one {Une piste est pratiquement vide : {names}. La supprimer ?} other {Ces pistes sont pratiquement vides : {names}. Les supprimer ?}}",
+        "delete": "Supprimer",
+        "keep": "Garder"
+      },
+      "original": "Original",
+      "position": "Position dans le morceau",
+      "notSaved": "Pour l'instant, les pistes n'existent que dans cet onglet.",
+      "saved": "Enregistré. Le groupe trouve les pistes dans le mode entraînement.",
+      "save": "Enregistrer pour le groupe",
+      "discard": "Rejeter",
+      "discardConfirm": "Rejeter les pistes séparées ? Le morceau reste inchangé.",
+      "again": "Séparer à nouveau",
+      "openPractice": "Ouvrir le mode entraînement"
     }
   }
 }

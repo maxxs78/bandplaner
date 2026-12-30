@@ -81,6 +81,7 @@ export function SongFileList({
         const ownStems = stems?.fileId === file.id ? stems : null;
         const isAudio = isPlayableAudio(file.filename, file.mimeType);
         const showPlayer = playerEnabled && isAudio;
+        const canManageOwnStems = canManageStems && isAudio && file.visibility === "BAND";
         return (
           <div key={file.id} className="rounded-lg border border-border px-3 py-2">
           <div className="flex flex-wrap items-center gap-3">
@@ -121,7 +122,7 @@ export function SongFileList({
             {playerEnabled && isScoreFile(file.filename) && (
               <ScoreLink href={practiceHref(bandId, songId, file.id)} filename={file.filename} />
             )}
-            {(canDelete || (canManageStems && isAudio && file.visibility === "BAND")) && (
+            {(canDelete || canManageOwnStems) && (
               <FileActionsMenu
                 filename={file.filename}
                 edit={canDelete ? {
@@ -136,7 +137,7 @@ export function SongFileList({
                   action: updateSongFileAction.bind(null, bandId, songId, file.id),
                 } : undefined}
                 stems={
-                  canManageStems && isAudio && file.visibility === "BAND"
+                  canManageOwnStems
                     ? {
                         upload: { bandId, songId, fileId: file.id, existing: stems },
                         remove: ownStems
@@ -164,6 +165,7 @@ export function SongFileList({
                 src={`/api/song-files/${file.id}`}
                 filename={file.filename}
                 practiceHref={practiceHref(bandId, songId, file.id)}
+                separateHref={canManageOwnStems ? `/bands/${bandId}/songs/${songId}/stems/${file.id}` : undefined}
               />
             </div>
           )}

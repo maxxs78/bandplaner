@@ -1,6 +1,6 @@
 # Umsetzungsplan: Notenanzeige (Guitar Pro) und Mehrspur (Stems)
 
-Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind die Stufen 1 bis 3. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
+Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind die Stufen 1 bis 4. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
 
 ## 1. Entscheidungen (30. Dezember 2026)
 
@@ -152,7 +152,9 @@ Bewusst vor dem Trennen: Der Nutzen für die Band entsteht hier, und Spuren aus 
 
 Ob ältere Handys sechs Mono-Spuren schaffen, muss ein Gerätetest zeigen. Reicht es nicht, startet der Übungsmodus dort einspurig und nennt den Grund.
 
-### Stufe 4: Trennen im Browser
+### Stufe 4: Trennen im Browser (umgesetzt am 30.12.2026)
+
+Abweichend vom Plan: Aufnahmen dürfen höchstens 15 Minuten lang sein, weil alle Spuren unkomprimiert im Arbeitsspeicher liegen. `onnxruntime-web` läuft nur im Browser; das Docker-Image enthält deshalb nur die drei benötigten Dateien (rund 29 MB) statt des ganzen Pakets.
 
 - Trennseite nach 2.2, Logik aus `stem-test` samt Rückfrage zu leeren Spuren. Herunterladen und Mixe verwenden die Bausteine aus Stufe 3.
 - Lizenzhinweis, Download und Aufbewahrung der Modelle im Browser nach 5.2. Die Modelldateien werden auf eine feste Fassung und Prüfsumme festgelegt, die Prüfsumme wird nach dem Laden kontrolliert.

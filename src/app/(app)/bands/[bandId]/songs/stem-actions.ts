@@ -9,6 +9,7 @@ import { getEnabledFeatures } from "@/lib/features";
 import { isPlayableAudio } from "@/lib/media";
 import { prisma } from "@/lib/prisma";
 import { canSeeSongFile } from "@/lib/song-file-access";
+import { toStemModelId } from "@/lib/stem-models";
 import { MAX_STEMS, MAX_STEM_NAME_LENGTH, toStemRole } from "@/lib/stem-roles";
 import { deleteStoredFile } from "@/lib/uploads";
 import { deleteAbandonedStemSets, deleteStemSets, stemStorageUsage } from "@/lib/stems";
@@ -42,6 +43,8 @@ export async function beginStemUploadAction(
     durationSec: number;
     totalBytes: number;
     stems: { role: string; name: string }[];
+    /** Modell, falls im Browser getrennt wurde; sonst sind es hochgeladene Spuren. */
+    model?: string;
     /** Die Datei ist der eben hochgeladene Mix dieser Spuren (/api/songs/[songId]/stem-mix). */
     publishesFile: boolean;
   }
@@ -66,6 +69,7 @@ export async function beginStemUploadAction(
     return { error: t("invalid") };
   }
 
+  const model = toStemModelId(input.model);
   await deleteAbandonedStemSets(bandId);
   // Ein abgebrochener eigener Versuch an derselben Datei wird nicht mehr gebraucht.
   await deleteStemSets({ songId: null, songFileId: fileId, createdById: manager.user.id });
@@ -76,6 +80,8 @@ export async function beginStemUploadAction(
   const set = await prisma.stemSet.create({
     data: {
       durationSec: input.durationSec,
+      origin: model ? "SEPARATION" : "UPLOAD",
+      model,
       songFileId: fileId,
       publishesFile: publishesFile && file.visibility === "PRIVATE",
       createdById: manager.user.id,

@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server";
+import { ModelLicenseNote } from "@/components/stems/model-license-note";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/access";
 import { getLicenses, type LicensedPackage } from "@/lib/licenses";
+import { STEM_MODEL_IDS, STEM_MODELS } from "@/lib/stem-models";
 import packageJson from "../../../../package.json";
 
 const linkClass = "text-primary hover:underline";
@@ -28,6 +30,11 @@ export default async function LicensesPage() {
         {pkg.textFile && (
           <a href={pkg.textFile.startsWith("/") ? pkg.textFile : `/vendor/licenses/${pkg.textFile}`} target="_blank" rel="noopener noreferrer" className={linkClass}>
             {t("licenseText")}
+          </a>
+        )}
+        {pkg.noticesFile && (
+          <a href={pkg.noticesFile} target="_blank" rel="noopener noreferrer" className={linkClass}>
+            {t("thirdPartyNotices")}
           </a>
         )}
       </p>
@@ -75,6 +82,23 @@ export default async function LicensesPage() {
           </ul>
         </Card>
       ))}
+
+      <Card>
+        <h2 className="font-semibold text-foreground">{t("notIncludedTitle")}</h2>
+        <p className="mt-1 text-sm text-muted">
+          <ModelLicenseNote />
+        </p>
+        <ul className="mt-2 divide-y divide-border">
+          {STEM_MODEL_IDS.map((id) => (
+            <li key={id} className="flex flex-wrap gap-x-3 py-2 text-sm text-foreground">
+              {id}
+              <a href={STEM_MODELS[id].page} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                {t("source")}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       <Card>
         <h2 className="font-semibold text-foreground">{t("othersTitle")}</h2>

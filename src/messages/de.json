@@ -160,12 +160,16 @@
       "generalUser": "Notenanzeige: Klangpaket „Standard“",
       "geist": "Schriftart der Anwendung",
       "mp3Encoder": "Mehrspur: Spuren und Mixe in MP3 umwandeln",
-      "lame": "Mehrspur: MP3-Encoder, enthalten in wasm-media-encoders"
+      "lame": "Mehrspur: MP3-Encoder, enthalten in wasm-media-encoders",
+      "onnxRuntime": "Mehrspur: Aufnahmen auf der Grafikkarte in Spuren trennen",
+      "demucs": "Mehrspur: Rechenweg vor und nach dem Modell, ohne Modelldaten"
     },
     "othersTitle": "Alle weiteren Pakete",
     "othersHint": "Automatisch aus den installierten Paketen erzeugt.",
     "showOthers": "{count} Pakete anzeigen",
-    "listMissing": "Die Paketliste fehlt in dieser Installation. Sie entsteht beim Ausführen von npm install."
+    "listMissing": "Die Paketliste fehlt in dieser Installation. Sie entsteht beim Ausführen von npm install.",
+    "thirdPartyNotices": "Enthaltene Fremdpakete",
+    "notIncludedTitle": "Wird nicht mitgeliefert"
   },
   "practice": {
     "file": "Datei",
@@ -477,7 +481,7 @@
       "datePolls": { "label": "Terminumfragen", "description": "Mehrere Terminvorschläge zur Abstimmung stellen; der beste Vorschlag wird mit einem Klick zum Termin (Antworten werden als Verfügbarkeit übernommen). Erscheint im Kalender." },
       "stems": {
         "label": "Mehrspur",
-        "description": "Getrennte Spuren (Gesang, Schlagzeug, Bass …) zu einer Audiodatei hochladen und im Übungsmodus einzeln lauter, leiser oder stumm stellen. Zählt zum Speicherplatz der Band."
+        "description": "Getrennte Spuren (Gesang, Schlagzeug, Bass …) hochladen oder am PC aus einer Aufnahme erzeugen und im Übungsmodus einzeln lauter, leiser oder stumm stellen. Zählt zum Speicherplatz der Band."
       }
     },
     "settlementModes": {
@@ -2219,6 +2223,65 @@
       "savedInFolder": "{count, plural, one {# Datei} other {# Dateien}} im Ordner „Stems“ gespeichert.",
       "savedInDownloads": "{count, plural, one {# Datei} other {# Dateien}} an die Downloads des Browsers übergeben.",
       "failed": "Das Speichern hat nicht geklappt."
+    },
+    "separate": {
+      "title": "In Spuren trennen",
+      "checking": "Grafikkarte wird geprüft…",
+      "insecure": "Trennen geht nur über eine sichere Verbindung (https). Über diese Adresse gibt der Browser die Grafikkarte nicht frei.",
+      "unsupported": "Dieser Browser kann hier nicht auf der Grafikkarte rechnen (WebGPU). Nimm am besten ein aktuelles Chrome oder Edge am PC.",
+      "uploadInstead": "Du kannst die Spuren auch mit einem anderen Programm trennen und mit „Spuren hochladen“ im Menü „⋯“ an der Datei zum Song hinzufügen.",
+      "backToSong": "Zurück zum Song",
+      "intro": "Dein Gerät trennt die Aufnahme in einzelne Instrumente, der Server rechnet nicht mit. Am besten geht das am PC. Du hörst das Ergebnis zuerst selbst; gespeichert wird es erst, wenn du zustimmst.",
+      "model": "Anzahl der Spuren",
+      "models": {
+        "htdemucs": {
+          "label": "Vier Spuren",
+          "description": "Gesang, Schlagzeug, Bass, Sonstiges (Gitarre und Keyboard gemeinsam)"
+        },
+        "htdemucs_6s": {
+          "label": "Sechs Spuren",
+          "description": "Zusätzlich Gitarre und Klavier"
+        }
+      },
+      "stored": "{size} MB, in diesem Browser gespeichert",
+      "notStored": "{size} MB, wird beim ersten Mal heruntergeladen",
+      "needsF16": "Diese Grafikkarte unterstützt das Modell nicht (shader-f16).",
+      "deleteModel": "Modell „{name}“ aus diesem Browser löschen",
+      "deleteModelConfirm": "Modell aus diesem Browser löschen? Für die nächste Trennung werden {size} MB neu geladen.",
+      "licenseNote": "Zum Trennen braucht der Browser ein KI-Modell (Demucs), das nicht zu Bandplaner gehört und direkt vom Anbieter geladen wird. Die Lizenz der Modelldaten ist ungeklärt: Laut dem <link>Autor von Demucs</link> war ein Teil der Trainingsdaten nur für die Forschung bestimmt. Beim Modell mit sechs Spuren ist kommerzielle Nutzung vermutlich ausgeschlossen, dazu könnten auch bezahlte Auftritte zählen. „Spuren hochladen“ kommt ohne dieses Modell aus.",
+      "source": "Quelle: <link>Hugging Face</link> (USA), {size} MB. Der Anbieter erfährt beim Laden deine IP-Adresse. Der Song wird nicht dorthin übertragen. Das Modell bleibt danach in diesem Browser gespeichert.",
+      "accept": "Ich habe den Lizenzhinweis gelesen und lade das Modell selbst herunter.",
+      "progress": {
+        "reading": "Audiodatei wird gelesen…",
+        "downloading": "Modell wird heruntergeladen: {current} von {total} MB…",
+        "preparing": "Grafikkarte wird vorbereitet…",
+        "separating": "Abschnitt {current} von {total} ist getrennt…"
+      },
+      "progressLabel": "Fortschritt",
+      "keepOpen": "Bitte diesen Tab offen lassen.",
+      "separate": "Trennen",
+      "downloadAndSeparate": "Modell laden und trennen",
+      "errors": {
+        "fileUnreadable": "Der Browser kann diese Audiodatei nicht lesen.",
+        "tooLong": "Die Aufnahme ist länger als {minutes} Minuten. Dafür reicht der Arbeitsspeicher des Browsers nicht.",
+        "downloadFailed": "Das Modell konnte nicht geladen werden. Bitte Internetverbindung prüfen und erneut versuchen.",
+        "checksum": "Die geladene Modelldatei ist nicht die erwartete und wurde verworfen.",
+        "separationFailed": "Das Trennen hat nicht geklappt. Vielleicht reicht der Speicher der Grafikkarte nicht. Schließe andere Programme und Tabs oder nimm das andere Modell."
+      },
+      "empty": {
+        "question": "{count, plural, one {Eine Spur ist praktisch leer: {names}. Soll sie gelöscht werden?} other {Diese Spuren sind praktisch leer: {names}. Sollen sie gelöscht werden?}}",
+        "delete": "Löschen",
+        "keep": "Behalten"
+      },
+      "original": "Original",
+      "position": "Position im Song",
+      "notSaved": "Bisher liegen die Spuren nur in diesem Tab.",
+      "saved": "Gespeichert. Die Band findet die Spuren im Übungsmodus.",
+      "save": "Für die Band speichern",
+      "discard": "Verwerfen",
+      "discardConfirm": "Die getrennten Spuren verwerfen? Der Song bleibt unverändert.",
+      "again": "Neu trennen",
+      "openPractice": "Übungsmodus öffnen"
     }
   }
 }

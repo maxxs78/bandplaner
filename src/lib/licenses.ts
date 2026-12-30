@@ -9,6 +9,8 @@ export type LicensedPackage = {
   url: string;
   /** Dateiname unter /vendor/licenses/ oder ganze Adresse; null = das Paket liegt ohne Lizenztext vor. */
   textFile: string | null;
+  /** Lizenzen der darin enthaltenen Fremdpakete. */
+  noticesFile?: string;
 };
 
 /**
@@ -20,10 +22,11 @@ const FEATURED_PACKAGES = {
   beatDetector: "web-audio-beat-detector",
   chordRecognition: "chord-recognition",
   mp3Encoder: "wasm-media-encoders",
+  onnxRuntime: "onnxruntime-web",
   leaflet: "leaflet",
 } as const;
 
-export type FeaturedKey = keyof typeof FEATURED_PACKAGES | "lame" | "geist";
+export type FeaturedKey = keyof typeof FEATURED_PACKAGES | "lame" | "demucs" | "geist";
 
 const ALPHATAB = "@coderline/alphatab";
 
@@ -81,6 +84,23 @@ const LAME: LicensedPackage = {
   textFile: "/vendor/wasm-media-encoders/LAME-LICENSE.txt",
 };
 
+/** Uebernommener Rechenweg in public/workers/stem-separator.js, ohne Modelldaten. */
+const DEMUCS: LicensedPackage = {
+  name: "Demucs, demucs-web",
+  version: null,
+  license: "MIT",
+  author: "Meta Platforms, Inc., timcsy",
+  url: "https://github.com/adefossez/demucs",
+  textFile: "/workers/stem-separator-LICENSE.txt",
+};
+
+/** Angaben, die onnxruntime-web nicht im Paket mitliefert (siehe copy-browser-packages.mjs). */
+const ONNX_RUNTIME = {
+  author: "Microsoft Corporation",
+  textFile: "/vendor/onnxruntime-web/ONNXRUNTIME-LICENSE.txt",
+  noticesFile: "/vendor/onnxruntime-web/ONNXRUNTIME-ThirdPartyNotices.txt",
+};
+
 /** Schriften kommen ueber next/font und stehen deshalb nicht in der Paketliste. */
 const GEIST: LicensedPackage = {
   name: "Geist, Geist Mono",
@@ -104,7 +124,9 @@ export async function getLicenses() {
   for (const [key, name] of Object.entries(FEATURED_PACKAGES)) {
     const pkg = packages.find((p) => p.name === name);
     if (!pkg) continue;
+    if (key === "onnxRuntime") Object.assign(pkg, ONNX_RUNTIME);
     featured.push({ key: key as FeaturedKey, pkg });
+    if (key === "onnxRuntime") featured.push({ key: "demucs", pkg: DEMUCS });
     if (key === "mp3Encoder") featured.push({ key: "lame", pkg: LAME });
   }
   featured.push({ key: "geist", pkg: GEIST });

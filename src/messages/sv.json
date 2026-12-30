@@ -160,12 +160,16 @@
       "generalUser": "Notvisning: ljudpaketet ”Standard”",
       "geist": "Appens typsnitt",
       "mp3Encoder": "Flerspår: omvandla spår och mixar till MP3",
-      "lame": "Flerspår: MP3-kodare, ingår i wasm-media-encoders"
+      "lame": "Flerspår: MP3-kodare, ingår i wasm-media-encoders",
+      "onnxRuntime": "Flerspår: dela upp inspelningar i spår på grafikkortet",
+      "demucs": "Flerspår: beräkningar före och efter modellen, utan modelldata"
     },
     "othersTitle": "Alla övriga paket",
     "othersHint": "Skapas automatiskt från de installerade paketen.",
     "showOthers": "Visa {count} paket",
-    "listMissing": "Paketlistan saknas i den här installationen. Den skapas när npm install körs."
+    "listMissing": "Paketlistan saknas i den här installationen. Den skapas när npm install körs.",
+    "thirdPartyNotices": "Ingående tredjepartspaket",
+    "notIncludedTitle": "Ingår inte"
   },
   "practice": {
     "file": "Fil",
@@ -477,7 +481,7 @@
       "datePolls": { "label": "Datumomröstningar", "description": "Lägg flera datumförslag på omröstning; det bästa blir en händelse med ett klick (svaren förs över som tillgänglighet). Visas i kalendern." },
       "stems": {
         "label": "Flerspår",
-        "description": "Ladda upp separata spår (sång, trummor, bas …) till en ljudfil och höj, sänk eller tysta dem var för sig i övningsläget. Räknas in i bandets lagringsutrymme."
+        "description": "Ladda upp separata spår (sång, trummor, bas …) eller skapa dem ur en inspelning på datorn och höj, sänk eller tysta dem var för sig i övningsläget. Räknas in i bandets lagringsutrymme."
       }
     },
     "settlementModes": {
@@ -2219,6 +2223,65 @@
       "savedInFolder": "{count, plural, one {# fil sparad} other {# filer sparade}} i mappen ”Stems”.",
       "savedInDownloads": "{count, plural, one {# fil skickad} other {# filer skickade}} till webbläsarens nedladdningar.",
       "failed": "Det gick inte att spara."
+    },
+    "separate": {
+      "title": "Dela upp i spår",
+      "checking": "Grafikkortet kontrolleras…",
+      "insecure": "Uppdelning fungerar bara över en säker anslutning (https). På den här adressen släpper webbläsaren inte fram till grafikkortet.",
+      "unsupported": "Den här webbläsaren kan inte räkna på grafikkortet här (WebGPU). Använd helst en aktuell version av Chrome eller Edge på en dator.",
+      "uploadInstead": "Du kan också dela upp spåren med ett annat program och lägga till dem med ”Ladda upp spår” i filens ”⋯”-meny.",
+      "backToSong": "Tillbaka till låten",
+      "intro": "Din enhet delar upp inspelningen i enskilda instrument; servern räknar inte alls. Det fungerar bäst på en dator. Du lyssnar på resultatet först; inget sparas förrän du godkänner det.",
+      "model": "Antal spår",
+      "models": {
+        "htdemucs": {
+          "label": "Fyra spår",
+          "description": "Sång, trummor, bas, övrigt (gitarr och klaviatur tillsammans)"
+        },
+        "htdemucs_6s": {
+          "label": "Sex spår",
+          "description": "Även gitarr och piano"
+        }
+      },
+      "stored": "{size} MB, sparat i den här webbläsaren",
+      "notStored": "{size} MB, laddas ner första gången",
+      "needsF16": "Grafikkortet stöder inte modellen (shader-f16).",
+      "deleteModel": "Ta bort modellen ”{name}” från webbläsaren",
+      "deleteModelConfirm": "Ta bort modellen från webbläsaren? Nästa uppdelning laddar ner {size} MB igen.",
+      "licenseNote": "För uppdelningen behöver webbläsaren en AI-modell (Demucs) som inte ingår i Bandplaner och som laddas direkt från leverantören. Licensen för modelldata är oklar: enligt <link>Demucs upphovsman</link> var en del av träningsdata bara avsedd för forskning. För modellen med sex spår är kommersiell användning troligen utesluten, vilket även kan gälla betalda spelningar. ”Ladda upp spår” fungerar utan modellen.",
+      "source": "Källa: <link>Hugging Face</link> (USA), {size} MB. Leverantören ser din IP-adress vid nedladdningen. Låten skickas inte dit. Modellen sparas sedan i den här webbläsaren.",
+      "accept": "Jag har läst licensinformationen och laddar själv ner modellen.",
+      "progress": {
+        "reading": "Ljudfilen läses…",
+        "downloading": "Modellen laddas ner: {current} av {total} MB…",
+        "preparing": "Grafikkortet förbereds…",
+        "separating": "Avsnitt {current} av {total} är uppdelat…"
+      },
+      "progressLabel": "Förlopp",
+      "keepOpen": "Håll den här fliken öppen.",
+      "separate": "Dela upp",
+      "downloadAndSeparate": "Ladda ner modellen och dela upp",
+      "errors": {
+        "fileUnreadable": "Webbläsaren kan inte läsa ljudfilen.",
+        "tooLong": "Inspelningen är längre än {minutes} minuter. Webbläsarens minne räcker inte till det.",
+        "downloadFailed": "Modellen kunde inte laddas ner. Kontrollera internetanslutningen och försök igen.",
+        "checksum": "Den nedladdade modellfilen är inte den förväntade och har kastats.",
+        "separationFailed": "Uppdelningen misslyckades. Grafikkortets minne räcker kanske inte. Stäng andra program och flikar eller välj den andra modellen."
+      },
+      "empty": {
+        "question": "{count, plural, one {Ett spår är praktiskt taget tomt: {names}. Ska det tas bort?} other {De här spåren är praktiskt taget tomma: {names}. Ska de tas bort?}}",
+        "delete": "Ta bort",
+        "keep": "Behåll"
+      },
+      "original": "Original",
+      "position": "Position i låten",
+      "notSaved": "Än så länge finns spåren bara i den här fliken.",
+      "saved": "Sparat. Bandet hittar spåren i övningsläget.",
+      "save": "Spara för bandet",
+      "discard": "Kasta",
+      "discardConfirm": "Kasta de uppdelade spåren? Låten ändras inte.",
+      "again": "Dela upp igen",
+      "openPractice": "Öppna övningsläget"
     }
   }
 }

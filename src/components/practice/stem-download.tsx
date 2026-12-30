@@ -66,11 +66,14 @@ export function StemDownload({
   stems,
   mix,
   source,
+  separated = false,
 }: {
   title: string;
   stems: { id: string; label: string }[];
   mix: TrackMix[];
   source: StemSource;
+  /** Eben getrennt: Die Spuren liegen unkomprimiert in "source" statt auf dem Server. */
+  separated?: boolean;
 }) {
   const t = useTranslations("stems.download");
   const canPickFolder = "showDirectoryPicker" in window;
@@ -117,10 +120,18 @@ export function StemDownload({
       const buffer = await new OfflineAudioContext(2, 1, sampleRate).decodeAudioData(await response.arrayBuffer());
       return encodeWav(mixTracks([buffer], [1], { lead: source.lead, durationSec: source.durationSec, mono: false }));
     };
+    // Ein gemeinsamer Faktor, damit die Spuren zusammen weiterhin den Song ergeben.
+    let commonGain: number | null = null;
+    const separatedFile = async (index: number) => {
+      const track = (buffer: AudioBuffer) =>
+        mixTracks([buffer], [1], { lead: source.lead, durationSec: source.durationSec, mono: false });
+      commonGain ??= Math.min(...source.buffers.map((buffer) => headroomGain(track(buffer))));
+      return encode(track(source.buffers[index]), commonGain);
+    };
     const files =
       what === "mix"
         ? [{ name: ownName.trim() || suggestedName, create: mixFile }]
-        : stems.map((s) => ({ name: s.label, create: () => stemFile(s.id) }));
+        : stems.map((s, i) => ({ name: s.label, create: () => (separated ? separatedFile(i) : stemFile(s.id)) }));
     const named = files.map((f) => ({ ...f, name: `${cleanName(`${title} - ${f.name}`)}.${format}` }));
 
     try {
@@ -203,9 +214,9 @@ export function StemDownload({
           )}
         </div>
         <ul className="list-disc space-y-0.5 pl-5 text-xs text-muted">
-          {what === "mix" && <li>{t("originalTempo")}</li>}
+          {what === "mix" && !separated && <li>{t("originalTempo")}</li>}
           {what === "mix" && source.mono && <li>{t("monoOnly")}</li>}
-          {format === "wav" && <li>{t("wavQuality")}</li>}
+          {format === "wav" && !separated && <li>{t("wavQuality")}</li>}
           {target === "folder" && <li>{t("folderHint")}</li>}
         </ul>
         <div className="flex flex-wrap items-center gap-3">

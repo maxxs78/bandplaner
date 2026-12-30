@@ -5,6 +5,7 @@ import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/input";
+import { ModelLicenseNote } from "@/components/stems/model-license-note";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import type { FormState } from "@/app/(app)/bands/[bandId]/settings/actions";
 
@@ -154,6 +155,11 @@ export function FeatureTogglesForm({
             checked={stemsEnabled}
             onChange={setStemsEnabled}
           />
+          {stemsEnabled && (
+            <p className="px-3 text-xs text-muted">
+              <ModelLicenseNote />
+            </p>
+          )}
         </div>
       )}
       <ToggleRow

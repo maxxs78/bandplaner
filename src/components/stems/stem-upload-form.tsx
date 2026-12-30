@@ -4,17 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2, Upload, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  beginStemUploadAction,
-  cancelStemUploadAction,
-  discardStemMixAction,
-  finishStemUploadAction,
-} from "@/app/(app)/bands/[bandId]/songs/stem-actions";
+import { discardStemMixAction } from "@/app/(app)/bands/[bandId]/songs/stem-actions";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Select } from "@/components/ui/input";
 import { createMp3Encoder } from "@/lib/mp3-encoder";
 import { headroomGain, STEM_BITRATES } from "@/lib/stem-audio";
 import { guessStemRole, MAX_STEM_NAME_LENGTH, MAX_STEMS, STEM_ROLES, type StemRole } from "@/lib/stem-roles";
+import { assertUploaded, StemUploadError, uploadStemSet } from "@/lib/stem-upload-client";
 
 const SAMPLE_RATE = 44100;
 /** Groessere Abweichungen von der Audiodatei sprechen fuer Spuren eines anderen Songs. */
@@ -23,17 +19,8 @@ const DURATION_TOLERANCE_SEC = 2;
 type Row = { key: number; file: File; role: StemRole; name: string; durationSec: number };
 type Progress = { step: "checking" | "mixing" | "converting" | "uploading"; current: number; total: number };
 
-/** Fehler mit bereits uebersetztem Text. */
-class UploadError extends Error {}
-
 async function decode(file: File) {
   return new OfflineAudioContext(2, 1, SAMPLE_RATE).decodeAudioData(await file.arrayBuffer());
-}
-
-/** Fehlertext des Servers, sonst null. */
-async function uploadProblem(response: Response) {
-  const data = (await response.json().catch(() => null)) as { error?: string } | null;
-  return data?.error ?? null;
 }
 
 function mediaDuration(url: string) {
@@ -141,7 +128,7 @@ export function StemUploadForm({
     const body = await mp3.encode(mix, STEM_BITRATES.stereo, { gain: headroomGain(mix) });
     signal.throwIfAborted();
     const response = await fetch(`/api/songs/${songId}/stem-mix`, { method: "POST", body, signal });
-    if (!response.ok) throw new UploadError((await uploadProblem(response)) ?? t("errors.uploadFailed"));
+    await assertUploaded(response);
     return ((await response.json()) as { fileId: string }).fileId;
   }
 
@@ -152,11 +139,8 @@ export function StemUploadForm({
 
     const abort = new AbortController();
     abortRef.current = abort;
-    // Alle Spuren gleich lang, sonst liefen sie in einer Schleife auseinander.
     const durationSec = Math.max(...rows.map((r) => r.durationSec));
     const length = Math.ceil(durationSec * SAMPLE_RATE);
-    const totalBytes = Math.ceil(rows.length * durationSec * ((STEM_BITRATES.stereo + STEM_BITRATES.mono) * 125));
-    let setId: string | null = null;
     let mixId: string | null = null;
     let encoder: ReturnType<typeof createMp3Encoder> | null = null;
     setProgress({ step: fileId ? "converting" : "mixing", current: 1, total: rows.length });
@@ -166,47 +150,21 @@ export function StemUploadForm({
       abort.signal.addEventListener("abort", () => mp3.close());
       if (!fileId) mixId = await uploadMix(mp3, length, abort.signal);
 
-      const begun = await beginStemUploadAction(bandId, fileId ?? mixId!, {
+      await uploadStemSet({
+        bandId,
+        fileId: fileId ?? mixId!,
         durationSec,
-        totalBytes,
-        stems: rows.map(({ role, name }) => ({ role, name })),
+        stems: rows.map(({ role, name, file }) => ({ role, name, load: () => decode(file) })),
         publishesFile: mixId !== null,
+        encoder: mp3,
+        signal: abort.signal,
+        onProgress: setProgress,
       });
-      if ("error" in begun) throw new UploadError(begun.error);
-      setId = begun.setId;
-      abort.signal.throwIfAborted();
-
-      for (const [i, row] of rows.entries()) {
-        const at = { current: i + 1, total: rows.length };
-        setProgress({ step: "converting", ...at });
-        const buffer = await decode(row.file);
-        const left = buffer.getChannelData(0);
-        const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : left;
-        const mono = right === left ? left : left.map((value, s) => (value + right[s]) / 2);
-        const files = {
-          stereo: await mp3.encode({ channels: [left, right], sampleRate: SAMPLE_RATE }, STEM_BITRATES.stereo, { length }),
-          mono: await mp3.encode({ channels: [mono], sampleRate: SAMPLE_RATE }, STEM_BITRATES.mono, { length }),
-        };
-        abort.signal.throwIfAborted();
-        setProgress({ step: "uploading", ...at });
-        for (const [variant, body] of Object.entries(files)) {
-          const response = await fetch(`/api/stems/${begun.stemIds[i]}?variant=${variant}`, {
-            method: "PUT",
-            body,
-            signal: abort.signal,
-          });
-          if (!response.ok) throw new UploadError((await uploadProblem(response)) ?? t("errors.uploadFailed"));
-        }
-      }
-      abort.signal.throwIfAborted();
-      const finished = await finishStemUploadAction(bandId, setId);
-      if (finished?.error) throw new UploadError(finished.error);
       router.refresh();
       onClose();
     } catch (e) {
-      if (setId) await cancelStemUploadAction(bandId, setId).catch(() => {});
-      else if (mixId) await discardStemMixAction(bandId, mixId).catch(() => {});
-      if (!abort.signal.aborted) setError(e instanceof UploadError ? e.message : t("errors.uploadFailed"));
+      if (mixId) await discardStemMixAction(bandId, mixId).catch(() => {});
+      if (!abort.signal.aborted) setError((e instanceof StemUploadError && e.message) || t("errors.uploadFailed"));
       setProgress(null);
     } finally {
       encoder?.close();

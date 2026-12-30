@@ -160,12 +160,16 @@
       "generalUser": "Notenanzeig: Klangpaket „Standard“",
       "geist": "Die Schrift vun der App",
       "mp3Encoder": "Mehspur: Spure unn Mixe in MP3 umwannele",
-      "lame": "Mehspur: MP3-Encoder, steckt in wasm-media-encoders"
+      "lame": "Mehspur: MP3-Encoder, steckt in wasm-media-encoders",
+      "onnxRuntime": "Mehspur: Uffnahme uff de Grafikkaart in Spure trenne",
+      "demucs": "Mehspur: Recheweg vor unn noh em Modell, ohne Modelldate"
     },
     "othersTitle": "All die annere Pakete",
     "othersHint": "Automatisch aus de installierte Pakete gemacht.",
     "showOthers": "{count} Pakete aanzeige",
-    "listMissing": "Die Paketlischt fehlt in der Installation. Die werd gemacht, wenn mer npm install laafe losst."
+    "listMissing": "Die Paketlischt fehlt in der Installation. Die werd gemacht, wenn mer npm install laafe losst.",
+    "thirdPartyNotices": "Enthaltene Fremdpakete",
+    "notIncludedTitle": "Werd nit mitgelifert"
   },
   "practice": {
     "file": "Datei",
@@ -477,7 +481,7 @@
       "datePolls": { "label": "Terminumfroog", "description": "Meh Terminvorschläg zur Abstimmung stelle; de beschde Vorschlaach werd mit eme Klick zum Termin (die Antwodde werre als Verfügbarkeit iwwernumme). Kummt im Kalender vor." },
       "stems": {
         "label": "Mehspur",
-        "description": "Getrennte Spure (Gesang, Schlagzeich, Bass …) zu ner Audiodatei hochlade unn im Ibbungsmodus einzeln lauter, leiser orrer stumm mache. Zählt zum Speicherplatz vun de Band."
+        "description": "Getrennte Spure (Gesang, Schlagzeich, Bass …) hochlade orrer am PC aus ner Uffnahm mache unn im Ibbungsmodus einzeln lauter, leiser orrer stumm mache. Zählt zum Speicherplatz vun de Band."
       }
     },
     "settlementModes": {
@@ -2219,6 +2223,65 @@
       "savedInFolder": "{count, plural, one {# Datei} other {# Dateie}} im Ordner „Stems“ gespeichert.",
       "savedInDownloads": "{count, plural, one {# Datei} other {# Dateie}} an die Downloads vum Browser iwwergebb.",
       "failed": "Es Speichere hat nit geklappt."
+    },
+    "separate": {
+      "title": "In Spure trenne",
+      "checking": "Grafikkaart werd gepriift…",
+      "insecure": "Trenne geht nur iwwer e sicheri Verbindung (https). Iwwer die Adress gebbt de Browser die Grafikkaart nit frei.",
+      "unsupported": "Der Browser kann do nit uff de Grafikkaart rechne (WebGPU). Am beschde nemmschde e aktuelles Chrome oder Edge am PC.",
+      "uploadInstead": "Du kannschd die Spure aach mit em annere Programm trenne unn mit „Spure hochlade“ im Menü „⋯“ an de Datei beim Song dezudun.",
+      "backToSong": "Zerick zum Song",
+      "intro": "Dei Gerät trennt die Uffnahm in äänzelne Instrumente, de Server rechnet nit mit. Am beschde geht das am PC. Du heersch das Ergebnis erscht selwer; gespeichert werd's erscht, wann du zustimmschd.",
+      "model": "Aanzahl vun de Spure",
+      "models": {
+        "htdemucs": {
+          "label": "Vier Spure",
+          "description": "Gesang, Schlagzeich, Bass, Sonschtiges (Gitarr unn Keyboard zesamme)"
+        },
+        "htdemucs_6s": {
+          "label": "Sechs Spure",
+          "description": "Dezu noch Gitarr unn Klavier"
+        }
+      },
+      "stored": "{size} MB, in dem Browser gespeichert",
+      "notStored": "{size} MB, werd beim erschde Mol runnergelad",
+      "needsF16": "Die Grafikkaart kann mit dem Modell nix aanfange (shader-f16).",
+      "deleteModel": "Modell „{name}“ aus dem Browser fottmache",
+      "deleteModelConfirm": "Modell aus dem Browser fottmache? Fer die nägschd Trennung werre {size} MB nei gelad.",
+      "licenseNote": "Zum Trenne brauch de Browser e KI-Modell (Demucs), wo nit zu Bandplaner gheert unn direkt vum Aanbieter gelad werd. Die Lizenz vun de Modelldate is nit klar: Laut em <link>Autor vun Demucs</link> war e Dääl vun de Trainingsdate nur fer die Forschung gedenkt. Beim Modell mit sechs Spure is kommerziell Nutzung wahrscheinlich ausgeschloss, dezu kännte aach bezahlte Ufftritte zähle. „Spure hochlade“ geht ohne das Modell.",
+      "source": "Quell: <link>Hugging Face</link> (USA), {size} MB. De Aanbieter kriet beim Lade dei IP-Adress mit. De Song werd nit dorthin geschickt. Das Modell bleibt denooh in dem Browser gespeichert.",
+      "accept": "Ich hann de Lizenzhinweis geles unn lad das Modell selwer runner.",
+      "progress": {
+        "reading": "Audiodatei werd geles…",
+        "downloading": "Modell werd runnergelad: {current} vun {total} MB…",
+        "preparing": "Grafikkaart werd vorbereit…",
+        "separating": "Abschnitt {current} vun {total} is getrennt…"
+      },
+      "progressLabel": "Fortschritt",
+      "keepOpen": "Bitte de Tab uffloss.",
+      "separate": "Trenne",
+      "downloadAndSeparate": "Modell lade unn trenne",
+      "errors": {
+        "fileUnreadable": "De Browser kann die Audiodatei nit lese.",
+        "tooLong": "Die Uffnahm is länger wie {minutes} Minudde. Defer langt de Arweitsspeicher vum Browser nit.",
+        "downloadFailed": "Das Modell hat nit gelad werre känne. Bitte Internetverbindung priife unn noch emol probiere.",
+        "checksum": "Die gelad Modelldatei is nit die erwartet unn is verworf worr.",
+        "separationFailed": "Das Trenne hat nit geklappt. Villeicht langt de Speicher vun de Grafikkaart nit. Mach annere Programme unn Tabs zu oder nemm das anner Modell."
+      },
+      "empty": {
+        "question": "{count, plural, one {Ään Spur is praktisch leer: {names}. Soll se fottgemacht werre?} other {Die Spure sinn praktisch leer: {names}. Solle se fottgemacht werre?}}",
+        "delete": "Fottmache",
+        "keep": "Behalle"
+      },
+      "original": "Original",
+      "position": "Position im Song",
+      "notSaved": "Bis jetzt sinn die Spure nur in dem Tab.",
+      "saved": "Gespeichert. Die Band finnd die Spure im Ibbungsmodus.",
+      "save": "Fer die Band speichere",
+      "discard": "Verwerfe",
+      "discardConfirm": "Die getrennte Spure verwerfe? De Song bleibt wie er is.",
+      "again": "Nei trenne",
+      "openPractice": "Ibbungsmodus uffmache"
     }
   }
 }

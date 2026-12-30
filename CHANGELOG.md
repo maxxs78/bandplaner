@@ -57,6 +57,12 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 - Stems count towards the band's storage and are part of band and server backups.
 - Song files can now also be MusicXML (`.musicxml`, `.mxl`, `.xml`) and Capella
   (`.capx`). The server checks that these files contain sheet music.
+- **Separate into stems in the browser** – *Separate into stems* next to an audio file
+  splits a recording into four or six stems on the graphics card of your own computer
+  (WebGPU, HTTPS required); the server does none of the work. Listen first, remove
+  empty stems, download stems and mixes, then save them for the band. The AI model
+  (Demucs, 126 or 285 MB) is not part of Bandplaner: after a license note, the browser
+  loads it directly from Hugging Face, checks it against a fixed checksum and keeps it.
 
 ### Changed
 
