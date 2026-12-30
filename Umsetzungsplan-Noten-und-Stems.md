@@ -1,6 +1,6 @@
 # Umsetzungsplan: Notenanzeige (Guitar Pro) und Mehrspur (Stems)
 
-Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind alle sieben Stufen. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
+Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind die Stufen 1 bis 7, offen ist Stufe 8. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
 
 ## 1. Entscheidungen (30. Dezember 2026)
 
@@ -13,6 +13,9 @@ Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind alle sieben Stufen
 | Herunterladen und Mixe | Sowohl auf der Trennseite als auch später aus den gespeicherten Spuren (2.2). |
 | Startrechte für Mitglieder | Anhören ja, Trennen und Herunterladen nein. Vorschlag ohne Widerspruch übernommen, vor Stufe 3 noch änderbar. |
 | Vergabe der Rechte | Je Rolle (Mitglieder, Gäste), wie bei den übrigen Rechten. Ebenfalls Vorschlag ohne Widerspruch. |
+| Aufnahmen synchronisieren | Mehrere Audio- oder Videodateien lassen sich mit einer Notendatei synchronisieren. Die Sync-Punkte gehören zur jeweiligen Audio- oder Videodatei (2.5). |
+| Klick im Übungsmodus | Nur bei synchronisierten Aufnahmen, bei der in der Notendatei eingebetteten Aufnahme und bei künstlichen Klängen (MIDI). Sonst ist er deaktiviert (2.5). |
+| Vorzähler | Das Feld „Einzähler-Schläge“ am Song bleibt erhalten. Zuschaltbar: im Übungsmodus und auf der Notenseite 1 Takt, in der Bühnenanzeige wahlweise 1 oder 2 Takte. Bei nicht synchronisierten Aufnahmen ist er wie der Klick deaktiviert, weil Tempo und Taktanfang nicht gesichert sind (2.3, 2.5). |
 
 ## 2. Wo die Funktionen aufrufbar sind und was sie tun
 
@@ -29,9 +32,9 @@ Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind alle sieben Stufen
 **Der Übungsmodus** (`/bands/…/songs/…/practice/…`) ist eine eigene Seite für Audiodateien und Noten, mit gleicher Bedienung und Dateiauswahl in der Kopfzeile. Bei Noten bietet er:
 
 - Spurauswahl, Tabs, Noten oder beides, Größe, Seiten- oder fortlaufende Ansicht
-- Wiedergabe mit Markierung, Tempo, Metronom, Einzähler und Schleife über markierte Takte
+- Wiedergabe mit Markierung, Tempo, Metronom, Vorzähler (1 Takt) und Schleife über markierte Takte
 - Lautstärke, Stumm und Solo je Spur
-- Tonquelle „Original“, „Beides“ oder „MIDI“, wenn in der Datei eine Originalaufnahme steckt; deren Wellenform lässt sich einblenden
+- Tonquelle „Original“, „Beides“ oder „MIDI“, wenn in der Datei eine Originalaufnahme steckt oder eine Aufnahme des Songs synchronisiert ist (2.5); deren Wellenform lässt sich einblenden. Bei mehreren Aufnahmen ist wählbar, welche läuft. Synchronisierte Aufnahmen kommen mit Stufe 8.
 - Gespeicherte Abschnitte (in Takten) und Tempo-Treppe
 - Klangpaket „Einfach“ (1 MB), „Standard“ (4 MB) oder „Hohe Qualität“ (75 MB, nur wenn vom Server-Admin geladen, siehe 5.3)
 
@@ -47,7 +50,7 @@ Sehen darf die Noten, wer auch die Datei sehen darf. Private Dateien bleiben pri
 | **Song → Karte „Dateien“** | dasselbe Icon an der Audiodatei mit den Spuren | wie oben | Zeigt, zu welcher Datei die Spuren gehören. |
 | ebenda, an jeder Audiodatei | „In Spuren trennen“ | Recht „Spuren trennen“ | Öffnet die Trennseite. Hat der Song schon Spuren, auch an einer anderen Datei, nennt die App diese Datei und ersetzt die Spuren erst beim Speichern und nach Bestätigung. |
 | ebenda, Menü „⋯“ | „Spuren hochladen“, „Spuren löschen“ | Recht „Spuren trennen“ | Nimmt anderswo getrennte Spuren auf bzw. entfernt nur die Spuren, nie die Originaldatei. |
-| **Übungsmodus** am Song | Umschalter „Einspur / Mehrspur“ | alle mit Zugriff auf die Datei | Regler, Stumm und Solo je Spur. Tempo, Tonart, Schleife, Klick und Einzähler wirken auf alle Spuren. **Hat der Song Spuren, startet der Übungsmodus immer mehrspurig.** Umschalten auf Einspur gilt nur, bis der Übungsmodus geschlossen wird. |
+| **Übungsmodus** am Song | Umschalter „Einspur / Mehrspur“ | alle mit Zugriff auf die Datei | Regler, Stumm und Solo je Spur. Tempo, Tonart, Schleife, Klick und Vorzähler wirken auf alle Spuren, Klick und Vorzähler ab Stufe 8 nach den Regeln in 2.5. **Hat der Song Spuren, startet der Übungsmodus immer mehrspurig.** Umschalten auf Einspur gilt nur, bis der Übungsmodus geschlossen wird. |
 | ebenda | „Herunterladen“ | Recht „Spuren herunterladen“ | Gespeicherte Spuren oder den gerade eingestellten Mix (z. B. ohne Gitarre) als WAV oder MP3, mit denselben Möglichkeiten wie auf der Testseite. |
 | **Verwaltung (der Band) → Besetzungsrollen** | Spur je Rolle | Admins | Die eigene Spur wird beim Öffnen abgesenkt. |
 | **Mein Profil** | „Meine Spur im Mehrspur-Modus“: normal, leiser, stumm | jede Person | Gilt auf allen Geräten. |
@@ -72,18 +75,77 @@ Ohne HTTPS oder ohne passende Grafikkarte erklärt die Seite den Grund und verwe
 
 ### 2.3 Metronom und Bühnenanzeige
 
-Voraussetzung sind die Module „Metronom“ und „Medienplayer“ sowie eine Notendatei am Song.
+Voraussetzung sind die Module „Metronom“ und „Medienplayer“ sowie eine Notendatei am Song. Nur der Vorzähler braucht keine Notendatei und kein Modul „Medienplayer“.
 
 | Ort | Was dort erscheint | Wirkung |
 |---|---|---|
 | **Song → Karte „Metronom“** und **Bühnenanzeige → Zahnrad** | „Klang: Klick / Schlagzeug mit Klick in Pausen / nur Schlagzeug / beides“, dazu Lautstärke Schlagzeug | Spielt die Schlagzeugspur der Datei im Tempo des Songs. Standard bleibt der Klick. |
 | **Bühnenanzeige → Zahnrad** | „Meine Spur: aus / Tabs / Noten / beides“, Spur, Größe, Taktbreite | Zeigt die eigene Spur als laufendes Notenband unter der Zählzeit. Die Spur wird je Song und Konto gemerkt. |
 | **Bühnenanzeige → Zahnrad** | „Songteil ansagen: aus / Deutsch / Englisch“ mit Lautstärke | Name des nächsten Teils, danach „3, 2, 1“ auf den Einsen. |
+| **Bühnenanzeige → Zahnrad** | „Vorzähler: aus / 1 Takt / 2 Takte“ | Ersetzt den heutigen Schalter „Einzähler“. Gezählt wird in Taktart und Tempo des Songs; bei „1 Takt“ gehen eigene „Einzähler-Schläge“ des Songs vor (2.5). Die Auswahl gilt je Gerät. „Neu auf der Eins beginnen“ startet wie bisher ohne Vorzähler. |
 | **Song → Karte „Dateien“** | Markierung „Für Metronom und Bühne“ | Nur bei mehreren Notendateien. Setzen darf sie, wer Songs bearbeiten darf. Ohne Markierung gilt die neueste Datei, die für die Band sichtbar ist. |
 
 ### 2.4 Info-Button
 
 **Kopfzeile → ⓘ → „Verwendete Pakete und Lizenzen“** öffnet die neue Seite `/licenses` (Aufbau in 5.4).
+
+### 2.5 Aufnahmen mit den Noten synchronisieren
+
+Umgesetzt wird das in Stufe 8. Bis dahin bleiben Klick und Einzähler im Übungsmodus wie heute. „Notenseite“ meint hier den Übungsmodus mit geöffneter Notendatei, „Übungsmodus“ den mit einer Audiodatei; beide liegen seit Stufe 2 auf einer Seite.
+
+Voraussetzung ist das Modul „Medienplayer“, zu dem die Notenanzeige gehört.
+
+| Ort | Was dort erscheint | Wirkung |
+|---|---|---|
+| **Notenseite → „Aufnahmen“** | Audio- und Videodateien des Songs, jeweils „synchronisiert“ oder „nicht synchronisiert“ | Auswahl der Aufnahme, zu der die Noten mitlaufen. Video erscheint neben den Noten. |
+| ebenda | „Synchronisieren“ bzw. „Bearbeiten“ und „Synchronisation entfernen“ | Öffnet die Zeitleiste mit Wellenform. „Entfernen“ löscht nur die Sync-Punkte. |
+| **Song → Karte „Dateien“** | Kennzeichen „Synchronisiert“ an der Audio- oder Videodatei, sonst im Menü „⋯“ der Eintrag „Mit Noten synchronisieren“ | Führt zur Zeitleiste auf der Notenseite. Gibt es mehrere Notendateien, fragt die App nach der passenden. |
+| **Übungsmodus** | Klick und Vorzähler | Verfügbar nach der Tabelle unten. |
+| **Song → Karte „Dateien“ → Hochladen** | zusätzlich Video (MP4, WebM) | Bisher sind am Song nur Audio, PDF und Noten bis 25 MB erlaubt. |
+
+**So wird synchronisiert** (auf der Testseite `guitarpro-test` erprobt):
+
+- **Startpunkt:** Die App schätzt Takt 1 und das Songende aus der Lautstärke der Aufnahme. Bei Intro oder Einzählen muss Takt 1 von Hand gesetzt werden. Eine automatische Takterkennung bietet alphaTab nach seiner Dokumentation nicht.
+- **Zeitleiste:** Sie liegt mit der Wellenform unter den Noten und bleibt beim Scrollen sichtbar. Taktmarken werden an die richtige Stelle gezogen, die Takte dazwischen rücken mit, auch während der Wiedergabe. Oft reichen Anfang, Ende und Stellen mit Tempowechsel.
+- **Im Notenblatt:** Jeder Takt trägt seine Nummer, bei Sync-Punkten ausgefüllt. Ein Klick springt dorthin, ein Doppelklick setzt oder entfernt den Punkt. Bei Wiederholungen hat jeder Durchgang eigene Punkte.
+- **Antippen:** Beim Abspielen auf jeder „Eins“ die Taste T oder die Schaltfläche drücken.
+- **Feinarbeit:** Pfeiltasten verschieben um 10 ms, mit Umschalt um 100 ms. Dazu Zoom, Rückgängig und Wiederholen.
+- **Verlauf:** „Jedem Sync-Punkt folgen“ für live Gespieltes, „Gleichmäßiges Tempo“ für Aufnahmen mit Klick.
+- **Kontrolle:** Künstliche Klänge und Klick können beim Synchronisieren mitlaufen. So ist am besten zu hören, ob die Punkte stimmen.
+- **Speichern:** Als synchronisiert gilt die Aufnahme erst nach „Speichern“, denn erst dann hat eine Person das Raster geprüft. Eine reine Schätzung reicht nicht.
+
+**Grenzen:** Verschieben lassen sich ganze Takte, keine einzelnen Schläge. Welche Formate laufen, hängt vom Browser ab; MP3, WAV, M4A und MP4 (H.264) gehen fast überall. Hat ein Video keine lesbare Tonspur, sagt die App das, statt es stumm abzuspielen.
+
+**YouTube ist nicht vorgesehen** (Entscheidung vom 30. Dezember 2026). alphaTab könnte es, aber ohne Wellenform und Schätzung, nur mit bestimmten Geschwindigkeiten und mit Datenübertragung an Google.
+
+**Regeln für die Zuordnung:**
+
+- **Mehrere Aufnahmen je Notendatei:** zum Beispiel Studiofassung, Probenmitschnitt und Live-Video. Jede hat eigene Sync-Punkte.
+- **Eine Notendatei je Aufnahme:** Die Sync-Punkte hängen an der Audio- oder Videodatei und merken sich, zu welcher Notendatei sie gehören. So ist immer eindeutig, welches Raster der Klick verwendet. Wer eine andere Notendatei zuordnet, ersetzt die Sync-Punkte nach einer Rückfrage.
+- **Getrennte Spuren (Stems) haben keinen Einfluss auf die Synchronisation:** Synchronisiert wird immer die Originaldatei, auch wenn Spuren an ihr hängen. Die Spuren haben dieselbe Zeitachse und verwenden dieselben Sync-Punkte, eigene gibt es nicht.
+  - Spuren trennen, hochladen, ersetzen oder löschen ändert die Sync-Punkte nicht. Umgekehrt lässt Synchronisieren die Spuren unverändert. Die Reihenfolge ist egal.
+  - Klick, Vorzähler und Schleife liegen bei Einspur und Mehrspur an derselben Stelle, auch beim Umschalten und unabhängig davon, welche Spuren stumm sind.
+- **Eingebettete Aufnahme:** Ihre Sync-Punkte stecken bereits in der Guitar-Pro-Datei und werden unverändert verwendet.
+- **Löschen:** Mit der Audio- oder Videodatei verschwinden ihre Sync-Punkte. Wird die Notendatei gelöscht, nennt der Hinweis die betroffenen Aufnahmen; die Aufnahmen bleiben, ihre Synchronisation entfällt.
+- **Private Dateien:** Ist die Aufnahme oder die Notendatei privat, sieht die Synchronisation nur, wer beide Dateien sehen darf.
+
+**Klick und Vorzähler, auf der Notenseite und im Übungsmodus gleich:**
+
+| Was läuft | Klick | Vorzähler (1 Takt) |
+|---|---|---|
+| Künstliche Klänge (MIDI) | ja | ja |
+| In der Notendatei eingebettete Aufnahme | ja | ja |
+| Synchronisierte Audio- oder Videodatei, auch als Spuren | ja | ja |
+| Nicht synchronisierte Aufnahme | deaktiviert | deaktiviert |
+
+- Deaktivierte Schalter bleiben sichtbar und nennen den Grund: „Klick und Vorzähler gibt es nur bei synchronisierten Aufnahmen“. Wer synchronisieren darf, sieht dort auch den Weg dorthin.
+- **Der Klick folgt den Sync-Punkten,** auch bei schwankendem Tempo und Taktwechseln. Tempoänderung und Schleife wirken auf beides.
+- **Der Vorzähler** zählt einen Takt in Taktart und Tempo des Taktes, an dem die Wiedergabe beginnt, bei Schleifen wie bisher vor jeder Wiederholung. Die erste Zählzeit der Aufnahme folgt genau im Takt. Klick und Vorzähler sind getrennt zuschaltbar.
+- **Das Feld „Einzähler-Schläge“ am Song bleibt.** Ist dort ein Wert eingetragen (z. B. 3), gilt er wie heute anstelle des einen Takts, auch bei „1 Takt“ in der Bühnenanzeige und im Metronom am Song. „2 Takte“ zählt immer zwei volle Takte. Ohne Wert zählt ein voller Takt.
+
+**Änderung gegenüber heute:** Der Übungsmodus klickt bisher bei jeder Audiodatei nach geschätztem oder eingetragenem Tempo. Songs ohne Notendatei haben dort künftig weder Klick noch Vorzähler. Das Metronom am Song und die Bühnenanzeige sind davon nicht betroffen. Tempoerkennung und „Tempo übernehmen“ bleiben. Der Klick-Versatz am Song (`clickOffsetMs`) wird überflüssig und verschwindet aus der Oberfläche.
+
+**Noch zu bestätigen:** Größengrenze für Videos am Song. Vorschlag 200 MB wie bei den Banddateien. Videos zählen zum Speicherplatz der Band.
 
 ## 3. Rechte
 
@@ -96,6 +158,7 @@ Zwei neue, voneinander unabhängige Ja/Nein-Rechte in der vorhandenen Rechte-Mat
 
 - Admins und Finanzadmins dürfen beides immer, wie bei den übrigen Inhalten.
 - Beide Rechte gelten nur für Dateien, die die Person ohnehin sehen darf. „Songs bearbeiten“ schließt sie nicht ein.
+- **Synchronisieren** braucht kein neues Recht: Sync-Punkte darf ändern, wer Songs bearbeiten darf, bei einer eigenen privaten Aufnahme auch die Person selbst. Abspielen mit Noten und Klick dürfen alle, die beide Dateien sehen dürfen.
 - Das Recht „Spuren herunterladen“ gilt auch auf der Trennseite. Wer nur trennen darf, kann dort anhören und für die Band speichern, aber nicht herunterladen.
 - **Spuren trennen** heißt praktisch: für die Band speichern. Der Server prüft das Recht beim Hochladen, Ersetzen und Löschen.
 - **Grenze des Download-Rechts:** Zum Anhören muss der Browser die Tondaten bekommen. Das Recht steuert die Schaltflächen und die Download-Adresse auf dem Server. Eine technisch versierte Person kann die Spuren trotzdem mitschneiden.
@@ -136,8 +199,8 @@ Bewusst vor dem Trennen: Der Nutzen für die Band entsteht hier, und Spuren aus 
 
 - Datenbank: `Band.stemsEnabled`; `StemSet` (hängt an der Songdatei, höchstens einer je Song, beides von der Datenbank erzwungen; dazu Anzahl, Herkunft, Modell, Ersteller:in) und `Stem` (Rolle, Stereo- und Mono-Datei, Größe); Einstellungen je Konto; Spur je Bandrolle.
 - Beide Rechte nach Abschnitt 3 in `band-permissions.ts`.
-- „Spuren hochladen“ über eine eigene Adresse, Datei für Datei. Ein Spurensatz wird erst sichtbar, wenn er vollständig ist. Der Browser wandelt vorher in MP3 um.
-- Übungsmodus mehrspurig: alle Spuren laufen über einen gemeinsamen Tempo- und Tonart-Baustein und bleiben dadurch synchron. Der kurze Vorlauf der MP3-Dateien (rund 0,03 s) wird ausgeglichen, damit Klick und Schleifen passen.
+- „Spuren hochladen“ über eine eigene Adresse, Datei für Datei. Ein Spurensatz wird erst sichtbar, wenn er vollständig ist. Weicht die Länge der Spuren deutlich von der Originaldatei ab, warnt die App, weil sie dann wahrscheinlich zeitlich versetzt sind und nicht zu Klick und Noten passen. Der Browser wandelt vorher in MP3 um.
+- Übungsmodus mehrspurig: alle Spuren laufen über einen gemeinsamen Tempo- und Tonart-Baustein und bleiben dadurch synchron. Der kurze Vorlauf der MP3-Dateien (rund 0,03 s) wird ausgeglichen, damit Klick und Schleifen passen. Der Klick arbeitet hier noch wie bisher mit dem geschätzten Tempo, ab Stufe 8 mit den Sync-Punkten der Originaldatei.
 - Herunterladen gespeicherter Spuren über eine eigene, geprüfte Adresse; Mixe daraus im Browser, WAV oder MP3, Logik aus `stem-test`.
 - Icon auf Song-Seite, in der Songbibliothek und an der Datei; Löschhinweise und Zuordnungsregeln nach 2.2.
 - **Überall mitziehen:** Kontingent und Speicheranzeige, Löschen von Datei, Song und Band, Band-Backup und Wiederherstellung (ältere Backups bleiben lesbar), Datenexport, Kontolöschung.
@@ -180,6 +243,39 @@ Die Ansagen laufen wie Klick und Schlagzeug auf der Uhr des Metronoms, die Zahle
 
 - Nach 2.3. Benötigt Stufe 5.
 - Offen: Verständlichkeit im Proberaum. Je Stimme lädt das Gerät einmalig 63 MB von Hugging Face, dazu einmal rund 35 MB vom eigenen Server.
+
+### Stufe 8: Aufnahmen synchronisieren, Klick und Vorzähler
+
+Setzt 2.5 um. Benötigt Stufe 2, für getrennte Spuren auch Stufe 3. Von den Stufen 5 bis 7 hängt sie nicht ab.
+
+**Aufbau**
+
+- Datenbank: `ScoreSync`, höchstens ein Eintrag je Audio- oder Videodatei (von der Datenbank erzwungen), mit Verweis auf die Notendatei, Sync-Punkten, Verlauf (live oder gleichmäßig) und bearbeitender Person. Wird eine der beiden Dateien gelöscht, verschwindet der Eintrag mit.
+- Beim Speichern legt die App zusätzlich eine fertige Taktliste ab (Beginn jedes gespielten Takts in der Aufnahme, Taktart). Der Übungsmodus braucht dadurch für Klick und Vorzähler weder alphaTab noch die Notendatei.
+- Zeitleiste und Taktmarken auf der Notenseite, Logik aus `guitarpro-test`. Die Testseite speichert nur im Browser, die Anwendung auf dem Server. Der Server prüft Rechte, Zugehörigkeit beider Dateien zum selben Song und aufsteigende Zeiten.
+- Upload von Video am Song samt Größengrenze. Abspielen mit Sprüngen (Teilabrufe) an der geschützten Dateiadresse prüfen, vor allem auf dem iPhone. Video läuft auf der Notenseite; der Übungsmodus bleibt bei Audio.
+- Übungsmodus: Klick aus der Taktliste statt aus dem geschätzten Tempo, Sperre und Hinweis nach 2.5.
+- Getrennte Spuren: `ScoreSync` verweist nur auf die Originaldatei, nie auf `StemSet` oder `Stem`. Einspur und Mehrspur lesen dieselbe Taktliste.
+- Vorzähler in der Bühnenanzeige mit 1 oder 2 Takten. Unabhängig vom Rest und daher auch vorab möglich. Wer den Einzähler heute eingeschaltet hat, startet mit 1 Takt.
+- Mitziehen: Löschhinweise, Band-Backup und Wiederherstellung (ältere Backups bleiben lesbar), Datenexport, Kontolöschung (Sync-Punkte bleiben, die Person wird entfernt).
+
+**Erkenntnisse aus der Erprobung mit alphaTab**
+
+- **Die Aufnahme gibt die Zeit vor, die Noten folgen.** alphaTab steuert dafür den Audio- oder Videoplayer des Browsers und bekommt laufend dessen Position gemeldet.
+- **Aufnahme und künstliche Klänge gemeinsam:** Dafür gibt es eine eigene Betriebsart. Zwischen „Original“, „Beides“ und „MIDI“ sollte innerhalb dieser Betriebsart umgeschaltet werden. Ein Wechsel der Art, etwa von eingebetteter zu eigener Aufnahme, baut den Player neu auf; Position und Einstellungen müssen dann wiederhergestellt werden.
+- **Klick nur zur Aufnahme:** alphaTab braucht dafür den künstlichen Klang mit stumm geschalteten Spuren. Das Klangpaket muss also geladen sein.
+- **Vorzähler:** alphaTab überspringt ihn, solange eine Aufnahme läuft. Die App baut ihn deshalb selbst: erst der Takt Klick, dann startet die Aufnahme zum geplanten Zeitpunkt. Das gilt für eingebettete und synchronisierte Aufnahmen. Zu prüfen sind Auftakt, Start mitten im Song und die Startverzögerung von Video.
+- **Schleife:** Beim Rücksprung der Aufnahme entsteht eine kurze Lücke. Mit Vorzähler fällt sie in den Zähltakt.
+- **Songende:** Am letzten Takt der Noten stoppt auch eine längere Aufnahme. Auch das Ende des letzten Takts braucht einen Sync-Punkt, sonst läuft der Cursor weg.
+- **Pause:** Die Aufnahme springt dabei an den Anfang der aktuellen Note zurück.
+- **Wellenform:** Dafür wird die ganze Datei in den Arbeitsspeicher gelesen, die Testseite verzichtet ab 400 MB darauf. Für Handys eine deutlich niedrigere Grenze ermitteln; ohne Wellenform bleibt das Antippen.
+- **iPhone:** Eine Startposition darf erst gesetzt werden, wenn die Aufnahme geladen ist.
+
+**Noch zu testen**
+
+- Geprüft ist die Testseite bisher nur mit künstlich erzeugten Aufnahmen: Ziehen, Antippen, Rückgängig, Wiederholungen, falsches Partiturtempo, halbes Tempo, Schleife, Video und schmale Ansicht.
+- Offen sind echte Songs, vor allem dicht gespielte Musik, in deren Wellenform Taktanfänge schwerer zu erkennen sind, sowie echte Handys und Tablets.
+- Dazu in der Anwendung: dieselbe Aufnahme als Einspur und Mehrspur (Klick an derselben Stelle; Sync-Punkte unverändert nach Trennen, Ersetzen und Löschen der Spuren), zwei Aufnahmen mit verschiedenen Sync-Punkten zu einer Notendatei, Taktwechsel, Klick und Vorzähler im Übungsmodus, nicht synchronisierte Aufnahme, Songs ohne Notendatei.
 
 **Nicht enthalten:** die synchrone Bühnenanzeige auf mehreren Geräten. Sie ist noch nicht erprobt und wird eigens geplant.
 
@@ -248,7 +344,7 @@ Ein Restrisiko bleibt bei der Person, die trennt. „Spuren hochladen“ ist der
 
 Die Testseite lädt es von der Demoseite von alphaTab. Für die Anwendung ist das keine verlässliche Quelle, und 75 MB in jedem Image wären unnötig. Vorschlag: Die Datei liegt als Anhang im eigenen GitHub-Repository, CC BY 3.0 erlaubt das mit Namensnennung. Ein Server-Admin lädt sie unter **Server-Administration → Einstellungen & Konten** einmalig auf den Server. Erst dann ist sie auf der Notenseite wählbar.
 
-Umgesetzt am 30.12.2026. Der Server lädt im Hintergrund und prüft die Datei anhand einer festen Prüfsumme. **Offen:** Die Datei liegt noch nicht im eigenen Repository (vorgesehen: Anhang `Alex-GM.v1.3.sf3` am Tag `klangpaket-1`). Bis dahin greift die Ersatzquelle, die Demoseite von alphaTab.
+Umgesetzt am 30.12.2026. Der Server lädt im Hintergrund und prüft die Datei anhand einer festen Prüfsumme. Sie liegt als Anhang `Alex-GM.v1.3.sf3` am Tag `klangpaket-1` im eigenen Repository, als Vorabversion markiert, damit sie nicht als Bandplaner-Version gilt. Ersatzquelle bleibt die Demoseite von alphaTab.
 
 ### 5.4 Die Lizenzseite
 
