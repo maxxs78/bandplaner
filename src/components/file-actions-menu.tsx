@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Layers, MoreHorizontal, Pencil, Trash2, Unlink, X } from "lucide-react";
+import { Layers, Metronome, MoreHorizontal, Pencil, Trash2, Unlink, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
@@ -22,6 +22,7 @@ export function FileActionsMenu({
   edit,
   unlink,
   stems,
+  stage,
   remove,
 }: {
   filename: string;
@@ -29,6 +30,8 @@ export function FileActionsMenu({
   unlink?: ConfirmedAction;
   /** Getrennte Spuren zu einer Audiodatei; nur mit dem passenden Recht. */
   stems?: { upload: StemUploadProps; remove?: ConfirmedAction };
+  /** Notendatei fuer Metronom und Buehne festlegen. */
+  stage?: Omit<ConfirmedAction, "confirmMessage">;
   remove?: Omit<ConfirmedAction, "label">;
 }) {
   const t = useTranslations("fileEdit");
@@ -122,7 +125,20 @@ export function FileActionsMenu({
               {tStems("upload.title")}
             </button>
           )}
-          {(edit || unlink || stems) && (remove || stems?.remove) && <div className="my-1 border-t border-border" />}
+          {stage && (
+            <button
+              type="button"
+              className={`${itemClass} text-foreground`}
+              onClick={() => {
+                setOpen(false);
+                startTransition(() => stage.action());
+              }}
+            >
+              <Metronome className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+              {stage.label}
+            </button>
+          )}
+          {(edit || unlink || stems || stage) && (remove || stems?.remove) && <div className="my-1 border-t border-border" />}
           {stems?.remove && (
             <button type="button" className={`${itemClass} text-danger`} onClick={() => run(stems.remove!)}>
               <Layers className="h-4 w-4" aria-hidden />

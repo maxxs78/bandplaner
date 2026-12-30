@@ -20,6 +20,12 @@ import {
 import { useMetronome, useMetronomePrefs } from "@/components/use-metronome";
 import { StageMetronomeLink } from "@/components/stage-metronome-link";
 import { MetronomeDeviceSettings } from "@/components/metronome-device-settings";
+import { DrumSettings } from "@/components/drum-settings";
+import { ScorePosition } from "@/components/score-position";
+import { ScoreStatus } from "@/components/score-status";
+import { useStageScores } from "@/components/use-stage-scores";
+import { beatQuarters } from "@/lib/score/timeline";
+import { countingFactor, scoreBpm } from "@/lib/score/playback";
 
 export type SongMetronomeSettings = {
   bpm: number | null;
@@ -34,6 +40,7 @@ export function SongMetronome({
   stored,
   canSave,
   stageHref,
+  scoreUrl,
   saveAction,
 }: {
   timeSignature: string | null;
@@ -42,6 +49,8 @@ export function SongMetronome({
   /** Darf die Person die Einstellungen fuer die Band speichern? */
   canSave: boolean;
   stageHref: string;
+  /** Notendatei, deren Schlagzeug statt des Klicks klingen kann. */
+  scoreUrl: string | null;
   saveAction: (settings: SongMetronomeSettings) => Promise<{ error?: string } | undefined>;
 }) {
   const t = useTranslations("songs.metronome");
@@ -61,6 +70,23 @@ export function SongMetronome({
   );
   const bpmValid = isValidBpm(bpm);
 
+  const drumsWanted = scoreUrl !== null && prefs.drumMode !== "click";
+  const loader = useStageScores(scoreUrl ? [scoreUrl] : [], { enabled: drumsWanted, drums: drumsWanted });
+  const score = scoreUrl ? loader.scores[scoreUrl] : null;
+  const timeline = drumsWanted && score && score.timeline.drums.length > 0 ? score.timeline : null;
+  const { kit } = loader;
+  const playedSignature = timeSignature ?? timeline?.timeSignature ?? null;
+  // Vom gespeicherten Tempo aus, damit langsameres Ueben die Zaehlweise nicht umschaltet.
+  const quarters =
+    beatQuarters(playedSignature, meter) *
+    (timeline ? countingFactor(timeline, stored.bpm, playedSignature, meter) : 1);
+  const playback = useMemo(
+    () => (timeline ? { timeline, kit, beatQuarters: quarters } : null),
+    [timeline, kit, quarters]
+  );
+  // Ohne Tempo am Song gilt das der Datei.
+  const playedBpm = bpm ?? (timeline && scoreBpm(timeline, playedSignature, meter));
+
   const normalized = toStoredClickSettings({ timeSignature, clickPattern, clickSubdivision, clickBeatUnit });
   const normalizedStored = toStoredClickSettings({ timeSignature, ...stored });
   const dirty =
@@ -70,10 +96,11 @@ export function SongMetronome({
     normalized.clickBeatUnit !== normalizedStored.clickBeatUnit;
 
   const { ready, running, visible, failed, start, stop } = useMetronome({
-    bpm,
+    bpm: playedBpm,
     meter,
     countInBeats,
     prefs,
+    score: playback,
   });
   const message = error ?? (failed ? t("audioError") : null);
 
@@ -123,7 +150,9 @@ export function SongMetronome({
   return (
     <div className="mt-3 space-y-4">
       {bpm === null ? (
-        <p className="text-sm text-muted">{t("noTempo")}</p>
+        <p className="text-sm text-muted">
+          {playedBpm === null ? t("noTempo") : t("tempoFromScore", { bpm: playedBpm })}
+        </p>
       ) : (
         !bpmValid && <p className="text-sm text-danger">{t("invalidTempo", { min: MIN_BPM, max: MAX_BPM })}</p>
       )}
@@ -200,6 +229,10 @@ export function SongMetronome({
         </Button>
       </div>
 
+      {timeline && visible?.bar !== undefined && (
+        <ScorePosition timeline={timeline} bar={visible.bar} className="flex flex-wrap gap-x-3 text-sm text-muted" />
+      )}
+
       <div>
         <p className={clsx("mb-2 text-sm", meter.timeSignatureStatus === "ok" ? "text-foreground" : "text-warning")}>
           {meter.timeSignatureStatus === "ok"
@@ -210,7 +243,8 @@ export function SongMetronome({
         </p>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("pattern")}>
           {meter.pattern.map((level, i) => {
-            const active = visible !== null && visible.beat % meter.beats === i;
+            const active =
+              visible !== null && (visible.bar !== undefined ? visible.beat : visible.beat % meter.beats) === i;
             return (
               <button
                 key={i}
@@ -309,6 +343,15 @@ export function SongMetronome({
             <p role="alert" className="mt-1 text-sm text-danger">
               {message}
             </p>
+          )}
+        </div>
+      )}
+
+      {scoreUrl && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <DrumSettings prefs={prefs} onChange={updatePrefs} />
+          {drumsWanted && (
+            <ScoreStatus loader={loader} score={score} song={{ bpm, timeSignature }} meter={meter} drumsWanted />
           )}
         </div>
       )}

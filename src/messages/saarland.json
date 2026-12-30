@@ -42,7 +42,72 @@
     "reload": "Nei lade",
     "reloadHint": "Holt Ännerunge an de Setlist. De Klick halt dodebei aan.",
     "reloadError": "Server net erreichbar odder Aanmeldung abgelaaf. Die gelade Setlist kannsche weiter benutze.",
-    "leaveOffline": "Du bischt offline. Ohne Verbindung kriesche die Setlist denooch nimmeh uff. Trotzdem zumache?"
+    "leaveOffline": "Du bischt offline. Ohne Verbindung kriesche die Setlist denooch nimmeh uff. Trotzdem zumache?",
+    "score": {
+      "mode": "Takt vorgebbe mit",
+      "modes": {
+        "click": "Klick",
+        "drums": "Schlagzeich, Klick wann's Paus macht",
+        "drumsOnly": "Nur Schlagzeich",
+        "both": "Schlagzeich unn Klick"
+      },
+      "drumVolume": "Lautstärk Schlagzeich",
+      "strip": "Mei Spur",
+      "stripViews": {
+        "off": "Aus",
+        "tabs": "Tabs",
+        "notes": "Note",
+        "both": "Note unn Tabs"
+      },
+      "track": "Spur in „{title}“",
+      "trackNumber": "Spur {number}",
+      "noScore": "An dem Song leit kä Notedatei.",
+      "zoom": "Greeß vun de Note",
+      "barWidth": "Taktbreit",
+      "barWidths": {
+        "original": "Original (wie dicht die Note stehn)",
+        "even": "Gleich brääd (laaft ruhicher)"
+      },
+      "bar": "Takt {bar} / {total}",
+      "nextSection": "Denooh: {name} in {bars, plural, one {# Takt} other {# Takte}}",
+      "loading": "Notedateie werre gelad: {done} vun {total}",
+      "loadingDrums": "Schlagzeichkläng werre vorbereit …",
+      "failed": "{count, plural, one {Ää Notedatei hat} other {# Notedateie hann}} nit gelad werre kenne. Do gelt de Klick.",
+      "drumsFailed": "Die Schlagzeichkläng hann nit gelad werre kenne, es klingt de Klick.",
+      "retry": "Nommol probiere",
+      "noDrums": "In de Notedatei is kä Schlagzeich drin, es klingt de Klick.",
+      "otherTempo": "In de Notedatei stehn {file} BPM, gespielt werd mit {song} BPM.",
+      "otherTimeSignature": "Die Notedatei fangt im {file}-Takt aan, am Song steht {song}. Es gelte die Takte vun de Datei.",
+      "stripFailed": "Die Note hann nit aangezeigt werre kenne.",
+      "otherCounting": "Die Notedatei zählt mit {file} statt {song} BPM. Se laaft im Tempo vum Song, gezählt werd wie in de Datei.",
+      "trackHint": "Werd fer den Song in deim Konto gemerkt.",
+      "credit": "Note: alphaTab"
+    },
+    "announce": {
+      "label": "Songteil ansaan",
+      "languages": {
+        "off": "Aus",
+        "de": "Deitsch",
+        "en": "Englisch"
+      },
+      "volume": "Lautstärk Ansaach",
+      "ready": "Die Ansaache sinn parat un gehn aach ohne Verbindung.",
+      "noSections": "In de Notedateie sinn kää Songteile markiert, es werd nix angesaat.",
+      "needsVoice": "Fer die Ansaach fehlt noch die Stimm.",
+      "source": "Die Stimm „{name}“ (Piper) äänmol laade: {size} MB vun <link>Hugging Face</link> (USA), dezu beim erschte Mol rund 35 MB vun dem Server. De Aanbieter kriet dodebei dei IP-Adress mit. Die Ansaache entstehn donoh uff dem Gerät.",
+      "load": "Stimm laade",
+      "downloading": "Stimm werd gelaad … {percent} %",
+      "speaking": "Ansaache werre gemacht … {done} vun {total}",
+      "failed": "Die Ansaache hann net ganz vorbereit werre kinne.",
+      "retry": "Nochmol probiere",
+      "remove": "Stimm vun dem Gerät lösche",
+      "removeHint": "Schun gemachte Ansaache bleiwe do.",
+      "voice": "Stimm",
+      "genders": {
+        "male": "{name} (männlich)",
+        "female": "{name} (weiblich)"
+      }
+    }
   },
   "common": {
     "appName": "Bandplaner",
@@ -161,15 +226,19 @@
       "geist": "Die Schrift vun der App",
       "mp3Encoder": "Mehspur: Spure unn Mixe in MP3 umwannele",
       "lame": "Mehspur: MP3-Encoder, steckt in wasm-media-encoders",
-      "onnxRuntime": "Mehspur: Uffnahme uff de Grafikkaart in Spure trenne",
-      "demucs": "Mehspur: Recheweg vor unn noh em Modell, ohne Modelldate"
+      "onnxRuntime": "Mehspur: Uffnahme uff de Grafikkaart in Spure trenne un Ansaache uff de Bühn spreche",
+      "demucs": "Mehspur: Recheweg vor unn noh em Modell, ohne Modelldate",
+      "piper": "Aussprooch fer die Ansaache uff de Bühn",
+      "espeak": "Aussprooch-Reechle, in piper-wasm drin",
+      "alexGm": "Notenanzeig: Klangpaket „Hohi Qualität“; Kläng zum Verklänere in Ogg Vorbis umgewannelt"
     },
     "othersTitle": "All die annere Pakete",
     "othersHint": "Automatisch aus de installierte Pakete gemacht.",
     "showOthers": "{count} Pakete aanzeige",
     "listMissing": "Die Paketlischt fehlt in der Installation. Die werd gemacht, wenn mer npm install laafe losst.",
     "thirdPartyNotices": "Enthaltene Fremdpakete",
-    "notIncludedTitle": "Werd nit mitgelifert"
+    "notIncludedTitle": "Werd nit mitgelifert",
+    "voicesHint": "Aach die Stimme fer die Ansaache uff de Bühn laad de Browser erscht noh em Tipp direkt vum Aanbieter."
   },
   "practice": {
     "file": "Datei",
@@ -218,7 +287,8 @@
     "soundPack": "Klangpaket",
     "soundPacks": {
       "simple": "Äänfach (1 MB)",
-      "standard": "Standard (4 MB)"
+      "standard": "Standard (4 MB)",
+      "high": "Hohi Qualität (75 MB)"
     },
     "source": "Tonquell",
     "sources": {
@@ -858,7 +928,8 @@
       "countIn": "Eizähle",
       "accentVolume": "Lautstärk betont",
       "normalVolume": "Lautstärk normal",
-      "subVolume": "Lautstärk Unnerteilung"
+      "subVolume": "Lautstärk Unnerteilung",
+      "tempoFromScore": "Kä Tempo hinnerlegt. Es gelt das vun de Notedatei: {bpm} BPM."
     },
     "fileList": {
       "noFiles": "Noch kaa Dateie uffgelade.",
@@ -866,7 +937,10 @@
       "uploadedByBand": "Fer die Band sichtbar · uffgelade vun {name}",
       "deleteConfirm": "Datei wirklich fottmache?",
       "uploadedByPrivateUnknown": "Privat",
-      "uploadedByBandUnknown": "Fer die Band sichtbar"
+      "uploadedByBandUnknown": "Fer die Band sichtbar",
+      "stageFile": "Fer Metronom unn Bühne",
+      "stageFileTitle": "Schlagzeich unn Note fer Metronom unn Bühneaanzeig kumme aus der Datei.",
+      "useForStage": "Fer Metronom unn Bühne nemme"
     },
     "audioPlayer": {
       "unsupported": "Dei Browser kann die Audiodatei net abspiele.",
@@ -938,6 +1012,11 @@
       "proposalSubject": "Neier Songvorschlaa: {title}",
       "proposalBody": "{name} schlägt en neie Song vor:\n\n{title}{artistSuffix}\n\nDe kannscht driwwer abstimme.",
       "noPermission": "Dodefer fehlt dir die Berechtigung."
+    },
+    "fileBadges": {
+      "audio": "{count, plural, one {# Audiodatei} other {# Audiodateie}}",
+      "score": "{count, plural, one {# Notedatei} other {# Notedateie}}",
+      "embeddedAudio": "Uffnahm in de Notedatei"
     }
   },
   "practicePlayer": {
@@ -1948,7 +2027,8 @@
         "bandStorageQuotaGb": "Speicherplatz pro Band",
         "pwaEnabled": "Installation als App",
         "pushEnabled": "Push-Benachrichtigunge",
-        "updateCheckEnabled": "Automatische Update-Prüfung"
+        "updateCheckEnabled": "Automatische Update-Prüfung",
+        "highSoundPack": "Klangpaket „Hohi Qualität“"
       },
       "reasons": {
         "wrong_password": "Falsches Passwort",
@@ -2140,6 +2220,18 @@
         "migrations": "De Container startet neu, stellt die Datebank um unn is nooch ungefähr ener Minut widder se erreiche.",
         "rollback": "Zerick zur bisherich Version: {image}:{version} intraa, neu starte unn es Backup unner Backups inspiele."
       }
+    },
+    "soundPack": {
+      "title": "Klangpaket „Hohi Qualität“",
+      "hint": "Echtere Instrumente fer Notedateie im Iewungsmodus. De Server laad es Paket äänmol (75 MB), donoh kinne's all Bands auswähle.",
+      "missing": "Noch net gelaad.",
+      "installed": "Uff em Server do. Im Iewungsmodus bei Notedateie unner „Klangpaket“ auszewähle.",
+      "loading": "Werd gelaad … {percent} %",
+      "failed": "Es Laade hat net geklappt. Guck noh de Internetverbindung vum Server un probier's nochmol.",
+      "deleteFailed": "Es Paket hat net gelöscht werre kinne.",
+      "download": "Uff de Server laade",
+      "delete": "Vum Server lösche",
+      "source": "Alex's GM 1.3 vum Alex Beneventi, Lizenz CC BY 3.0. Gelaad werd iwwer GitHub, ersatzweis iwwer alphatab.net; de Aanbieter kriet die IP-Adress vum Server mit."
     }
   },
   "stems": {

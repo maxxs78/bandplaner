@@ -30,6 +30,7 @@ const ALLOWED = new Set([
   "CC0-1.0",
   "CC-BY-4.0",
   "GPL-3.0",
+  "GPL-3.0-or-later",
   "ISC",
   "LGPL-3.0-or-later",
   "MIT",
@@ -45,9 +46,12 @@ const EXCEPTIONS = {
   elkjs: "EPL-2.0",
 };
 
-/** Pakete ohne Lizenzangabe in ihrer package.json; Quelle ist die beiliegende Lizenzdatei. */
+/** Pakete ohne oder mit unvollstaendiger Lizenzangabe in ihrer package.json. */
 const DECLARED = {
+  // Quelle: beiliegende Lizenzdatei
   "chord-recognition": "GPL-3.0",
+  // Die Angabe MIT verschweigt das enthaltene eSpeak NG.
+  "@diffusionstudio/piper-wasm": "MIT AND GPL-3.0-or-later",
 };
 
 /** Einfache SPDX-Ausdruecke: "A OR B" braucht eine, "A AND B" alle Lizenzen. */

@@ -112,6 +112,7 @@ model User {
   availabilities          Availability[]
   absences                Absence[]
   songNotes               SongNote[]
+  stageTracks             StageTrack[]
   createdEvents           Event[]                 @relation("EventCreatedBy")
   eventParticipations     EventParticipant[]
   eventReminders          EventReminder[]
@@ -666,6 +667,7 @@ model Song {
   bandFiles      BandFile[]
   rehearsalSongs RehearsalSong[]
   practiceLoops  PracticeLoop[]
+  stageTracks    StageTrack[]
   /// Der fertige Spurensatz des Songs (unfertige haben keine songId).
   stemSet        StemSet?
 }
@@ -733,6 +735,9 @@ model SongFile {
   /// Steckt in der Notendatei eine Originalaufnahme? null = noch nicht geprueft
   /// (siehe src/lib/score/embedded-audio.ts).
   hasAudio   Boolean?
+  /// Notendatei fuer Metronom und Buehne, hoechstens eine je Song. Ohne Markierung
+  /// gilt die neueste fuer die Band sichtbare (siehe src/lib/score/stage-file.ts).
+  forStage   Boolean  @default(false)
 
   song   Song   @relation(fields: [songId], references: [id], onDelete: Cascade)
   songId String
@@ -832,6 +837,23 @@ model BandFile {
   songs     Song[]
   equipment Equipment[]
   locations Location[]
+}
+
+/// Spur, die eine Person in der Buehnenanzeige eines Songs sieht. Ohne Eintrag
+/// waehlt die Seite sie nach der Bandrolle.
+model StageTrack {
+  id        String @id @default(cuid())
+  /// Name und Stelle (ab 0) der Spur in der Notendatei. Der Name geht vor, damit
+  /// die Wahl auch nach dem Austausch der Datei noch stimmt.
+  trackName  String
+  trackIndex Int
+
+  song   Song   @relation(fields: [songId], references: [id], onDelete: Cascade)
+  songId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId String
+
+  @@unique([songId, userId])
 }
 
 model SongNote {

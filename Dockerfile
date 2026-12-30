@@ -16,9 +16,9 @@ COPY scripts ./scripts
 # uses next-auth's own Email provider (see src/lib/mail.ts), so the mismatch
 # with our nodemailer 10 is harmless, but npm's stricter "ci" peer resolution
 # (unlike "install") hard-fails on it otherwise.
-# onnxruntime-web laeuft nur im Browser, postinstall hat das Noetige nach public/vendor
-# kopiert: Die uebrigen rund 150 MB gehoeren nicht ins Image.
-RUN npm ci --legacy-peer-deps && rm -rf node_modules/onnxruntime-web/dist
+# onnxruntime-web und piper-wasm laufen nur im Browser, postinstall hat das Noetige nach
+# public/vendor kopiert: Die uebrigen rund 170 MB gehoeren nicht ins Image.
+RUN npm ci --legacy-peer-deps && rm -rf node_modules/onnxruntime-web/dist node_modules/@diffusionstudio/piper-wasm/build
 
 # ---- builder: Prisma-Client generieren und Next.js-App bauen ----
 FROM node:20-bookworm-slim AS builder

@@ -178,6 +178,8 @@ export interface BackupSongFile {
   mimeType: string;
   size: number;
   visibility: string;
+  /** Fehlt in aelteren Backups. */
+  forStage?: boolean;
   createdAt: string;
   uploadedById: string | null;
 }
@@ -210,6 +212,14 @@ export interface BackupSongNote {
   color: string | null;
   cues: string | null;
   updatedAt: string;
+}
+
+/** Spur einer Person in der Buehnenanzeige. */
+export interface BackupStageTrack {
+  songId: string;
+  userId: string;
+  trackName: string;
+  trackIndex: number;
 }
 
 export interface BackupPracticeLoop {
@@ -506,6 +516,8 @@ export interface BackupManifest {
   stemSets?: BackupStemSet[];
   songNotes: BackupSongNote[];
   practiceLoops: BackupPracticeLoop[];
+  /** Fehlt in aelteren Backups. */
+  stageTracks?: BackupStageTrack[];
   songVotes: BackupSongVote[];
   setlists: BackupSetlist[];
   setlistItems: BackupSetlistItem[];

@@ -74,6 +74,7 @@ export const LOGGED_SETTINGS = [
   "pwaEnabled",
   "pushEnabled",
   "updateCheckEnabled",
+  "highSoundPack",
 ] as const;
 export type LoggedSetting = (typeof LOGGED_SETTINGS)[number];
 export type LoggedSettings = Partial<Record<LoggedSetting, string | boolean | number>>;

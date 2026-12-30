@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
@@ -20,13 +20,29 @@ import clsx from "clsx";
 import { Button } from "@/components/ui/button";
 import { Label, Select } from "@/components/ui/input";
 import { MetronomeDeviceSettings } from "@/components/metronome-device-settings";
+import { AnnounceSettings, AnnounceStatus } from "@/components/announce-settings";
+import { DrumSettings } from "@/components/drum-settings";
+import { ScorePosition } from "@/components/score-position";
+import { ScoreStatus } from "@/components/score-status";
+import { StageStrip } from "@/components/stage-strip";
+import { useAnnouncements } from "@/components/use-announcements";
+import { useStageScores } from "@/components/use-stage-scores";
 import {
   PEDAL_MODES,
+  STRIP_VIEWS,
+  STRIP_ZOOMS,
   useMetronome,
   useMetronomePrefs,
+  type MetronomePrefs,
   type PedalMode,
+  type StripView,
+  type UpdateMetronomePrefs,
 } from "@/components/use-metronome";
-import { MAX_BPM, MIN_BPM, isValidBpm, resolveMeter } from "@/lib/metronome";
+import { MAX_BPM, MIN_BPM, defaultPattern, isValidBpm, resolveMeter } from "@/lib/metronome";
+import { countingFactor, pickStageTrack, scoreBpm } from "@/lib/score/playback";
+import { beatQuarters } from "@/lib/score/timeline";
+import type { StageTrack } from "@/lib/score/stage-score";
+import { saveStageTrackAction } from "@/app/stage/actions";
 import type { StagePacket, StageStation } from "@/lib/stage-data";
 
 const NO_SONG = {
@@ -36,6 +52,7 @@ const NO_SONG = {
   clickSubdivision: null,
   clickBeatUnit: null,
   countInBeats: null,
+  scoreUrl: null,
 };
 
 const noopSubscribe = () => () => {};
@@ -84,6 +101,8 @@ export function StageView({ packet }: { packet: StagePacket }) {
   const [currentId, setCurrentId] = useState<string | null>(null);
   // Nur voruebergehend, gilt bis zum naechsten Songwechsel.
   const [tempBpm, setTempBpm] = useState<number | null>(null);
+  // In dieser Sitzung gewaehlte Spuren je Song; gespeichert wird im Hintergrund.
+  const [chosenTracks, setChosenTracks] = useState<Record<string, { name: string; index: number }>>({});
   const [panel, setPanel] = useState<"list" | "settings" | null>(null);
   const [reload, setReload] = useState<"idle" | "loading" | "error">("idle");
   const [hintDismissed, setHintDismissed] = useState(false);
@@ -99,14 +118,67 @@ export function StageView({ packet }: { packet: StagePacket }) {
   const station = stations[index] as StageStation | undefined;
   const next = stations[index + 1] as StageStation | undefined;
   const song = station?.song ?? NO_SONG;
-  const meter = useMemo(() => resolveMeter(station?.song ?? NO_SONG), [station]);
-  const bpm = tempBpm ?? song.bpm;
-  const { ready, running, visible, failed, start, stop } = useMetronome({
+
+  const scoreUrls = useMemo(() => stations.flatMap((s) => s.song?.scoreUrl ?? []), [stations]);
+  const drumsWanted = scoreUrls.length > 0 && prefs.drumMode !== "click";
+  const stripOn = scoreUrls.length > 0 && prefs.stripView !== "off";
+  const voice = scoreUrls.length > 0 && prefs.announce !== "off" ? prefs.announceVoices[prefs.announce] : null;
+  const scoresWanted = drumsWanted || stripOn || voice !== null;
+  const loader = useStageScores(scoreUrls, { enabled: scoresWanted, drums: drumsWanted });
+  // Fuer die ganze Setlist vorab, damit die Ansagen auch ohne Verbindung klingen.
+  const { scores } = loader;
+  const sections = useMemo(
+    () => Object.values(scores).flatMap((s) => s?.timeline.bars.flatMap((bar) => bar.section ?? []) ?? []),
+    [scores]
+  );
+  const announcer = useAnnouncements(sections, voice, loader.done < loader.total);
+  const score = song.scoreUrl ? loader.scores[song.scoreUrl] : null;
+  // Ohne Notenband bringt die Datei nur etwas, wenn sie Schlagzeug oder Songteile enthaelt.
+  const useful =
+    score &&
+    (stripOn ||
+      (drumsWanted && score.timeline.drums.length > 0) ||
+      (voice !== null && score.timeline.bars.some((bar) => bar.section !== null)));
+  const timeline = useful ? score.timeline : null;
+  const timeSignature = song.timeSignature ?? timeline?.timeSignature ?? null;
+  const meter = useMemo(() => resolveMeter({ ...(station?.song ?? NO_SONG), timeSignature }), [station, timeSignature]);
+  const quarters =
+    beatQuarters(timeSignature, meter) * (timeline ? countingFactor(timeline, song.bpm, timeSignature, meter) : 1);
+  const { kit } = loader;
+  const playback = useMemo(
+    () => (timeline ? { timeline, kit, beatQuarters: quarters } : null),
+    [timeline, kit, quarters]
+  );
+  const track = score
+    ? pickStageTrack(
+        score.tracks,
+        (station?.song && chosenTracks[station.song.id]) ?? station?.song?.track ?? null,
+        packet.instruments
+      )
+    : null;
+
+  // Ohne Tempo am Song gilt das der Notendatei.
+  const baseBpm = song.bpm ?? (timeline && scoreBpm(timeline, timeSignature, meter));
+  const bpm = tempBpm ?? baseBpm;
+  const { ready, running, visible, failed, start, stop, songPosition } = useMetronome({
     bpm,
     meter,
     countInBeats: song.countInBeats,
     prefs,
+    score: playback,
+    announcements: announcer.clips,
   });
+
+  const withNotes = stripOn && Boolean(score);
+
+  function chooseTrack(next: StageTrack) {
+    const songId = station?.song?.id;
+    if (!songId) return;
+    const choice = { name: next.name, index: next.index };
+    setChosenTracks((prev) => ({ ...prev, [songId]: choice }));
+    // Ohne Verbindung gilt die Wahl nur bis zum Schliessen.
+    saveStageTrackAction(songId, choice).catch(() => {});
+  }
 
   /** Ein Wechsel haelt den Klick immer an; der naechste Song startet erst auf Start. */
   function goTo(target: number) {
@@ -124,7 +196,7 @@ export function StageView({ packet }: { packet: StagePacket }) {
   function nudgeBpm(delta: number) {
     // Vom letzten Stand aus rechnen, damit schnelle Tastenfolgen nicht verloren gehen.
     setTempBpm((prev) => {
-      const current = prev ?? song.bpm;
+      const current = prev ?? baseBpm;
       return isValidBpm(current) ? Math.max(MIN_BPM, Math.min(MAX_BPM, current + delta)) : prev;
     });
   }
@@ -186,13 +258,16 @@ export function StageView({ packet }: { packet: StagePacket }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  const level = visible && !visible.countIn ? meter.pattern[visible.beat] : null;
+  const level = visible && !visible.countIn ? (visible.level ?? meter.pattern[visible.beat]) : null;
+  // Takte der Notendatei koennen von der Taktart des Songs abweichen.
+  const pattern =
+    visible?.beats && visible.beats !== meter.beats ? defaultPattern(visible.beats) : meter.pattern;
   const accent = visible !== null && (visible.countIn ? visible.beat % meter.beats === 0 : level === 2);
   const status = !station
     ? null
     : !station.song
       ? t("noMetronome")
-      : song.bpm === null && tempBpm === null
+      : baseBpm === null && tempBpm === null
         ? t("noTempo")
         : !isValidBpm(bpm)
           ? t("invalidTempo", { min: MIN_BPM, max: MAX_BPM })
@@ -200,7 +275,7 @@ export function StageView({ packet }: { packet: StagePacket }) {
   const details = station?.song
     ? [
         station.key,
-        meter.timeSignatureStatus === "ok" ? song.timeSignature : t("assumedMeter"),
+        meter.timeSignatureStatus === "ok" ? timeSignature : t("assumedMeter"),
         meter.beatUnit === "DOTTED" ? t("dottedBeats") : null,
       ].filter(Boolean)
     : [];
@@ -271,11 +346,24 @@ export function StageView({ packet }: { packet: StagePacket }) {
       {!station ? (
         <p className="flex flex-1 items-center justify-center p-6 text-center text-muted">{t("empty")}</p>
       ) : (
-        <div className="relative flex min-h-0 flex-1 flex-col short:grid short:grid-cols-2 short:grid-rows-[minmax(0,1fr)_auto_auto]">
-          <div className="relative shrink-0 px-4 text-center short:min-w-0 short:self-center">
+        <div
+          className={clsx(
+            "relative flex flex-1 flex-col short:grid short:grid-cols-2 short:grid-rows-[minmax(0,1fr)_auto_auto]",
+            // Mit Notenband ist die Hoehe knapp: im Querformat steht die Zahl neben dem Titel.
+            withNotes
+              ? "min-h-40 short:min-h-20 landscape:grid landscape:grid-cols-2 landscape:grid-rows-[minmax(0,1fr)_auto_auto]"
+              : "min-h-0"
+          )}
+        >
+          <div
+            className={clsx(
+              "relative shrink-0 px-4 text-center short:min-w-0 short:self-center",
+              withNotes && "landscape:min-w-0 landscape:self-center"
+            )}
+          >
             <h1
               className="truncate leading-tight font-bold"
-              style={{ fontSize: "clamp(1.5rem, min(9vw, 9dvh), 4.5rem)" }}
+              style={{ fontSize: `clamp(1.5rem, min(${withNotes ? "5vw" : "9vw"}, 9dvh), 4.5rem)` }}
             >
               {station.title}
             </h1>
@@ -295,15 +383,18 @@ export function StageView({ packet }: { packet: StagePacket }) {
                 </span>
               )}
             </div>
-            {tempBpm !== null && tempBpm !== song.bpm && (
-              <p className="text-xs text-warning">{t("tempTempo", { bpm: song.bpm ?? 0 })}</p>
+            {tempBpm !== null && tempBpm !== baseBpm && (
+              <p className="text-xs text-warning">{t("tempTempo", { bpm: baseBpm ?? 0 })}</p>
             )}
             {station.note && <p className="line-clamp-2 text-sm text-muted sm:text-base">{station.note}</p>}
           </div>
 
           {/* Die Zahl fuellt den verbleibenden Platz, unabhaengig von Hoch- oder Querformat. */}
           <div
-            className="relative min-h-0 flex-1 short:col-start-2 short:row-span-3 short:row-start-1"
+            className={clsx(
+              "relative min-h-0 flex-1 short:col-start-2 short:row-span-3 short:row-start-1",
+              withNotes && "landscape:col-start-2 landscape:row-span-3 landscape:row-start-1"
+            )}
             style={{ containerType: "size" }}
           >
             <div className="flex h-full items-center justify-center" aria-hidden>
@@ -334,15 +425,19 @@ export function StageView({ packet }: { packet: StagePacket }) {
           </div>
 
           {station.song && (
-            <div className="relative flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 py-2 short:col-start-1" aria-hidden>
-              {meter.pattern.map((l, i) => (
+            <div className={clsx(
+                "relative flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 py-2 short:col-start-1",
+                // Handy quer: der Platz gehoert den Noten.
+                withNotes && "landscape:col-start-1 short:hidden"
+              )} aria-hidden>
+              {pattern.map((l, i) => (
                 <span
                   key={i}
                   className={clsx(
                     "h-4 w-4 border-2 sm:h-5 sm:w-5",
                     l === 2 ? "rounded-sm border-primary" : "rounded-full border-muted",
                     l === 0 && "border-dashed opacity-50",
-                    visible && visible.beat % meter.beats === i && (l === 2 ? "bg-primary" : "bg-foreground")
+                    visible && visible.beat % pattern.length === i && (l === 2 ? "bg-primary" : "bg-foreground")
                   )}
                 />
               ))}
@@ -350,12 +445,49 @@ export function StageView({ packet }: { packet: StagePacket }) {
           )}
 
           {next && (
-            <p className="relative shrink-0 truncate px-4 pb-1 text-center text-sm text-muted sm:text-base short:col-start-1">
+            <p
+              className={clsx(
+                "relative shrink-0 truncate px-4 pb-1 text-center text-sm text-muted sm:text-base short:col-start-1",
+                withNotes && "landscape:col-start-1"
+              )}
+            >
               {t(station.segueToNext ? "nextSegue" : "next", { title: stationLabel(next) })}
               {next.song?.bpm ? ` · ${next.song.bpm} BPM` : ""}
             </p>
           )}
         </div>
+      )}
+
+      {station && score && !loader.loading && timeline && (
+        <ScorePosition
+          timeline={timeline}
+          bar={visible?.bar ?? 0}
+          className="relative flex shrink-0 flex-wrap justify-center gap-x-4 px-4 py-1 text-sm text-muted sm:text-lg"
+        />
+      )}
+      {scoresWanted && loader.loading && (
+        <p role="status" className="relative shrink-0 px-4 py-1 text-center text-xs text-muted">
+          {loader.done < loader.total
+            ? t("score.loading", { done: loader.done, total: loader.total })
+            : t("score.loadingDrums")}
+        </p>
+      )}
+      {!loader.loading && !["idle", "ready", "noSections"].includes(announcer.state.step) && (
+        <div role="status" className="relative shrink-0 px-4 py-1 text-center text-xs text-muted">
+          <AnnounceStatus state={announcer.state} />
+        </div>
+      )}
+      {stripOn && prefs.stripView !== "off" && (
+        <StageStrip
+          score={score ?? null}
+          track={track?.index ?? 0}
+          view={prefs.stripView}
+          zoom={prefs.stripZoom}
+          dark={!prefs.light}
+          evenBars={prefs.stripEvenBars}
+          running={running}
+          songPosition={songPosition}
+        />
       )}
 
       <footer className="relative flex shrink-0 items-stretch gap-2 p-2">
@@ -439,6 +571,24 @@ export function StageView({ packet }: { packet: StagePacket }) {
             ) : (
               <div className="mx-auto max-w-2xl space-y-5">
                 <p className="text-xs text-muted">{t("settingsHint")}</p>
+                {scoreUrls.length > 0 && (
+                  <div className="space-y-3 border-b border-border pb-5">
+                    <DrumSettings prefs={prefs} onChange={updatePrefs} />
+                    <StripSettings
+                      prefs={prefs}
+                      onChange={updatePrefs}
+                      tracks={score?.tracks ?? []}
+                      track={track}
+                      onTrack={chooseTrack}
+                      songTitle={station?.title ?? ""}
+                      hasScore={Boolean(song.scoreUrl)}
+                    />
+                    <AnnounceSettings prefs={prefs} onChange={updatePrefs} announcer={announcer} />
+                    {scoresWanted && (
+                      <ScoreStatus loader={loader} score={score} song={song} meter={meter} drumsWanted={drumsWanted} />
+                    )}
+                  </div>
+                )}
                 <MetronomeDeviceSettings prefs={prefs} onChange={updatePrefs} />
                 <div>
                   <Label htmlFor="stage-pedal">{t("pedal")}</Label>
@@ -494,6 +644,94 @@ export function StageView({ packet }: { packet: StagePacket }) {
         </div>
       )}
     </main>
+  );
+}
+
+/** Notenband: Darstellung (je Geraet) und eigene Spur (je Song und Konto). */
+function StripSettings({
+  prefs,
+  onChange,
+  tracks,
+  track,
+  onTrack,
+  songTitle,
+  hasScore,
+}: {
+  prefs: MetronomePrefs;
+  onChange: UpdateMetronomePrefs;
+  tracks: StageTrack[];
+  track: StageTrack | null;
+  onTrack: (track: StageTrack) => void;
+  songTitle: string;
+  hasScore: boolean;
+}) {
+  const t = useTranslations("stage.score");
+  const id = useId();
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div>
+        <Label htmlFor={`${id}-view`}>{t("strip")}</Label>
+        <Select
+          id={`${id}-view`}
+          value={prefs.stripView}
+          onChange={(e) => onChange({ stripView: e.target.value as StripView })}
+        >
+          {STRIP_VIEWS.map((view) => (
+            <option key={view} value={view}>
+              {t(`stripViews.${view}`)}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {prefs.stripView !== "off" && (
+        <>
+          <div>
+            <Label htmlFor={`${id}-track`}>{t("track", { title: songTitle })}</Label>
+            {tracks.length > 0 && track ? (
+              <Select
+                id={`${id}-track`}
+                value={track.index}
+                onChange={(e) => onTrack(tracks.find((x) => x.index === Number(e.target.value))!)}
+              >
+                {tracks.map((x) => (
+                  <option key={x.index} value={x.index}>
+                    {x.name || t("trackNumber", { number: x.index + 1 })}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              !hasScore && <p className="py-2 text-sm text-muted">{t("noScore")}</p>
+            )}
+            {tracks.length > 0 && <p className="mt-1 text-xs text-muted">{t("trackHint")}</p>}
+          </div>
+          <div>
+            <Label htmlFor={`${id}-zoom`}>{t("zoom")}</Label>
+            <Select
+              id={`${id}-zoom`}
+              value={prefs.stripZoom}
+              onChange={(e) => onChange({ stripZoom: Number(e.target.value) })}
+            >
+              {STRIP_ZOOMS.map((zoom) => (
+                <option key={zoom} value={zoom}>
+                  {Math.round(zoom * 100)} %
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor={`${id}-width`}>{t("barWidth")}</Label>
+            <Select
+              id={`${id}-width`}
+              value={prefs.stripEvenBars ? "even" : "original"}
+              onChange={(e) => onChange({ stripEvenBars: e.target.value === "even" })}
+            >
+              <option value="original">{t("barWidths.original")}</option>
+              <option value="even">{t("barWidths.even")}</option>
+            </Select>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 

@@ -1,5 +1,14 @@
 import type * as AlphaTabModule from "@coderline/alphatab";
 import { playClick } from "@/lib/click";
+import {
+  applyColors,
+  coreSettings,
+  hasTabs,
+  hideHeader,
+  loadLibrary,
+  type Score,
+  type Track,
+} from "@/lib/score/alphatab-library";
 import { canShiftPitch, createPitchShifter } from "@/lib/score/pitch-shifter";
 import type {
   ScoreBarRange,
@@ -13,69 +22,10 @@ import type {
   ScoreTrack,
 } from "@/lib/score/engine";
 
-/**
- * Umsetzung mit alphaTab 1.10.0 (MPL-2.0). Die Bibliothek wird unveraendert aus
- * public/vendor/alphatab geladen (scripts/copy-browser-packages.mjs) statt
- * mitgebuendelt: Sie startet daraus auch ihre Worker und den AudioWorklet.
- *
- * Das alphaTab-Logo im Notenbild muss sichtbar bleiben, also nicht verdecken,
- * abschneiden oder ausblenden: https://alphatab.net/docs/attribution
- */
+/** Umsetzung mit alphaTab, siehe alphatab-library.ts. */
 
-type AlphaTab = typeof AlphaTabModule;
-type Score = AlphaTabModule.model.Score;
-type Track = AlphaTabModule.model.Track;
-
-const BASE_URL = "/vendor/alphatab/";
-const SCRIPT_URL = `${BASE_URL}alphaTab.min.js`;
 /** Bei 1 geht der Klick von alphaTab neben der Musik unter. */
 const CLICK_VOLUME = 4;
-
-/** Farben des Notenbilds; "light" sind die Vorgaben von alphaTab. */
-const COLORS = {
-  light: {
-    mainGlyphColor: "#000000",
-    secondaryGlyphColor: "rgba(0,0,0,0.4)",
-    scoreInfoColor: "#000000",
-    staffLineColor: "#a5a5a5",
-    barSeparatorColor: "#222211",
-    barNumberColor: "#c80000",
-  },
-  dark: {
-    mainGlyphColor: "#ffffff",
-    secondaryGlyphColor: "rgba(255,255,255,0.5)",
-    scoreInfoColor: "#ffffff",
-    staffLineColor: "#7d758c",
-    barSeparatorColor: "#d5cfe0",
-    barNumberColor: "#f87171",
-  },
-} as const;
-
-let library: Promise<AlphaTab> | null = null;
-
-function loadLibrary(): Promise<AlphaTab> {
-  library ??= new Promise<AlphaTab>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = SCRIPT_URL;
-    script.onload = () => {
-      const loaded = (window as unknown as { alphaTab?: AlphaTab }).alphaTab;
-      if (loaded) resolve(loaded);
-      else reject(new Error("alphaTab fehlt"));
-    };
-    script.onerror = () => {
-      script.remove();
-      reject(new Error("alphaTab konnte nicht geladen werden"));
-    };
-    document.head.append(script);
-  }).catch((error) => {
-    library = null; // beim naechsten Oeffnen neu versuchen
-    throw error;
-  });
-  return library;
-}
-
-// Schlagzeug, Gesang usw. haben keine Tabulatur.
-const hasTabs = (track: Track) => track.staves.some((s) => s.isStringed && !s.isPercussion);
 
 export async function createScoreEngine(
   elements: { score: HTMLElement; scroll: HTMLElement },
@@ -112,7 +62,7 @@ export async function createScoreEngine(
   const mixer = new Map<number, { volume: number; mute: boolean; solo: boolean }>();
 
   const api = new alphaTab.AlphaTabApi(elements.score, {
-    core: { scriptFile: new URL(SCRIPT_URL, location.href).href, fontDirectory: `${BASE_URL}font/` },
+    core: coreSettings(),
     player: {
       playerMode: PlayerMode.EnabledSynthesizer,
       soundFont: null,
@@ -123,20 +73,7 @@ export async function createScoreEngine(
     },
   });
 
-  // alphaTab bricht die Kopfzeilen nicht um, auf schmalen Bildschirmen lagen sie
-  // uebereinander. Die Seite zeigt sie deshalb selbst an (ScoreInfo.header).
-  const { NotationElement } = alphaTab;
-  for (const element of [
-    NotationElement.ScoreTitle,
-    NotationElement.ScoreSubTitle,
-    NotationElement.ScoreArtist,
-    NotationElement.ScoreAlbum,
-    NotationElement.ScoreWords,
-    NotationElement.ScoreMusic,
-    NotationElement.ScoreWordsAndMusic,
-  ]) {
-    api.settings.notation.elements.set(element, false);
-  }
+  hideHeader(alphaTab, api); // zeigt die Seite selbst an (ScoreInfo.header)
 
   // Das Metronom kommt vom Synthesizer: Zur reinen Aufnahme laeuft er mit stummen Spuren mit.
   const mode = (): ScoreSource => (source === "audio" && player.metronome ? "both" : source);
@@ -296,11 +233,7 @@ export async function createScoreEngine(
       staff.showTablature = view !== "notes";
       staff.showStandardNotation = view !== "tabs";
     }
-    const { resources } = api.settings.display;
-    const colors = COLORS[display.dark ? "dark" : "light"];
-    for (const key of Object.keys(colors) as (keyof typeof colors)[]) {
-      resources[key] = alphaTab.model.Color.fromJson(colors[key])!;
-    }
+    applyColors(alphaTab, api, display.dark);
     api.settings.display.scale = display.zoom;
     api.settings.display.layoutMode = display.layout === "horizontal" ? LayoutMode.Horizontal : LayoutMode.Page;
     api.updateSettings();

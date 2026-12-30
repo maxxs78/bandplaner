@@ -42,7 +42,72 @@
     "reload": "Ladda om",
     "reloadHint": "Hämtar ändringar i låtlistan. Klicket stoppas då.",
     "reloadError": "Servern kan inte nås eller inloggningen har gått ut. Den laddade låtlistan går fortfarande att använda.",
-    "leaveOffline": "Du är offline. Utan anslutning går låtlistan inte att öppna igen. Stäng ändå?"
+    "leaveOffline": "Du är offline. Utan anslutning går låtlistan inte att öppna igen. Stäng ändå?",
+    "score": {
+      "mode": "Håll takten med",
+      "modes": {
+        "click": "Klick",
+        "drums": "Trummor, klick när trummorna vilar",
+        "drumsOnly": "Bara trummor",
+        "both": "Trummor och klick"
+      },
+      "drumVolume": "Trumvolym",
+      "strip": "Min stämma",
+      "stripViews": {
+        "off": "Av",
+        "tabs": "Tabbar",
+        "notes": "Noter",
+        "both": "Noter och tabbar"
+      },
+      "track": "Spår i ”{title}”",
+      "trackNumber": "Spår {number}",
+      "noScore": "Låten har ingen notfil.",
+      "zoom": "Notstorlek",
+      "barWidth": "Taktbredd",
+      "barWidths": {
+        "original": "Original (efter nottäthet)",
+        "even": "Jämn (lugn rullning)"
+      },
+      "bar": "Takt {bar} / {total}",
+      "nextSection": "Sedan: {name} om {bars, plural, one {# takt} other {# takter}}",
+      "loading": "Notfiler laddas: {done} av {total}",
+      "loadingDrums": "Trumljuden förbereds …",
+      "failed": "{count, plural, one {En notfil} other {# notfiler}} kunde inte laddas. Där används klicket.",
+      "drumsFailed": "Trumljuden kunde inte laddas, klicket används i stället.",
+      "retry": "Försök igen",
+      "noDrums": "Notfilen innehåller inga trummor, klicket används.",
+      "otherTempo": "I notfilen står {file} BPM, det spelas i {song} BPM.",
+      "otherTimeSignature": "Notfilen börjar i {file}, låten anger {song}. Filens takter gäller.",
+      "stripFailed": "Noterna kunde inte visas.",
+      "otherCounting": "Notfilen räknar i {file} i stället för {song} BPM. Den spelas i låtens tempo och räknas som i filen.",
+      "trackHint": "Sparas för den här låten i ditt konto.",
+      "credit": "Noter: alphaTab"
+    },
+    "announce": {
+      "label": "Säg nästa låtdel",
+      "languages": {
+        "off": "Av",
+        "de": "Tyska",
+        "en": "Engelska"
+      },
+      "volume": "Volym för rösten",
+      "ready": "Rösten är klar och fungerar även utan anslutning.",
+      "noSections": "Notfilerna saknar markerade låtdelar, så inget sägs.",
+      "needsVoice": "Rösten saknas fortfarande.",
+      "source": "Ladda ner rösten ”{name}” (Piper) en gång: {size} MB från <link>Hugging Face</link> (USA) samt första gången cirka 35 MB från den här servern. Leverantören ser din IP-adress. Rösten skapas sedan på den här enheten.",
+      "load": "Ladda ner rösten",
+      "downloading": "Laddar ner rösten … {percent} %",
+      "speaking": "Skapar rösten … {done} av {total}",
+      "failed": "Rösten kunde inte förberedas helt.",
+      "retry": "Försök igen",
+      "remove": "Ta bort rösten från enheten",
+      "removeHint": "Redan skapade meddelanden finns kvar.",
+      "voice": "Röst",
+      "genders": {
+        "male": "{name} (manlig)",
+        "female": "{name} (kvinnlig)"
+      }
+    }
   },
   "common": {
     "appName": "Bandplaner",
@@ -161,15 +226,19 @@
       "geist": "Appens typsnitt",
       "mp3Encoder": "Flerspår: omvandla spår och mixar till MP3",
       "lame": "Flerspår: MP3-kodare, ingår i wasm-media-encoders",
-      "onnxRuntime": "Flerspår: dela upp inspelningar i spår på grafikkortet",
-      "demucs": "Flerspår: beräkningar före och efter modellen, utan modelldata"
+      "onnxRuntime": "Flerspår: dela upp inspelningar i spår på grafikkortet och skapa rösten på scenen",
+      "demucs": "Flerspår: beräkningar före och efter modellen, utan modelldata",
+      "piper": "Uttal för rösten på scenen",
+      "espeak": "Uttalsregler, ingår i piper-wasm",
+      "alexGm": "Notvisning: ljudpaketet ”Hög kvalitet”; ljuden omvandlade till Ogg Vorbis för mindre storlek"
     },
     "othersTitle": "Alla övriga paket",
     "othersHint": "Skapas automatiskt från de installerade paketen.",
     "showOthers": "Visa {count} paket",
     "listMissing": "Paketlistan saknas i den här installationen. Den skapas när npm install körs.",
     "thirdPartyNotices": "Ingående tredjepartspaket",
-    "notIncludedTitle": "Ingår inte"
+    "notIncludedTitle": "Ingår inte",
+    "voicesHint": "Även rösterna för scenen laddas ner av webbläsaren direkt från leverantören, först efter ett tryck."
   },
   "practice": {
     "file": "Fil",
@@ -218,7 +287,8 @@
     "soundPack": "Ljudpaket",
     "soundPacks": {
       "simple": "Enkelt (1 MB)",
-      "standard": "Standard (4 MB)"
+      "standard": "Standard (4 MB)",
+      "high": "Hög kvalitet (75 MB)"
     },
     "source": "Ljudkälla",
     "sources": {
@@ -858,7 +928,8 @@
       "countIn": "Räkna in",
       "accentVolume": "Volym betonat",
       "normalVolume": "Volym normalt",
-      "subVolume": "Volym underdelning"
+      "subVolume": "Volym underdelning",
+      "tempoFromScore": "Inget tempo angivet. Notfilens tempo gäller: {bpm} BPM."
     },
     "fileList": {
       "noFiles": "Inga filer uppladdade än.",
@@ -866,7 +937,10 @@
       "uploadedByBand": "Synligt för bandet · uppladdad av {name}",
       "deleteConfirm": "Vill du verkligen ta bort den här filen?",
       "uploadedByPrivateUnknown": "Privat",
-      "uploadedByBandUnknown": "Synlig för bandet"
+      "uploadedByBandUnknown": "Synlig för bandet",
+      "stageFile": "För metronom och scen",
+      "stageFileTitle": "Trummor och noter för metronomen och scenvyn kommer från den här filen.",
+      "useForStage": "Använd för metronom och scen"
     },
     "audioPlayer": {
       "unsupported": "Din webbläsare kan inte spela upp den här ljudfilen.",
@@ -938,6 +1012,11 @@
       "proposalSubject": "Nytt låtförslag: {title}",
       "proposalBody": "{name} föreslår en ny låt:\n\n{title}{artistSuffix}\n\nDu kan rösta om det.",
       "noPermission": "Du har inte behörighet att göra detta."
+    },
+    "fileBadges": {
+      "audio": "{count, plural, one {# ljudfil} other {# ljudfiler}}",
+      "score": "{count, plural, one {# notfil} other {# notfiler}}",
+      "embeddedAudio": "Inspelning i notfilen"
     }
   },
   "practicePlayer": {
@@ -1948,7 +2027,8 @@
         "bandStorageQuotaGb": "Lagringsutrymme per band",
         "pwaEnabled": "Installation som app",
         "pushEnabled": "Push-notiser",
-        "updateCheckEnabled": "Automatisk uppdateringskontroll"
+        "updateCheckEnabled": "Automatisk uppdateringskontroll",
+        "highSoundPack": "Ljudpaketet ”Hög kvalitet”"
       },
       "reasons": {
         "wrong_password": "Fel lösenord",
@@ -2140,6 +2220,18 @@
         "migrations": "Containern startar om, migrerar databasen och går att nå igen efter ungefär en minut.",
         "rollback": "Gå tillbaka: ange {image}:{version}, starta om och återställ säkerhetskopian under Säkerhetskopior."
       }
+    },
+    "soundPack": {
+      "title": "Ljudpaketet ”Hög kvalitet”",
+      "hint": "Mer realistiska instrument för notfiler i övningsläget. Servern laddar ner paketet en gång (75 MB), sedan kan alla band välja det.",
+      "missing": "Inte nedladdat ännu.",
+      "installed": "Finns på servern. Välj det i övningsläget för notfiler under inställningen för ljudpaket.",
+      "loading": "Laddar ner … {percent} %",
+      "failed": "Nedladdningen misslyckades. Kontrollera serverns internetanslutning och försök igen.",
+      "deleteFailed": "Paketet kunde inte tas bort.",
+      "download": "Ladda ner till servern",
+      "delete": "Ta bort från servern",
+      "source": "Alex's GM 1.3 av Alex Beneventi, licens CC BY 3.0. Hämtas från GitHub, i andra hand från alphatab.net; leverantören ser serverns IP-adress."
     }
   },
   "stems": {

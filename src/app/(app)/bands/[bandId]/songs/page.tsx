@@ -3,6 +3,9 @@ import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
 import { getEnabledFeatures } from "@/lib/features";
+import { isPlayableAudio } from "@/lib/media";
+import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
+import { isScoreFile } from "@/lib/score/files";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { SongList } from "@/components/song-list";
@@ -26,10 +29,10 @@ export default async function SongsPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   const { bandId } = await params;
-  const { membership, isFinanceAdmin } = await requireMembership(bandId);
+  const { user, membership, isFinanceAdmin } = await requireMembership(bandId);
   const canCreate = canManageContent(membership.role);
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
-  const stemsEnabled = getEnabledFeatures(membership.band).stems;
+  const { stems: stemsEnabled, mediaPlayer } = getEnabledFeatures(membership.band);
   const { status } = await searchParams;
   const t = await getTranslations("songs");
 
@@ -40,8 +43,18 @@ export default async function SongsPage({
       ...(status ? { status: status as SongStatus } : { status: { not: "ARCHIVED" } }),
     },
     orderBy: { title: "asc" },
-    include: { stemSet: { select: { _count: { select: { stems: true } } } } },
+    include: {
+      stemSet: { select: { _count: { select: { stems: true } } } },
+      // Wie auf der Song-Seite: private Dateien anderer bleiben auch als Kennzeichen unsichtbar.
+      files: {
+        where: isAdmin ? {} : { OR: [{ visibility: "BAND" }, { uploadedById: user.id }] },
+        select: { id: true, filename: true, mimeType: true, storageKey: true, hasAudio: true },
+      },
+    },
   });
+
+  // Abspielen laesst sich eine Aufnahme in der Notendatei nur mit dem Medienplayer.
+  const embeddedAudio = mediaPlayer ? await filesWithEmbeddedAudio(songs.flatMap((s) => s.files)) : null;
 
   const filters = [
     { value: undefined, label: t("filterAll") },
@@ -109,6 +122,9 @@ export default async function SongsPage({
           keyValue: song.key,
           bpmValue: song.bpm,
           createdAt: song.createdAt.toISOString(),
+          audioCount: song.files.filter((f) => isPlayableAudio(f.filename, f.mimeType)).length,
+          embeddedAudio: song.files.some((f) => embeddedAudio?.has(f.id)),
+          scoreCount: song.files.filter((f) => isScoreFile(f.filename)).length,
           stemCount: stemsEnabled ? (song.stemSet?._count.stems ?? 0) : 0,
         }))}
         noSongsFoundText={t("noSongsFound")}

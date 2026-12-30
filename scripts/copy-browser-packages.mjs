@@ -48,16 +48,27 @@ const PACKAGES = [
     ownFiles: ["scripts/licenses/LAME-LICENSE.txt"],
   },
   {
-    // Nur die WebGPU-Fassung. Das Paket legt weder seine Lizenz noch die Liste der
+    // WebGPU zum Trennen, die kleinere WASM-Fassung fuer die Ansagen. Das Paket legt weder seine Lizenz noch die Liste der
     // enthaltenen Fremdpakete bei; beide stammen aus dem Quellcode zu dieser Version.
     name: "onnxruntime-web",
     files: [
       "dist/ort.webgpu.min.js",
       "dist/ort-wasm-simd-threaded.asyncify.mjs",
       "dist/ort-wasm-simd-threaded.asyncify.wasm",
+      "dist/ort.wasm.min.js",
+      "dist/ort-wasm-simd-threaded.mjs",
+      "dist/ort-wasm-simd-threaded.wasm",
     ],
     target: "vendor/onnxruntime-web",
     ownFiles: ["scripts/licenses/ONNXRUNTIME-LICENSE.txt", "scripts/licenses/ONNXRUNTIME-ThirdPartyNotices.txt"],
+  },
+  {
+    // Enthaelt eSpeak NG (GPL-3.0 oder neuer), das Paket nennt nur MIT und legt
+    // keine Lizenztexte bei.
+    name: "@diffusionstudio/piper-wasm",
+    files: ["build/piper_phonemize.js", "build/piper_phonemize.wasm", "build/piper_phonemize.data"],
+    target: "vendor/piper-wasm",
+    ownFiles: ["scripts/licenses/PIPER-PHONEMIZE-LICENSE.txt", "scripts/licenses/ESPEAK-NG-LICENSE.txt"],
   },
 ];
 

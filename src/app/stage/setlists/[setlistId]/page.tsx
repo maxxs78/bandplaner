@@ -2,7 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { requireMembership } from "@/lib/access";
 import { getEnabledFeatures } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
-import { STAGE_PACKET_VERSION, buildStations, resolveActiveEventId } from "@/lib/stage-data";
+import { STAGE_PACKET_VERSION, buildStations, resolveActiveEventId, stageSongInclude } from "@/lib/stage-data";
+import { ownInstruments } from "@/lib/score/stage-roles";
 import { StageView } from "@/components/stage-view";
 
 /** Buehnenseite einer Setlist - wie der Druck ohne Kopfzeile und Navigation. */
@@ -20,7 +21,8 @@ export default async function StageSetlistPage({
   if (!meta) notFound();
   const { user, membership } = await requireMembership(meta.bandId);
   const setlistHref = `/bands/${meta.bandId}/setlists/${setlistId}`;
-  if (!getEnabledFeatures(membership.band).metronome) redirect(setlistHref);
+  const features = getEnabledFeatures(membership.band);
+  if (!features.metronome) redirect(setlistHref);
 
   const setlist = await prisma.setlist.findUnique({
     where: { id: setlistId },
@@ -29,7 +31,7 @@ export default async function StageSetlistPage({
       items: {
         orderBy: { order: "asc" },
         include: {
-          song: true,
+          song: { include: stageSongInclude(user.id) },
           annotations: { where: { userId: user.id }, select: { note: true } },
           eventAnnotations: { where: { userId: user.id }, select: { eventId: true, note: true } },
         },
@@ -45,6 +47,7 @@ export default async function StageSetlistPage({
         version: STAGE_PACKET_VERSION,
         title: setlist.name,
         backHref: `${setlistHref}?eventId=${activeEventId ?? "none"}`,
+        instruments: await ownInstruments(meta.bandId, user.id),
         // Bewusst immer die aktuelle Liste: der eingefrorene Stand vergangener
         // Termine kennt weder Song-Verweis noch Taktart.
         stations: buildStations(
@@ -60,7 +63,8 @@ export default async function StageSetlistPage({
                 ? item.eventAnnotations.find((a) => a.eventId === activeEventId)
                 : item.annotations[0]
               )?.note ?? null,
-          }))
+          })),
+          features.mediaPlayer
         ),
       }}
     />

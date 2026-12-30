@@ -3,6 +3,7 @@ import { ModelLicenseNote } from "@/components/stems/model-license-note";
 import { Card } from "@/components/ui/card";
 import { requireUser } from "@/lib/access";
 import { getLicenses, type LicensedPackage } from "@/lib/licenses";
+import { VOICE_IDS, VOICES, voicePage } from "@/lib/speech/voices";
 import { STEM_MODEL_IDS, STEM_MODELS } from "@/lib/stem-models";
 import packageJson from "../../../../package.json";
 
@@ -28,7 +29,7 @@ export default async function LicensesPage() {
           {t("source")}
         </a>
         {pkg.textFile && (
-          <a href={pkg.textFile.startsWith("/") ? pkg.textFile : `/vendor/licenses/${pkg.textFile}`} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          <a href={/^(\/|https:)/.test(pkg.textFile) ? pkg.textFile : `/vendor/licenses/${pkg.textFile}`} target="_blank" rel="noopener noreferrer" className={linkClass}>
             {t("licenseText")}
           </a>
         )}
@@ -93,6 +94,19 @@ export default async function LicensesPage() {
             <li key={id} className="flex flex-wrap gap-x-3 py-2 text-sm text-foreground">
               {id}
               <a href={STEM_MODELS[id].page} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                {t("source")}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm text-muted">{t("voicesHint")}</p>
+        <ul className="mt-2 divide-y divide-border">
+          {VOICE_IDS.map((id) => (
+            <li key={id} className="flex flex-wrap gap-x-3 py-2 text-sm text-foreground">
+              Piper: {VOICES[id].name}
+              {VOICES[id].originalName && ` (${VOICES[id].originalName})`}
+              <span className="text-muted">{VOICES[id].license}</span>
+              <a href={voicePage(id)} target="_blank" rel="noopener noreferrer" className={linkClass}>
                 {t("source")}
               </a>
             </li>

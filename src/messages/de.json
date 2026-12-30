@@ -42,7 +42,72 @@
     "reload": "Neu laden",
     "reloadHint": "Holt Änderungen an der Setlist. Der Klick wird dabei angehalten.",
     "reloadError": "Server nicht erreichbar oder Anmeldung abgelaufen. Die geladene Setlist bleibt nutzbar.",
-    "leaveOffline": "Du bist offline. Ohne Verbindung lässt sich die Setlist danach nicht wieder öffnen. Trotzdem schließen?"
+    "leaveOffline": "Du bist offline. Ohne Verbindung lässt sich die Setlist danach nicht wieder öffnen. Trotzdem schließen?",
+    "score": {
+      "mode": "Takt vorgeben mit",
+      "modes": {
+        "click": "Klick",
+        "drums": "Schlagzeug, Klick in Schlagzeugpausen",
+        "drumsOnly": "Nur Schlagzeug",
+        "both": "Schlagzeug und Klick"
+      },
+      "drumVolume": "Lautstärke Schlagzeug",
+      "strip": "Meine Spur",
+      "stripViews": {
+        "off": "Aus",
+        "tabs": "Tabs",
+        "notes": "Noten",
+        "both": "Noten und Tabs"
+      },
+      "track": "Spur in „{title}“",
+      "trackNumber": "Spur {number}",
+      "noScore": "An diesem Song liegt keine Notendatei.",
+      "zoom": "Größe der Noten",
+      "barWidth": "Taktbreite",
+      "barWidths": {
+        "original": "Original (nach Notendichte)",
+        "even": "Gleich breit (ruhiger Lauf)"
+      },
+      "bar": "Takt {bar} / {total}",
+      "nextSection": "Danach: {name} in {bars, plural, one {# Takt} other {# Takten}}",
+      "loading": "Notendateien werden geladen: {done} von {total}",
+      "loadingDrums": "Schlagzeugklänge werden vorbereitet …",
+      "failed": "{count, plural, one {Eine Notendatei konnte} other {# Notendateien konnten}} nicht geladen werden. Dort gilt der Klick.",
+      "drumsFailed": "Die Schlagzeugklänge konnten nicht geladen werden, es klingt der Klick.",
+      "retry": "Erneut versuchen",
+      "noDrums": "Die Notendatei enthält kein Schlagzeug, es klingt der Klick.",
+      "otherTempo": "In der Notendatei stehen {file} BPM, gespielt wird mit {song} BPM.",
+      "otherTimeSignature": "Die Notendatei beginnt im {file}-Takt, am Song steht {song}. Es gelten die Takte der Datei.",
+      "stripFailed": "Die Noten konnten nicht dargestellt werden.",
+      "otherCounting": "Die Notendatei zählt mit {file} statt {song} BPM. Sie läuft im Tempo des Songs, gezählt wird wie in der Datei.",
+      "trackHint": "Wird für diesen Song in deinem Konto gemerkt.",
+      "credit": "Noten: alphaTab"
+    },
+    "announce": {
+      "label": "Songteil ansagen",
+      "languages": {
+        "off": "Aus",
+        "de": "Deutsch",
+        "en": "Englisch"
+      },
+      "volume": "Lautstärke Ansage",
+      "ready": "Ansagen sind bereit und funktionieren auch ohne Verbindung.",
+      "noSections": "In den Notendateien sind keine Songteile markiert, es wird nichts angesagt.",
+      "needsVoice": "Für die Ansage fehlt noch die Stimme.",
+      "source": "Stimme „{name}“ (Piper) einmalig laden: {size} MB von <link>Hugging Face</link> (USA), dazu beim ersten Mal rund 35 MB von diesem Server. Der Anbieter erfährt dabei deine IP-Adresse. Die Ansagen entstehen danach auf diesem Gerät.",
+      "load": "Stimme laden",
+      "downloading": "Stimme wird geladen … {percent} %",
+      "speaking": "Ansagen werden erzeugt … {done} von {total}",
+      "failed": "Die Ansagen konnten nicht vollständig vorbereitet werden.",
+      "retry": "Erneut versuchen",
+      "remove": "Stimme von diesem Gerät löschen",
+      "removeHint": "Bereits erzeugte Ansagen bleiben erhalten.",
+      "voice": "Stimme",
+      "genders": {
+        "male": "{name} (männlich)",
+        "female": "{name} (weiblich)"
+      }
+    }
   },
   "common": {
     "appName": "Bandplaner",
@@ -161,15 +226,19 @@
       "geist": "Schriftart der Anwendung",
       "mp3Encoder": "Mehrspur: Spuren und Mixe in MP3 umwandeln",
       "lame": "Mehrspur: MP3-Encoder, enthalten in wasm-media-encoders",
-      "onnxRuntime": "Mehrspur: Aufnahmen auf der Grafikkarte in Spuren trennen",
-      "demucs": "Mehrspur: Rechenweg vor und nach dem Modell, ohne Modelldaten"
+      "onnxRuntime": "Mehrspur: Aufnahmen auf der Grafikkarte in Spuren trennen und Ansagen auf der Bühne sprechen",
+      "demucs": "Mehrspur: Rechenweg vor und nach dem Modell, ohne Modelldaten",
+      "piper": "Aussprache für die Ansagen auf der Bühne",
+      "espeak": "Aussprache-Regeln, enthalten in piper-wasm",
+      "alexGm": "Notenanzeige: Klangpaket „Hohe Qualität“; Klänge zur Verkleinerung in Ogg Vorbis umgewandelt"
     },
     "othersTitle": "Alle weiteren Pakete",
     "othersHint": "Automatisch aus den installierten Paketen erzeugt.",
     "showOthers": "{count} Pakete anzeigen",
     "listMissing": "Die Paketliste fehlt in dieser Installation. Sie entsteht beim Ausführen von npm install.",
     "thirdPartyNotices": "Enthaltene Fremdpakete",
-    "notIncludedTitle": "Wird nicht mitgeliefert"
+    "notIncludedTitle": "Wird nicht mitgeliefert",
+    "voicesHint": "Auch die Stimmen für die Ansagen auf der Bühne lädt der Browser erst nach einem Tipp direkt vom Anbieter."
   },
   "practice": {
     "file": "Datei",
@@ -218,7 +287,8 @@
     "soundPack": "Klangpaket",
     "soundPacks": {
       "simple": "Einfach (1 MB)",
-      "standard": "Standard (4 MB)"
+      "standard": "Standard (4 MB)",
+      "high": "Hohe Qualität (75 MB)"
     },
     "source": "Tonquelle",
     "sources": {
@@ -858,7 +928,8 @@
       "countIn": "Einzählen",
       "accentVolume": "Lautstärke betont",
       "normalVolume": "Lautstärke normal",
-      "subVolume": "Lautstärke Unterteilung"
+      "subVolume": "Lautstärke Unterteilung",
+      "tempoFromScore": "Kein Tempo hinterlegt. Es gilt das der Notendatei: {bpm} BPM."
     },
     "fileList": {
       "noFiles": "Noch keine Dateien hochgeladen.",
@@ -866,7 +937,10 @@
       "uploadedByBand": "Für die Band sichtbar · hochgeladen von {name}",
       "deleteConfirm": "Datei wirklich löschen?",
       "uploadedByPrivateUnknown": "Privat",
-      "uploadedByBandUnknown": "Für die Band sichtbar"
+      "uploadedByBandUnknown": "Für die Band sichtbar",
+      "stageFile": "Für Metronom und Bühne",
+      "stageFileTitle": "Schlagzeug und Noten für Metronom und Bühnenanzeige kommen aus dieser Datei.",
+      "useForStage": "Für Metronom und Bühne verwenden"
     },
     "audioPlayer": {
       "unsupported": "Dein Browser kann diese Audiodatei nicht abspielen.",
@@ -938,6 +1012,11 @@
       "proposalSubject": "Neuer Songvorschlag: {title}",
       "proposalBody": "{name} schlägt einen neuen Song vor:\n\n{title}{artistSuffix}\n\nDu kannst darüber abstimmen.",
       "noPermission": "Dafür fehlt dir die Berechtigung."
+    },
+    "fileBadges": {
+      "audio": "{count, plural, one {# Audiodatei} other {# Audiodateien}}",
+      "score": "{count, plural, one {# Notendatei} other {# Notendateien}}",
+      "embeddedAudio": "Aufnahme in der Notendatei"
     }
   },
   "practicePlayer": {
@@ -1948,7 +2027,8 @@
         "bandStorageQuotaGb": "Speicherplatz pro Band",
         "pwaEnabled": "Installation als App",
         "pushEnabled": "Push-Benachrichtigungen",
-        "updateCheckEnabled": "Automatische Update-Prüfung"
+        "updateCheckEnabled": "Automatische Update-Prüfung",
+        "highSoundPack": "Klangpaket „Hohe Qualität“"
       },
       "reasons": {
         "wrong_password": "Falsches Passwort",
@@ -2140,6 +2220,18 @@
         "migrations": "Der Container startet neu, stellt die Datenbank um und ist nach etwa einer Minute wieder erreichbar.",
         "rollback": "Zurück zur bisherigen Version: {image}:{version} eintragen, neu starten und das Backup unter Backups einspielen."
       }
+    },
+    "soundPack": {
+      "title": "Klangpaket „Hohe Qualität“",
+      "hint": "Realistischere Instrumente für Notendateien im Übungsmodus. Der Server lädt das Paket einmalig (75 MB), danach ist es für alle Bands wählbar.",
+      "missing": "Noch nicht geladen.",
+      "installed": "Auf dem Server vorhanden. Im Übungsmodus bei Notendateien unter „Klangpaket“ wählbar.",
+      "loading": "Wird geladen … {percent} %",
+      "failed": "Das Laden ist fehlgeschlagen. Prüfe die Internetverbindung des Servers und versuche es erneut.",
+      "deleteFailed": "Das Paket konnte nicht gelöscht werden.",
+      "download": "Auf den Server laden",
+      "delete": "Vom Server löschen",
+      "source": "Alex's GM 1.3 von Alex Beneventi, Lizenz CC BY 3.0. Der Abruf läuft über GitHub, ersatzweise über alphatab.net; der Anbieter erfährt die IP-Adresse des Servers."
     }
   },
   "stems": {

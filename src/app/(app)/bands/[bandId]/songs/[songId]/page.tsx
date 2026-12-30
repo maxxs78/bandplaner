@@ -35,6 +35,7 @@ import { SongStemUpload } from "@/components/stems/song-stem-upload";
 import { StemBadge } from "@/components/stems/stem-badge";
 import { canManageStems } from "@/lib/band-permissions";
 import { practiceHref } from "@/lib/score/files";
+import { pickStageFile, stageCandidates } from "@/lib/score/stage-file";
 import { canSeeSongFile } from "@/lib/song-file-access";
 import { parseCues } from "@/lib/setlist-cues";
 import { getEnabledFeatures } from "@/lib/features";
@@ -83,6 +84,10 @@ export default async function SongDetailPage({
   });
   if (!song) notFound();
   const audioFileIds = features.mediaPlayer ? await filesWithEmbeddedAudio(song.files) : undefined;
+
+  const stageFile = pickStageFile(song.files);
+  // Auszuwaehlen gibt es nur etwas, wenn mehrere Notendateien in Frage kommen.
+  const showStageFile = features.metronome && features.mediaPlayer && stageCandidates(song.files).length > 1;
 
   const stems = song.stemSet && {
     fileId: song.stemSet.songFileId,
@@ -288,6 +293,7 @@ export default async function SongDetailPage({
               clickBeatUnit: song.clickBeatUnit,
             }}
             canSave={canEditSong}
+            scoreUrl={features.mediaPlayer && stageFile ? `/api/song-files/${stageFile.id}` : null}
             stageHref={`/stage/songs/${songId}`}
             saveAction={updateSongMetronomeAction.bind(null, bandId, songId)}
           />
@@ -348,6 +354,7 @@ export default async function SongDetailPage({
             isAdmin={canManageSongs}
             playerEnabled={features.mediaPlayer}
             audioFileIds={audioFileIds}
+            stageFileId={showStageFile ? stageFile?.id : undefined}
             stems={stems}
             stemsEnabled={features.stems}
             canManageStems={features.stems && canManageStems(perms)}

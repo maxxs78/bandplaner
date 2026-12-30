@@ -247,6 +247,7 @@ async function createBandFromManifest(
   manifest.songFiles.forEach((f) => collect(f.uploadedById));
   (manifest.stemSets ?? []).forEach((s) => collect(s.createdById));
   manifest.songNotes.forEach((n) => collect(n.userId));
+  manifest.stageTracks?.forEach((s) => collect(s.userId));
   manifest.practiceLoops.forEach((p) => collect(p.createdById));
   manifest.songVotes.forEach((v) => collect(v.userId));
   manifest.setlistNotes.forEach((n) => collect(n.userId));
@@ -493,6 +494,7 @@ async function createBandFromManifest(
         mimeType: f.mimeType,
         size: f.size,
         visibility: f.visibility as FileVisibility,
+        forStage: f.forStage ?? false,
         createdAt: new Date(f.createdAt),
         uploadedById: remapUser(f.uploadedById),
       },
@@ -545,6 +547,17 @@ async function createBandFromManifest(
       },
     });
     inc(rowCounts, "songNotes");
+  }
+  for (const s of manifest.stageTracks ?? []) {
+    const songId = songIdMap.get(s.songId);
+    if (!songId || !existingUserIds.has(s.userId)) {
+      inc(droppedRows, "stageTracks");
+      continue;
+    }
+    await tx.stageTrack.create({
+      data: { songId, userId: s.userId, trackName: s.trackName, trackIndex: s.trackIndex },
+    });
+    inc(rowCounts, "stageTracks");
   }
   for (const p of manifest.practiceLoops) {
     const songId = songIdMap.get(p.songId);

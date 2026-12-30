@@ -13,7 +13,8 @@
  *   uploads/avatars|bands|songs/...   oeffentliche Bilder (public/uploads)
  *
  * Nicht enthalten: storage/backups (sonst enthielte jedes Backup alle
- * vorherigen), storage/tmp-import, storage/pending-restore und die .env
+ * vorherigen), storage/sound-packs (jederzeit neu ladbar), storage/tmp-import,
+ * storage/pending-restore und die .env
  * (AUTH_SECRET, SMTP-Zugangsdaten).
  */
 import { createWriteStream } from "node:fs";

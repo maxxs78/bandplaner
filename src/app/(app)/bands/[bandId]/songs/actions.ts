@@ -20,6 +20,7 @@ import { stemStorageKeys } from "@/lib/stems";
 import type { ImageFormState } from "@/components/image-upload-form";
 import { previewAudioMetadata, previewStoredAudioMetadata, type AudioMetadataPreview } from "@/lib/audio-metadata";
 import { isPlayableAudio } from "@/lib/media";
+import { stageCandidates } from "@/lib/score/stage-file";
 import { getEnabledFeatures } from "@/lib/features";
 import { isValidBpm, toStoredClickSettings } from "@/lib/metronome";
 import {
@@ -537,10 +538,28 @@ export async function updateSongFileAction(
 
   await prisma.songFile.update({
     where: { id: fileId },
-    data: { filename, visibility: data.visibility as FileVisibility },
+    data: {
+      filename,
+      visibility: data.visibility as FileVisibility,
+      // Auf der Buehne gelten nur Dateien, die alle sehen.
+      ...(data.visibility === "PRIVATE" && { forStage: false }),
+    },
   });
   revalidatePath(`/bands/${bandId}/songs/${songId}`);
   revalidatePath(`/bands/${bandId}/files`);
+}
+
+/** Legt fest, welche Notendatei des Songs Metronom und Buehnenanzeige verwenden. */
+export async function setStageFileAction(bandId: string, songId: string, fileId: string) {
+  const { can } = await requireMembership(bandId);
+  if (!can("songs", "EDIT")) return;
+  const file = await prisma.songFile.findFirst({ where: { id: fileId, songId, song: { bandId } } });
+  if (!file || stageCandidates([file]).length === 0) return;
+  await prisma.$transaction([
+    prisma.songFile.updateMany({ where: { songId, forStage: true }, data: { forStage: false } }),
+    prisma.songFile.update({ where: { id: fileId }, data: { forStage: true } }),
+  ]);
+  revalidatePath(`/bands/${bandId}/songs/${songId}`);
 }
 
 export async function addSongLinkAction(

@@ -13,6 +13,13 @@ import {
 import { logServerEvent } from "@/lib/server-log";
 import { describeSettingsChange } from "@/lib/server-log-events";
 import { ensureVapidKeys } from "@/lib/push";
+import {
+  deleteSoundPack,
+  getSoundPackStatus,
+  hasHighSoundPack,
+  startSoundPackDownload,
+  type SoundPackStatus,
+} from "@/lib/sound-pack";
 
 export type AdminFormState = { error?: string; success?: string } | undefined;
 
@@ -108,4 +115,29 @@ export async function saveServerAdminSettingsAction(
   // Das Manifest wird im Root-Layout verlinkt.
   revalidatePath("/", "layout");
   return { success: t("saved") };
+}
+
+export async function getSoundPackStatusAction(): Promise<SoundPackStatus> {
+  await requireServerAdmin();
+  return getSoundPackStatus();
+}
+
+/** Startet das Laden; den Fortschritt liefert getSoundPackStatusAction. */
+export async function downloadSoundPackAction(): Promise<SoundPackStatus> {
+  const user = await requireServerAdmin();
+  if (!(await hasHighSoundPack())) {
+    startSoundPackDownload(() =>
+      logServerEvent({ event: "SETTINGS_CHANGED", actorId: user.id, detail: "highSoundPack=true" })
+    );
+  }
+  return getSoundPackStatus();
+}
+
+export async function deleteSoundPackAction(): Promise<SoundPackStatus> {
+  const user = await requireServerAdmin();
+  if (await hasHighSoundPack()) {
+    await deleteSoundPack();
+    await logServerEvent({ event: "SETTINGS_CHANGED", actorId: user.id, detail: "highSoundPack=false" });
+  }
+  return getSoundPackStatus();
 }

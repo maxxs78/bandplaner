@@ -21,6 +21,7 @@ import { Waveform } from "@/components/practice/waveform";
 import { Button } from "@/components/ui/button";
 import { Label, Select } from "@/components/ui/input";
 import { createScoreEngine } from "@/lib/score/alphatab-engine";
+import { SOUND_PACKS } from "@/lib/score/alphatab-library";
 import type {
   ScoreBarRange,
   ScoreDisplay,
@@ -41,10 +42,6 @@ const ZOOMS = [0.7, 0.85, 1, 1.25, 1.5];
 const VIEWS: View[] = ["both", "tabs", "notes"];
 const LAYOUTS: ScoreLayout[] = ["page", "horizontal"];
 const SOURCES: ScoreSource[] = ["audio", "both", "synth"];
-const SOUND_PACKS = {
-  simple: "/vendor/alphatab/soundfont/sonivox.sf3",
-  standard: "/vendor/alphatab/soundfont/default.sf3",
-} as const;
 type SoundPack = keyof typeof SOUND_PACKS;
 
 const PREFS_KEY = "bandplaner-score";
@@ -55,7 +52,7 @@ type Prefs = Omit<ScoreDisplay, "dark"> & {
   lightPaper: boolean;
 };
 
-function readPrefs(): Prefs {
+function readPrefs(highSounds: boolean): Prefs {
   let stored: Partial<Prefs> = {};
   try {
     stored = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") ?? {};
@@ -66,7 +63,8 @@ function readPrefs(): Prefs {
     view: VIEWS.find((v) => v === stored.view) ?? "both",
     layout: LAYOUTS.find((l) => l === stored.layout) ?? "page",
     zoom: ZOOMS.find((z) => z === stored.zoom) ?? (window.innerWidth < 640 ? 0.85 : 1),
-    soundPack: stored.soundPack === "simple" ? "simple" : "standard",
+    soundPack:
+      stored.soundPack === "simple" || (stored.soundPack === "high" && highSounds) ? stored.soundPack : "standard",
     waveform: stored.waveform === true,
     lightPaper: stored.lightPaper === true,
   };
@@ -126,6 +124,7 @@ export function ScorePractice({
   fileId,
   fileUrl,
   sections,
+  highSounds,
   saveSectionAction,
   deleteSectionAction,
 }: {
@@ -133,6 +132,8 @@ export function ScorePractice({
   fileId: string;
   fileUrl: string;
   sections: Section[];
+  /** Klangpaket "Hohe Qualitaet" liegt auf dem Server. */
+  highSounds: boolean;
   saveSectionAction: (input: { name: string; startBar: number; endBar: number }) => Promise<ActionResult>;
   deleteSectionAction: (id: string) => Promise<ActionResult>;
 }) {
@@ -149,7 +150,7 @@ export function ScorePractice({
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState<ScorePosition>({ timeMs: 0, endMs: 0, tick: 0, endTick: 1 });
   const [dragTick, setDragTick] = useState<number | null>(null);
-  const [prefs, setPrefs] = useState(readPrefs);
+  const [prefs, setPrefs] = useState(() => readPrefs(highSounds));
   const [soundState, setSoundState] = useState<"loading" | "ready" | "error">("loading");
   const [source, setSource] = useState<ScoreSource>("synth");
   const [speed, setSpeed] = useState(1);
@@ -469,6 +470,7 @@ export function ScorePractice({
                 >
                   <option value="simple">{t("soundPacks.simple")}</option>
                   <option value="standard">{t("soundPacks.standard")}</option>
+                  {highSounds && <option value="high">{t("soundPacks.high")}</option>}
                 </Select>
               </div>
             </div>

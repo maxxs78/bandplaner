@@ -1,11 +1,14 @@
+import { pickStageFile } from "@/lib/score/stage-file";
+import type { StemRole } from "@/lib/stem-roles";
+import type { SongFile } from "@/generated/prisma/client";
 import { computeSetlistNumbers, type SetlistItemKind } from "@/lib/setlist-items";
 
 /**
- * Datenpaket der Buehnenseite. In sich geschlossen: Einmal geladen, braucht die
- * Seite keine Verbindung mehr. Die Versionsnummer ist fuer eine spaetere
+ * Datenpaket der Buehnenseite. Einmal geladen, braucht die Seite keine Verbindung
+ * mehr; Notendateien holt sie dafuer gleich nach dem Oeffnen. Die Versionsnummer ist fuer eine spaetere
  * Offline-Speicherung bzw. App gedacht, die aeltere Pakete erkennen muss.
  */
-export const STAGE_PACKET_VERSION = 1;
+export const STAGE_PACKET_VERSION = 2;
 
 export type StageStation = {
   id: string;
@@ -22,12 +25,17 @@ export type StageStation = {
 };
 
 export type StageSong = {
+  id: string;
   bpm: number | null;
   timeSignature: string | null;
   clickPattern: string | null;
   clickSubdivision: number | null;
   clickBeatUnit: string | null;
   countInBeats: number | null;
+  /** Adresse der Notendatei fuer Schlagzeug und Notenband. */
+  scoreUrl: string | null;
+  /** Gespeicherte Spur der Person. */
+  track: { name: string; index: number } | null;
 };
 
 export type StagePacket = {
@@ -35,18 +43,41 @@ export type StagePacket = {
   title: string;
   backHref: string;
   stations: StageStation[];
+  /** Instrumente der Person, zur Vorbelegung ihrer Spur. */
+  instruments: StemRole[];
 };
 
-type SongInput = StageSong & { title: string; key: string | null; playedKey: string | null };
+/** Zusaetzlich zu laden, damit Schlagzeug und Notenband verfuegbar sind. */
+export const stageSongInclude = (userId: string) => ({
+  files: {
+    where: { visibility: "BAND" as const },
+    select: { id: true, filename: true, visibility: true, forStage: true, createdAt: true },
+  },
+  stageTracks: { where: { userId }, select: { trackName: true, trackIndex: true } },
+});
 
-export function toStageSong(song: SongInput): StageSong {
+type SongInput = Omit<StageSong, "scoreUrl" | "track"> & {
+  title: string;
+  key: string | null;
+  playedKey: string | null;
+  files: Pick<SongFile, "id" | "filename" | "visibility" | "forStage" | "createdAt">[];
+  stageTracks: { trackName: string; trackIndex: number }[];
+};
+
+/** withScores: Noten gehoeren zum Medienplayer der Band. */
+export function toStageSong(song: SongInput, withScores: boolean): StageSong {
+  const file = withScores ? pickStageFile(song.files) : null;
+  const [track] = song.stageTracks;
   return {
+    id: song.id,
     bpm: song.bpm,
     timeSignature: song.timeSignature,
     clickPattern: song.clickPattern,
     clickSubdivision: song.clickSubdivision,
     clickBeatUnit: song.clickBeatUnit,
     countInBeats: song.countInBeats,
+    scoreUrl: file && `/api/song-files/${file.id}`,
+    track: track ? { name: track.trackName, index: track.trackIndex } : null,
   };
 }
 
@@ -60,7 +91,8 @@ export function buildStations(
     segueToNext: boolean;
     song: SongInput | null;
     note: string | null;
-  }[]
+  }[],
+  withScores: boolean
 ): StageStation[] {
   const numbers = computeSetlistNumbers(items);
   const stations: StageStation[] = [];
@@ -81,7 +113,7 @@ export function buildStations(
       key: item.song ? (item.song.playedKey ?? item.song.key) : null,
       note: item.note?.trim() || null,
       segueToNext: item.segueToNext && (next?.kind === "SONG" || next?.kind === "CUSTOM"),
-      song: item.song ? toStageSong(item.song) : null,
+      song: item.song ? toStageSong(item.song, withScores) : null,
     });
     section = null;
   });

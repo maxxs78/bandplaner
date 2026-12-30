@@ -1,6 +1,6 @@
 # Umsetzungsplan: Notenanzeige (Guitar Pro) und Mehrspur (Stems)
 
-Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind die Stufen 1 bis 4. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
+Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind alle sieben Stufen. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
 
 ## 1. Entscheidungen (30. Dezember 2026)
 
@@ -117,9 +117,9 @@ Jede Stufe ist einzeln nutzbar und auslieferbar. Neue Module sind zunächst aus,
   - Das Kontingent von 2 GB je Band wird beim Hochladen von Songdateien nicht geprüft, nur bei Banddateien. *Behoben.*
 - **Speicherplatz pro Band einstellbar** (nachträglich gewünscht, vor allem für die Stems): in der Server-Administration unter „Einstellungen & Konten“, 1 bis 1000 GB, Standard 2 GB, gleich für alle Bands. Stems zählen ab Stufe 3 mit.
 
-### Stufe 2: Notenanzeige (umgesetzt am 30.12.2026, zwei Punkte offen)
+### Stufe 2: Notenanzeige (umgesetzt am 30.12.2026, Gerätetest offen)
 
-Offen sind das Klangpaket „Hohe Qualität“ (5.3) und der Test auf echten Geräten. Zusätzlich umgesetzt: Schleife über Taktnummern, weil sich Takte auf dem Touchscreen nicht durch Ziehen markieren lassen; hochgeladene Dateien werden nur noch mit einem aus der Endung abgeleiteten, sicheren Typ ausgeliefert; Audio-Symbol an Dateien mit Originalaufnahme; Tonquelle in der Bedienleiste („Künstlich“ heißt jetzt „MIDI“); Tonhöhe einstellbar.
+Das Klangpaket „Hohe Qualität“ (5.3) kam nachträglich dazu. Zusätzlich umgesetzt: Schleife über Taktnummern, weil sich Takte auf dem Touchscreen nicht durch Ziehen markieren lassen; hochgeladene Dateien werden nur noch mit einem aus der Endung abgeleiteten, sicheren Typ ausgeliefert; Audio-Symbol an Dateien mit Originalaufnahme; Tonquelle in der Bedienleiste („Künstlich“ heißt jetzt „MIDI“); Tonhöhe einstellbar.
 
 - Übungsmodus und Notenanzeige sind auf einer Seite zusammengelegt, ein eigener Schalter entfällt. Datenbank: `PracticeLoop` mit Takten, `SongFile.hasAudio`.
 - Upload um `.musicxml`, `.mxl`, `.xml`, `.capx` erweitern.
@@ -160,20 +160,26 @@ Abweichend vom Plan: Aufnahmen dürfen höchstens 15 Minuten lang sein, weil all
 - Lizenzhinweis, Download und Aufbewahrung der Modelle im Browser nach 5.2. Die Modelldateien werden auf eine feste Fassung und Prüfsumme festgelegt, die Prüfsumme wird nach dem Laden kontrolliert.
 - Datenschutz: Abruf bei Hugging Face in Abschnitt 6.2 der Spezifikation ergänzen.
 
-### Stufe 5: Schlagzeugspur im Metronom
+### Stufe 5: Schlagzeugspur im Metronom (umgesetzt am 30.12.2026, Gerätetest offen)
+
+Abweichend von `stage-test` spielt auf der Bühne nicht der Player von alphaTab. alphaTab liefert nur den Ablauf der Datei und einmalig die Schlagzeugklänge; das vorhandene Metronom spielt sie auf seiner eigenen Uhr. So wirken Tempoänderungen sofort, Klickklang und Betonung bleiben erhalten. Am Ende des Songs hält das Metronom an. Zählt eine Datei doppelt oder halb so schnell wie der Song (z. B. 190 statt 96 BPM), läuft sie im Tempo des Songs und zählt wie in der Datei.
 
 - Klangauswahl nach 2.3 für Song-Metronom und Bühne, Logik aus `stage-test`. Benötigt Stufe 2.
 - Für die Bühne werden alle Notendateien der Setliste vorab geladen, damit sie ohne Verbindung weiterläuft.
 
-### Stufe 6: Eigene Spur auf der Bühne
+### Stufe 6: Eigene Spur auf der Bühne (umgesetzt am 30.12.2026, Gerätetest offen)
+
+Auf Handys im Querformat wird das Notenband verkleinert, damit es in die Höhe passt. Offen ist „Eigene Spur mithören“ aus der Spezifikation; es war in 2.3 nicht vorgesehen.
 
 - Notenband nach 2.3, Vorbelegung aus der Bandrolle. Benötigt Stufe 5, für die Vorbelegung auch Stufe 3.
 - Songs ohne Notendatei behalten die heutige Anzeige.
 
-### Stufe 7: Ansage der Songteile
+### Stufe 7: Ansage der Songteile (umgesetzt am 30.12.2026, Gerätetest offen)
+
+Die Ansagen laufen wie Klick und Schlagzeug auf der Uhr des Metronoms, die Zahlen liegen dadurch genau auf der Eins. Die Stimme lädt erst nach einem Tipp, danach entstehen die Ansagen für alle Songs der Setliste vorab und bleiben im Browser gespeichert. Gespeichert wird in IndexedDB, weil andere Browserspeicher ohne HTTPS fehlen; ohne HTTPS wird nach dem Laden nur die Dateigröße geprüft, nicht die Prüfsumme.
 
 - Nach 2.3. Benötigt Stufe 5.
-- Offen: Verständlichkeit im Proberaum. Je Sprache lädt das Gerät einmalig etwa 95 MB.
+- Offen: Verständlichkeit im Proberaum. Je Stimme lädt das Gerät einmalig 63 MB von Hugging Face, dazu einmal rund 35 MB vom eigenen Server.
 
 **Nicht enthalten:** die synchrone Bühnenanzeige auf mehreren Geräten. Sie ist noch nicht erprobt und wird eigens geplant.
 
@@ -201,8 +207,9 @@ Bandplaner steht unter AGPL-3.0. Die folgende Einschätzung beruht auf den Lizen
 | **Demucs-Modelldaten** | Trennung | **ungeklärt** | siehe 5.2 |
 | wasm-media-encoders 0.7.0 | MP3 | MIT | Lizenztext beilegen |
 | darin: LAME | MP3 | LGPL-2.0 oder neuer | Als eigene, austauschbare Datei ausliefern, Lizenztext beilegen, Link auf den passenden Quellcode. Das Paket nennt LAME in seiner Lizenzangabe nicht. |
-| Piper, eSpeak NG | Ansage | MIT, GPL-3.0 oder neuer | Mit AGPL-3.0 vereinbar. Lizenztexte und Quellcode-Links. |
-| Stimmen Thorsten, LJ Speech | Ansage | CC0, gemeinfrei | Freiwillige Nennung |
+| Piper, eSpeak NG (piper-wasm 1.0.0) | Ansage | MIT, GPL-3.0 oder neuer; das Paket nennt nur MIT | Mit AGPL-3.0 vereinbar. Lizenztexte und Quellcode-Links. |
+| Stimmen Thorsten, LJ Speech, Bryce | Ansage | CC0, gemeinfrei | Freiwillige Nennung |
+| Stimme Kerstin | Ansage | CC0; Grundstimme Hi-Fi TTS (NVIDIA) CC BY 4.0 | Grundstimme nennen (Lizenzseite) |
 
 **alphaTab plant einen Lizenzwechsel:** Eine [künftige Version](https://alphatab.net/docs/attribution) soll unter eine Lizenz mit Pflicht zur Namensnennung gestellt werden, Favorit ist CPAL-1.0. Termin und Lizenz stehen noch nicht fest. Die Free Software Foundation stuft CPAL als unvereinbar mit der GPL ein, das dürfte auch die AGPL betreffen. Deshalb gilt: **Vor jedem Umstieg auf eine neuere Version wird deren Lizenz geprüft, erst danach wird entschieden.** Eine dauerhafte Festlegung auf 1.10.0 ist das nicht. Damit keine Version ungeprüft hereinkommt, steht in `package.json` die genaue Versionsnummer, ohne automatische Updates. Passt die neue Lizenz nicht, bleibt 1.10.0 weiter unter MPL-2.0 nutzbar. Korrekturen gibt es dafür dann voraussichtlich keine mehr, die MPL erlaubt aber, sie selbst zu pflegen.
 
@@ -240,6 +247,8 @@ Ein Restrisiko bleibt bei der Person, die trennt. „Spuren hochladen“ ist der
 ### 5.3 Klangpaket „Hohe Qualität“
 
 Die Testseite lädt es von der Demoseite von alphaTab. Für die Anwendung ist das keine verlässliche Quelle, und 75 MB in jedem Image wären unnötig. Vorschlag: Die Datei liegt als Anhang im eigenen GitHub-Repository, CC BY 3.0 erlaubt das mit Namensnennung. Ein Server-Admin lädt sie unter **Server-Administration → Einstellungen & Konten** einmalig auf den Server. Erst dann ist sie auf der Notenseite wählbar.
+
+Umgesetzt am 30.12.2026. Der Server lädt im Hintergrund und prüft die Datei anhand einer festen Prüfsumme. **Offen:** Die Datei liegt noch nicht im eigenen Repository (vorgesehen: Anhang `Alex-GM.v1.3.sf3` am Tag `klangpaket-1`). Bis dahin greift die Ersatzquelle, die Demoseite von alphaTab.
 
 ### 5.4 Die Lizenzseite
 

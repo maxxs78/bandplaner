@@ -63,6 +63,30 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
   empty stems, download stems and mixes, then save them for the band. The AI model
   (Demucs, 126 or 285 MB) is not part of Bandplaner: after a license note, the browser
   loads it directly from Hugging Face, checks it against a fixed checksum and keeps it.
+- **Drums instead of the click** – if a song has a score file with a drum track, the
+  metronome on the song page and the stage display can play it: *drums with click where
+  the drums pause*, *drums only* or *both*, with its own volume. It follows the song's
+  tempo; time signature changes and song sections come from the file, and the metronome
+  stops at the end of the song. The click remains the default. Requires the
+  *Metronome* and *Media player* modules.
+- **Your own part on stage** – the stage display can show your track as moving sheet
+  music and/or tabs below the beat, with section, bar number and the next section. Size
+  and bar width are remembered per device, the track per song and account; it is
+  preselected from your lineup role. The score files of a setlist are loaded in advance,
+  so the display keeps working without a connection.
+- **"High quality" sound pack** – server admins can download a more realistic sound pack
+  (75 MB, Alex's GM 1.3) to the server once under *Server administration → Settings &
+  accounts*. It can then be chosen in practice mode for score files.
+- **Spoken section announcements** – the stage display can announce the next song section
+  in German or English and count down the last three bars ("Chorus in", "3", "2", "1").
+  The sections come from the score file. Off by default. Choose a male or female voice
+  for each language. The free Piper voice (63 MB each) is
+  downloaded from Hugging Face once per device, only after a tap; the announcements are
+  then created on the device and also work without a connection.
+- If a song has several score files, *Use for metronome and stage* in the "⋯" menu picks
+  the one to use; otherwise it is the newest one visible to the band.
+- The song list shows at a glance which songs have audio files, score files and stems.
+  Recordings embedded in a score file count as audio.
 
 ### Changed
 

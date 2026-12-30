@@ -1,4 +1,4 @@
-import { FileAudio, FileMusic, FileText, Lock, Users } from "lucide-react";
+import { FileAudio, FileMusic, FileText, Lock, Metronome, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SongAudioPlayer } from "@/components/song-audio-player";
 import { ScoreAudioBadge } from "@/components/score-audio-badge";
@@ -9,6 +9,7 @@ import { isScoreFile, practiceHref } from "@/lib/score/files";
 import { FileActionsMenu } from "@/components/file-actions-menu";
 import {
   deleteSongFileAction,
+  setStageFileAction,
   updateSongFileAction,
 } from "@/app/(app)/bands/[bandId]/songs/actions";
 import { deleteStemsAction } from "@/app/(app)/bands/[bandId]/songs/stem-actions";
@@ -45,6 +46,7 @@ export function SongFileList({
   isAdmin,
   playerEnabled,
   audioFileIds,
+  stageFileId,
   canManageSong = false,
   stems = null,
   stemsEnabled = false,
@@ -59,6 +61,8 @@ export function SongFileList({
   playerEnabled: boolean;
   /** Notendateien mit enthaltener Originalaufnahme. */
   audioFileIds?: Set<string>;
+  /** Notendatei fuer Metronom und Buehne; nur gesetzt, wenn mehrere in Frage kommen. */
+  stageFileId?: string;
   canManageSong?: boolean;
   /** Getrennte Spuren des Songs und die Datei, zu der sie gehoeren (auch bei abgeschalteter Mehrspur). */
   stems?: { fileId: string; filename: string; count: number } | null;
@@ -81,6 +85,12 @@ export function SongFileList({
         const ownStems = stems?.fileId === file.id ? stems : null;
         const isAudio = isPlayableAudio(file.filename, file.mimeType);
         const showPlayer = playerEnabled && isAudio;
+        const canSetStage =
+          canManageSong &&
+          stageFileId !== undefined &&
+          file.id !== stageFileId &&
+          file.visibility === "BAND" &&
+          isScoreFile(file.filename);
         const canManageOwnStems = canManageStems && isAudio && file.visibility === "BAND";
         return (
           <div key={file.id} className="rounded-lg border border-border px-3 py-2">
@@ -97,6 +107,15 @@ export function SongFileList({
               {file.filename}
             </a>
             {audioFileIds?.has(file.id) && <ScoreAudioBadge />}
+            {file.id === stageFileId && (
+              <span
+                className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-muted"
+                title={t("stageFileTitle")}
+              >
+                <Metronome className="h-3 w-3" aria-hidden />
+                {t("stageFile")}
+              </span>
+            )}
             {stemsEnabled && ownStems && <StemBadge count={ownStems.count} />}
             <span className="shrink-0 text-xs text-muted">{formatSize(file.size)}</span>
             <span
@@ -122,7 +141,7 @@ export function SongFileList({
             {playerEnabled && isScoreFile(file.filename) && (
               <ScoreLink href={practiceHref(bandId, songId, file.id)} filename={file.filename} />
             )}
-            {(canDelete || canManageOwnStems) && (
+            {(canDelete || canManageOwnStems || canSetStage) && (
               <FileActionsMenu
                 filename={file.filename}
                 edit={canDelete ? {
@@ -148,6 +167,11 @@ export function SongFileList({
                             }
                           : undefined,
                       }
+                    : undefined
+                }
+                stage={
+                  canSetStage
+                    ? { label: t("useForStage"), action: setStageFileAction.bind(null, bandId, songId, file.id) }
                     : undefined
                 }
                 remove={canDelete ? {

@@ -6,6 +6,7 @@ import {
   MAX_BAND_STORAGE_QUOTA_GB,
   MIN_BAND_STORAGE_QUOTA_GB,
 } from "@/lib/server-settings";
+import { getSoundPackStatus } from "@/lib/sound-pack";
 import { ServerAdminForm } from "@/components/admin/server-admin-form";
 import { saveServerAdminSettingsAction } from "./actions";
 
@@ -14,8 +15,9 @@ export default async function AdminPage() {
   const t = await getTranslations("admin");
   const format = await getFormatter();
 
-  const [settings, users] = await Promise.all([
+  const [settings, soundPack, users] = await Promise.all([
     getServerSettings(),
+    getSoundPackStatus(),
     prisma.user.findMany({
       orderBy: { createdAt: "asc" },
       select: {
@@ -37,6 +39,7 @@ export default async function AdminPage() {
       initialQuotaGb={settings.bandStorageQuotaGb}
       quotaRange={{ min: MIN_BAND_STORAGE_QUOTA_GB, max: MAX_BAND_STORAGE_QUOTA_GB }}
       initialApp={{ pwaEnabled: settings.pwaEnabled, pushEnabled: settings.pushEnabled }}
+      soundPack={soundPack}
       users={users.map((u) => ({
         id: u.id,
         name: u.name,

@@ -6,6 +6,7 @@ import { isPlayableAudio } from "@/lib/media";
 import { prisma } from "@/lib/prisma";
 import { canSeeSongFile } from "@/lib/song-file-access";
 import { isScoreFile, practiceHref } from "@/lib/score/files";
+import { hasHighSoundPack } from "@/lib/sound-pack";
 import { ownStemRoles, toOwnStemLevel } from "@/lib/stem-roles";
 import {
   deletePracticeLoopAction,
@@ -91,7 +92,9 @@ export default async function PracticePage({
     : [[], null];
 
   // Beim Wechsel der Datei beginnt die Ansicht von vorn (key).
-  if (isScoreFile(file.filename)) return <ScorePracticeLoader key={file.id} {...common} />;
+  if (isScoreFile(file.filename)) {
+    return <ScorePracticeLoader key={file.id} {...common} highSounds={await hasHighSoundPack()} />;
+  }
   return (
     <AudioPracticeLoader
       key={file.id}

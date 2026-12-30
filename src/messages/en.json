@@ -42,7 +42,72 @@
     "reload": "Reload",
     "reloadHint": "Fetches changes to the setlist. The click stops when you do this.",
     "reloadError": "Server not reachable or login expired. The loaded setlist stays usable.",
-    "leaveOffline": "You are offline. Without a connection you can’t open the setlist again afterwards. Close anyway?"
+    "leaveOffline": "You are offline. Without a connection you can’t open the setlist again afterwards. Close anyway?",
+    "score": {
+      "mode": "Keep time with",
+      "modes": {
+        "click": "Click",
+        "drums": "Drums, click while the drums rest",
+        "drumsOnly": "Drums only",
+        "both": "Drums and click"
+      },
+      "drumVolume": "Drum volume",
+      "strip": "My part",
+      "stripViews": {
+        "off": "Off",
+        "tabs": "Tabs",
+        "notes": "Notation",
+        "both": "Notation and tabs"
+      },
+      "track": "Track in “{title}”",
+      "trackNumber": "Track {number}",
+      "noScore": "This song has no notation file.",
+      "zoom": "Notation size",
+      "barWidth": "Bar width",
+      "barWidths": {
+        "original": "Original (by note density)",
+        "even": "Even (steady scrolling)"
+      },
+      "bar": "Bar {bar} / {total}",
+      "nextSection": "Next: {name} in {bars, plural, one {# bar} other {# bars}}",
+      "loading": "Loading notation files: {done} of {total}",
+      "loadingDrums": "Preparing the drum sounds …",
+      "failed": "{count, plural, one {One notation file} other {# notation files}} could not be loaded. The click is used there.",
+      "drumsFailed": "The drum sounds could not be loaded; the click is used instead.",
+      "retry": "Try again",
+      "noDrums": "The notation file contains no drums; the click is used.",
+      "otherTempo": "The notation file says {file} BPM; it plays at {song} BPM.",
+      "otherTimeSignature": "The notation file starts in {file}, the song says {song}. The bars of the file apply.",
+      "stripFailed": "The notation could not be displayed.",
+      "otherCounting": "The notation file counts at {file} instead of {song} BPM. It plays at the song's tempo and counts like the file.",
+      "trackHint": "Remembered for this song in your account.",
+      "credit": "Notation: alphaTab"
+    },
+    "announce": {
+      "label": "Announce song section",
+      "languages": {
+        "off": "Off",
+        "de": "German",
+        "en": "English"
+      },
+      "volume": "Announcement volume",
+      "ready": "Announcements are ready and also work without a connection.",
+      "noSections": "The score files contain no section markers, so nothing is announced.",
+      "needsVoice": "The voice for the announcements is still missing.",
+      "source": "Download the voice “{name}” (Piper) once: {size} MB from <link>Hugging Face</link> (USA), plus about 35 MB from this server the first time. The provider sees your IP address. The announcements are then created on this device.",
+      "load": "Download voice",
+      "downloading": "Downloading voice … {percent} %",
+      "speaking": "Creating announcements … {done} of {total}",
+      "failed": "The announcements could not be fully prepared.",
+      "retry": "Try again",
+      "remove": "Delete voice from this device",
+      "removeHint": "Announcements already created are kept.",
+      "voice": "Voice",
+      "genders": {
+        "male": "{name} (male)",
+        "female": "{name} (female)"
+      }
+    }
   },
   "common": {
     "appName": "Bandplaner",
@@ -161,15 +226,19 @@
       "geist": "The app's typeface",
       "mp3Encoder": "Multitrack: convert stems and mixes to MP3",
       "lame": "Multitrack: MP3 encoder, contained in wasm-media-encoders",
-      "onnxRuntime": "Multitrack: separate recordings into stems on the graphics card",
-      "demucs": "Multitrack: processing before and after the model, without model data"
+      "onnxRuntime": "Multitrack: separate recordings into stems on the graphics card, and speak the stage announcements",
+      "demucs": "Multitrack: processing before and after the model, without model data",
+      "piper": "Pronunciation for the stage announcements",
+      "espeak": "Pronunciation rules, included in piper-wasm",
+      "alexGm": "Sheet music viewer: “High quality” sound pack; samples converted to Ogg Vorbis to reduce size"
     },
     "othersTitle": "All other packages",
     "othersHint": "Generated automatically from the installed packages.",
     "showOthers": "Show {count} packages",
     "listMissing": "The package list is missing in this installation. It is created when running npm install.",
     "thirdPartyNotices": "Third-party notices",
-    "notIncludedTitle": "Not included"
+    "notIncludedTitle": "Not included",
+    "voicesHint": "The voices for the stage announcements are also downloaded by the browser directly from the provider, only after a tap."
   },
   "practice": {
     "file": "File",
@@ -218,7 +287,8 @@
     "soundPack": "Sound pack",
     "soundPacks": {
       "simple": "Simple (1 MB)",
-      "standard": "Standard (4 MB)"
+      "standard": "Standard (4 MB)",
+      "high": "High quality (75 MB)"
     },
     "source": "Sound source",
     "sources": {
@@ -858,7 +928,8 @@
       "countIn": "Count in",
       "accentVolume": "Accent volume",
       "normalVolume": "Normal volume",
-      "subVolume": "Subdivision volume"
+      "subVolume": "Subdivision volume",
+      "tempoFromScore": "No tempo set. The tempo of the notation file applies: {bpm} BPM."
     },
     "fileList": {
       "noFiles": "No files uploaded yet.",
@@ -866,7 +937,10 @@
       "uploadedByBand": "Visible to the band · uploaded by {name}",
       "deleteConfirm": "Really delete this file?",
       "uploadedByPrivateUnknown": "Private",
-      "uploadedByBandUnknown": "Visible to the band"
+      "uploadedByBandUnknown": "Visible to the band",
+      "stageFile": "For metronome and stage",
+      "stageFileTitle": "Drums and notation for the metronome and stage display come from this file.",
+      "useForStage": "Use for metronome and stage"
     },
     "audioPlayer": {
       "unsupported": "Your browser can't play this audio file.",
@@ -938,6 +1012,11 @@
       "proposalSubject": "New song proposal: {title}",
       "proposalBody": "{name} is proposing a new song:\n\n{title}{artistSuffix}\n\nYou can vote on it.",
       "noPermission": "You don't have permission to do this."
+    },
+    "fileBadges": {
+      "audio": "{count, plural, one {# audio file} other {# audio files}}",
+      "score": "{count, plural, one {# score file} other {# score files}}",
+      "embeddedAudio": "Recording in the score file"
     }
   },
   "practicePlayer": {
@@ -1948,7 +2027,8 @@
         "bandStorageQuotaGb": "Storage per band",
         "pwaEnabled": "Installation as an app",
         "pushEnabled": "Push notifications",
-        "updateCheckEnabled": "Automatic update check"
+        "updateCheckEnabled": "Automatic update check",
+        "highSoundPack": "“High quality” sound pack"
       },
       "reasons": {
         "wrong_password": "Wrong password",
@@ -2140,6 +2220,18 @@
         "migrations": "The container restarts, migrates the database and is reachable again after about a minute.",
         "rollback": "To go back: set {image}:{version}, restart and restore the backup under Backups."
       }
+    },
+    "soundPack": {
+      "title": "“High quality” sound pack",
+      "hint": "More realistic instruments for score files in practice mode. The server downloads the pack once (75 MB); after that all bands can choose it.",
+      "missing": "Not downloaded yet.",
+      "installed": "Available on the server. Choose it in practice mode for score files under “Sound pack”.",
+      "loading": "Downloading … {percent} %",
+      "failed": "The download failed. Check the server's internet connection and try again.",
+      "deleteFailed": "The pack could not be deleted.",
+      "download": "Download to the server",
+      "delete": "Delete from the server",
+      "source": "Alex's GM 1.3 by Alex Beneventi, licence CC BY 3.0. It is fetched from GitHub, or from alphatab.net as a fallback; the provider sees the server's IP address."
     }
   },
   "stems": {

@@ -1,6 +1,6 @@
 # Funktionsspezifikation: Band-Planer-Software
 
-Version 1.31 — Stand 30.12.2026
+Version 1.32 — Stand 30.12.2026
 
 *Änderungen gegenüber Version 1.0: um bereits in der Anwendung umgesetzte Funktionen ergänzt, die in Version 1.0 noch nicht beschrieben waren — u. a. Songvorschläge mit Abstimmung (3.3), personalisierte Setlist-Kennzeichnung inkl. Bühnen-Hinweis-Icons (3.4), öffentliche Datei-Freigabelinks (3.7), Equipment-Kategorisierung und Zuständigkeiten (3.9) sowie Bandprofil/Stammdaten (3.11, neu).*
 
@@ -63,6 +63,8 @@ Version 1.31 — Stand 30.12.2026
 *Änderungen gegenüber Version 1.29: Mehrspur-Übungsmodus mit hochgeladenen Spuren umgesetzt (2.1, 3.12); die Trennung im Browser bleibt geplant.*
 
 *Änderungen gegenüber Version 1.30: Spurtrennung im Browser umgesetzt (3.12), Abruf der Modelldaten bei Hugging Face ergänzt (6.2).*
+
+*Änderungen gegenüber Version 1.31: Schlagzeugspur im Metronom sowie eigene Spur und Ansage der Songteile in der Bühnenanzeige umgesetzt (3.12), Abruf der Stimmen bei Hugging Face ergänzt (6.2); Kennzeichen für Audio- und Notendateien in der Songübersicht (3.3); Klangpaket „Hohe Qualität“ nachladbar (3.12, 6.2).*
 
 ## 1. Zweck und Zielgruppe
 
@@ -151,6 +153,7 @@ Leitprinzip: Ein ausgeschaltetes Modul verschwindet aus der Navigation, **lösch
 - Persönliche Notizen einzelner Mitglieder je Song (z. B. eigene Spielhinweise), getrennt von bandweiten Informationen. Diese persönliche Notiz kann zusätzlich eine kurze Bühnennotiz, eine Farbe sowie beliebig oft anwendbare Bühnen-Hinweis-Icons enthalten (vollständige Liste und Equipment-Verknüpfung siehe 3.4), die als Vorgabewert übernommen werden, sobald der Song einer Setlist hinzugefügt wird.
 - Optionaler, bandweit sichtbarer technischer Hinweis (für FOH/Licht/Technik) je Song, unabhängig von der persönlichen Notiz — erscheint im technischen Ablaufplan-Ausdruck der Setlist (siehe 3.4).
 - **Song-Dokumente je Song:**
+  - Die Songübersicht kennzeichnet Songs mit Audiodateien, Notendateien (Guitar Pro, MusicXML, Capella) und getrennten Spuren durch Icons. Notendateien mit eingebetteter Originalaufnahme erhalten das Audio- und das Noten-Icon (bei eingeschaltetem Medienplayer). Private Dateien anderer zählen dabei nicht, außer für Administrator:innen.
   - Audiodateien mit integriertem Player zur direkten Wiedergabe in der App (z. B. Referenzaufnahmen, Proberaum-Mitschnitte); geplante Erweiterungen des Players (Streaming-Wiedergabe, Übungsfunktionen) siehe Abschnitt 3.12.
   - Songtexte inklusive Online-Suche zum Auffinden von Texten sowie Speicherung/Export als PDF.
   - Tabulaturen/Noten inklusive Verwaltung gängiger Dateiformate (Guitar Pro, MusicXML, Capella) sowie klassischer Notenblätter/Leadsheets als PDF.
@@ -291,38 +294,35 @@ Beide Funktionen sind als unterstützende Zusatzfunktionen zu verstehen, die bes
 - **Formate:** Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML (.musicxml, .mxl, .xml) und Capella (.capx). Bei MusicXML und Capella prüft der Server beim Hochladen, ob die Datei Noten enthält. Notendateien werden immer zum Herunterladen ausgeliefert, nie im Browser ausgeführt. Dateien ohne Tabulatur werden nur als Noten gezeigt.
 - **Abschaltbar:** Noten und Player gehören zum Medienplayer. Ist er ausgeschaltet, bleiben die Dateien erhalten und lassen sich weiterhin herunterladen.
 - **Ansicht:** Spur wählbar; Tabs, Noten oder beides; Größe einstellbar; als Seite oder fortlaufend. Schlagzeug erscheint immer als Noten.
-- **Player:** Wiedergabe mit künstlichen Klängen und mitlaufender Markierung. Tempo von 50 bis 150 %, Tonhöhe bis ±12 Halbtöne (auch auf die gespielte Tonart des Songs; das Notenbild bleibt unverändert), Metronom, Einzähler, Schleife über markierte Takte (mit der Maus oder über die Taktnummern) sowie Lautstärke, Stumm und Solo je Spur. Zwei Klangpakete („Einfach“, „Standard“).
+- **Player:** Wiedergabe mit künstlichen Klängen und mitlaufender Markierung. Tempo von 50 bis 150 %, Tonhöhe bis ±12 Halbtöne (auch auf die gespielte Tonart des Songs; das Notenbild bleibt unverändert), Metronom, Einzähler, Schleife über markierte Takte (mit der Maus oder über die Taktnummern) sowie Lautstärke, Stumm und Solo je Spur. Klangpakete „Einfach“ und „Standard“, auf Wunsch „Hohe Qualität“ (siehe unten).
 - **Originalaufnahme in der Datei:** in den Dateilisten durch ein Audio-Symbol gekennzeichnet. In der Bedienleiste umschaltbar zwischen „Original“, „Beides“ und „MIDI“. Die Tonhöhe der Aufnahme ändert dieselbe Technik wie im Übungsmodus; das erfordert HTTPS. Metronom und Einzähler gibt es bei allen drei Tonquellen. Die Wellenform der Aufnahme lässt sich einblenden: Klick springt an die Stelle, Ziehen markiert Takte für die Schleife.
 - **Dunkles Design:** Das Notenblatt folgt dem Design der App und zeigt dann helle Noten auf dunklem Grund. In den Einstellungen des Übungsmodus lässt es sich je Gerät auf hell stellen.
 - **Gespeicherte Abschnitte** beziehen sich bei Noten auf Takte, bei Audiodateien auf Zeiten, und erscheinen jeweils nur dort.
 - **Grenze:** Eine getrennte Audiodatei und eine Notendatei laufen nicht synchron, es lässt sich nur zwischen ihnen wechseln.
-- **Noch offen:** Klangpaket „Hohe Qualität“ (75 MB), das die Server-Administration einmalig nachlädt.
+- **Klangpaket „Hohe Qualität“** (75 MB, Alex's GM 1.3, CC BY 3.0): wird nicht mitgeliefert. Die Server-Administration lädt es unter „Einstellungen & Konten“ einmalig auf den Server und kann es dort wieder löschen; erst dann ist es im Übungsmodus wählbar. Quelle ist GitHub, ersatzweise die Website von alphaTab, jeweils mit fester Prüfsumme. Server-Backups enthalten es nicht. Das Schlagzeug auf der Bühne nutzt weiterhin das Paket „Standard“.
 - **Technik:** Bibliothek alphaTab (MPL-2.0), Darstellung und Klang entstehen im Browser. Bibliothek, Notenschrift und Klänge liefert der Bandplaner-Server selbst aus, damit kein Abruf bei Dritten nötig ist. Der Hinweis „alphaTab.net“ im Notenbild muss sichtbar bleiben; ihn zu entfernen erfordert die Erlaubnis der Entwickler.
 - **Geprüft:** je mindestens eine Datei aller genannten Formate wird gelesen und dargestellt. Offen ist der Test auf echten Mobilgeräten.
 
-*Geplante Erweiterung:* **Schlagzeugspur statt Klick im Metronom.** Liegt am Song eine Notendatei mit Schlagzeug- oder Percussion-Spur vor, kann das Metronom diese Spur anstelle des Klicks abspielen. Machbarkeit mit einer Testseite geprüft (`stage-test/index.html`, Dezember 2026), in der Anwendung noch nicht umgesetzt.
+**Schlagzeugspur statt Klick im Metronom** (umgesetzt; benötigt die Module „Metronom“ und „Medienplayer“). Liegt am Song eine Notendatei mit Schlagzeug- oder Percussion-Spur vor, kann das Metronom sie am Song und in der Bühnenanzeige abspielen.
 
-- **Auswahl:** Klick, Schlagzeug mit Klick in Drum-Pausen, nur Schlagzeug oder beides. Der Klick in den Pausen ist nötig, weil es sonst z. B. in einem Intro ohne Schlagzeug still bliebe. Ohne Schlagzeugspur in der Datei steht nur der Klick zur Wahl.
-- **Mehrere Schlagzeugspuren** einer Datei (z. B. Drums und Drum Machine) klingen gemeinsam.
-- **Tempo und Taktart:** Das Tempo des Songs gilt auch hier, die Spur wird entsprechend schneller oder langsamer gespielt. Taktart, Taktwechsel und Tempowechsel innerhalb des Songs kommen aus der Datei. Weichen Grundtempo oder Taktart von den Songdaten ab, weist die App darauf hin.
-- **Lautstärke:** getrennte Regler für Klick und Schlagzeug in den Metronom-Einstellungen, wie die übrigen Lautstärken je Gerät gemerkt.
-- **Geltungsbereich:** Metronom am Song und Bühnenanzeige. Der bisherige Klick bleibt Standard und funktioniert weiterhin ohne Datei.
+- **Auswahl „Takt vorgeben mit“:** Klick (Standard), Schlagzeug mit Klick in Schlagzeugpausen, nur Schlagzeug oder beides, dazu eine eigene Lautstärke; je Gerät gemerkt. Ohne Schlagzeugspur steht nur der Klick zur Wahl. Mehrere Schlagzeugspuren einer Datei klingen gemeinsam.
+- **Tempo und Taktart:** Es gilt das Tempo des Songs, ohne Angabe das der Datei. Taktwechsel, Tempowechsel, Wiederholungen und Songteile kommen aus der Datei. Weichen Tempo oder Taktart ab, erscheint ein Hinweis. Zählt die Datei doppelt oder halb so schnell, läuft sie im Tempo des Songs und zählt wie in der Datei. Am Ende des Songs hält das Metronom an.
+- **Mehrere Notendateien am Song:** Es gilt die neueste für die Band sichtbare. Mit dem Recht „Songs bearbeiten“ lässt sich eine andere „Für Metronom und Bühne“ markieren.
 
-*Geplante spätere Ergänzung:* **Eigene Spur in der Bühnenanzeige.** Die Bühnenanzeige zeigt unter der Zählzeit die Spur des jeweiligen Musikers als fortlaufende Tabs oder Noten. In derselben Testseite geprüft, baut auf den beiden vorigen Erweiterungen auf.
+**Eigene Spur in der Bühnenanzeige** (umgesetzt; gleiche Voraussetzungen). Unter der Zählzeit läuft die eigene Spur als Notenband.
 
-- **Darstellung:** Die Noten laufen unter einer festen Markierung durch, dazu Songteil, Taktnummer und der nächste Songteil. Tabs, Noten, beides oder nur das Metronom; Größe einstellbar; dunkel und hell. Auf dem Handy im Querformat ist nur Platz für Tabs oder Noten.
-- **Taktbreite einstellbar:** „Original“ (Breite je nach Notendichte) oder „Gleich breit“. Bei Originalbreite läuft die Spur in breiten Takten schnell und in schmalen langsam vorbei; bei gleicher Breite bleibt die Laufgeschwindigkeit gleichmäßig. Wechselt die Taktart, richtet sich die Breite nach der Taktlänge. Die Breite muss auch für dicht notierte Takte reichen, damit Noten nicht ineinanderlaufen. Die Bibliothek unterstützt feste Taktbreiten im fortlaufenden Layout laut Dokumentation, in der Testseite ist das noch nicht erprobt.
-- **Zuordnung der Spur:** Jede Person wählt ihre Spur je Song, die Wahl wird je Benutzerkonto gemerkt. Vorbelegt wird sie aus der Bandrolle, sobald die auswählbaren Rollen des Mehrspur-Übungsmodus umgesetzt sind.
-- **Eigene Spur mithören:** Standard aus, zum Üben zuschaltbar.
-- **Vor der Umsetzung zu klären:** Setlisten mit Songs ohne Notendatei (dann bisherige Anzeige), Vorabladen aller Dateien der Setliste für den Betrieb ohne Verbindung, Auswahl der Datei bei mehreren Notendateien am Song, Laufruhe und Akkuverbrauch auf echten Tablets und Handys. Der erste Test am PC verlief gut (Drum-Pausen, Gleichlauf, Lesbarkeit); ausführlich getestet wird mit der Entwicklungsversion.
+- **Darstellung:** Tabs, Noten, beides oder aus (Standard). Die Noten laufen unter einer festen Markierung durch, dazu Songteil, Taktnummer und der nächste Songteil. Größe und Taktbreite („Original“ oder „Gleich breit“ für ruhigen Lauf) sind je Gerät einstellbar. Reicht die Höhe nicht, z. B. auf dem Handy im Querformat, wird das Band verkleinert.
+- **Zuordnung der Spur:** Die Wahl wird je Song und Benutzerkonto gemerkt, vorbelegt aus der Bandrolle.
+- **Setlisten:** Alle Notendateien werden beim Öffnen vorab geladen, danach läuft die Anzeige ohne Verbindung. Songs ohne Notendatei behalten die bisherige Anzeige.
+- **Offen:** „Eigene Spur mithören“ (Standard aus, zum Üben zuschaltbar) sowie der Test von Laufruhe und Akkuverbrauch auf echten Tablets und Handys.
 
-*Geplante spätere Ergänzung:* **Ansage des nächsten Songteils.** Das Metronom kündigt den nächsten Songteil auf Wunsch gesprochen an und zählt die Takte herunter. In der Testseite `stage-test/index.html` erprobt (Dezember 2026), in der Anwendung noch nicht umgesetzt.
+**Ansage des nächsten Songteils** (umgesetzt; gleiche Voraussetzungen, nur Bühnenanzeige). Eine Stimme kündigt den nächsten Songteil an und zählt die Takte herunter.
 
-- **Ablauf:** Zuerst der Name des nächsten Teils („Verse in“), vollständig gesprochen vor dem Countdown. Danach „3“, „2“, „1“, jeweils genau auf der Eins der letzten drei Takte. Ist der laufende Teil dafür zu kurz, beginnt der Countdown später („Verse in“, „1“) oder es wird nur der Name angesagt. Wiederholungen werden in der gespielten Reihenfolge berücksichtigt.
-- **Einstellungen:** aus (Standard), Deutsch oder Englisch, mit eigenem Lautstärkeregler. Bei deutscher Ansage werden gängige englische Bezeichnungen übersetzt (Verse → Strophe, Chorus → Refrain).
+- **Ablauf:** Zuerst der Name des nächsten Teils („Refrain in“), vollständig gesprochen vor dem Countdown. Danach „3“, „2“, „1“, jeweils auf der Eins der letzten drei Takte. Ist der laufende Teil dafür zu kurz oder ein Takt kürzer als die gesprochene Zahl, beginnt der Countdown später oder es wird nur der Name angesagt. Wiederholungen werden in der gespielten Reihenfolge berücksichtigt.
+- **Einstellungen:** aus (Standard), Deutsch oder Englisch, je Sprache mit einer männlichen oder weiblichen Stimme, mit eigener Lautstärke, je Gerät gemerkt. Bei deutscher Ansage werden gängige englische Bezeichnungen übersetzt (Verse → Strophe, Chorus → Refrain).
 - **Quelle der Songteile:** die Abschnittsmarken der Notendatei. Ohne Marken gibt es keine Ansage.
-- **Technik:** Die Ansagen entstehen vorab als Tondateien und werden wie der Klick abgespielt, in der Messung rund 0,01 Sekunden neben dem Schlag. Die Sprachausgabe des Browsers wurde erprobt und verworfen: Sie setzt ungleichmäßig ein und lässt Ansagen aus. Die Testseite erzeugt sie im Browser mit freien Piper-Stimmen (Deutsch: Thorsten, CC0; Englisch: LJ Speech, gemeinfrei), einmalig etwa 95 MB je Sprache. Der Text verlässt das Gerät nicht.
-- **Vor der Umsetzung zu klären:** Songteile für Songs ohne Notendatei; ob der Server die Ansagen erzeugt und fertig ausliefert (erspart den Geräten den großen Download); Lizenz des Sprachmoduls (enthält eSpeak NG, GPL-3.0); Verständlichkeit im Proberaum und auf der Bühne.
+- **Technik:** Die Ansagen entstehen vorab auf dem Gerät mit freien Piper-Stimmen (Deutsch: Thorsten und Kerstin, CC0, bei Kerstin auf einer Grundstimme unter CC BY 4.0; Englisch: Emily, beim Anbieter „LJ Speech“, und Bryce, gemeinfrei) und laufen auf der Uhr des Metronoms. Das Sprachmodul (enthält eSpeak NG, GPL-3.0 oder neuer) liefert der Bandplaner-Server aus. Die Stimme lädt der Browser erst nach einem Tipp, einmalig 63 MB je Stimme; sie lässt sich wieder löschen. Fertige Ansagen bleiben im Browser gespeichert und klingen ohne Verbindung. Der Text verlässt das Gerät nicht.
+- **Offen:** Songteile für Songs ohne Notendatei sowie die Verständlichkeit im Proberaum und auf der Bühne.
 
 *Geplante spätere Ergänzung:* **Synchrone Bühnenanzeige auf mehreren Geräten.** Startet ein Bandmitglied einen Song, läuft er auf allen verbundenen Geräten der Band gleichzeitig. Noch nicht erprobt.
 
@@ -381,7 +381,7 @@ Wird stattdessen außerhalb der EU/EWR gehostet, ist die Verarbeitung der person
 
 Ohne eine dieser Grundlagen wäre ein Hosting außerhalb der EU/EWR nicht DSGVO-konform.
 
-Unabhängig vom Serverstandort baut die Anwendung nur wenige, jeweils optionale ausgehende Verbindungen auf: die Metadaten-Recherche des Anlageassistenten (MusicBrainz, Discogs, Spotify), die Adresssuche für Orte (OpenStreetMap) und die Update-Prüfung der Server-Administration. Letztere liest nur die öffentliche Release-Liste bei GitHub (USA) und überträgt keine Daten über Bands oder Konten. Technisch bedingt erfährt GitHub dabei die IP-Adresse des Servers. Die automatische Prüfung lässt sich abschalten. Sind Push-Benachrichtigungen eingeschaltet (Standard: aus), laufen sie über die Push-Dienste der Browserhersteller (Google, Apple, Mozilla, Microsoft; überwiegend USA). Die Inhalte sind durchgehend verschlüsselt, die Dienste erfahren aber die Geräteadresse, den Zeitpunkt und die IP-Adresse des Servers. Jede Person meldet ihr Gerät selbst an. Wer eine Aufnahme in Spuren trennt (3.12), lädt das KI-Modell dafür mit dem eigenen Browser direkt bei Hugging Face (USA), nach einem Hinweis und ausdrücklicher Bestätigung. Hugging Face erfährt dabei die IP-Adresse dieser Person, nicht aber die Adresse des Bandplaner-Servers oder den Song; das Modell bleibt im Browser gespeichert. Diese Einordnung ersetzt keine rechtliche Beratung im Einzelfall.
+Unabhängig vom Serverstandort baut die Anwendung nur wenige, jeweils optionale ausgehende Verbindungen auf: die Metadaten-Recherche des Anlageassistenten (MusicBrainz, Discogs, Spotify), die Adresssuche für Orte (OpenStreetMap) und die Update-Prüfung der Server-Administration. Letztere liest nur die öffentliche Release-Liste bei GitHub (USA) und überträgt keine Daten über Bands oder Konten. Technisch bedingt erfährt GitHub dabei die IP-Adresse des Servers. Dasselbe gilt, wenn die Server-Administration das Klangpaket „Hohe Qualität“ lädt (3.12; GitHub, ersatzweise alphatab.net). Die automatische Prüfung lässt sich abschalten. Sind Push-Benachrichtigungen eingeschaltet (Standard: aus), laufen sie über die Push-Dienste der Browserhersteller (Google, Apple, Mozilla, Microsoft; überwiegend USA). Die Inhalte sind durchgehend verschlüsselt, die Dienste erfahren aber die Geräteadresse, den Zeitpunkt und die IP-Adresse des Servers. Jede Person meldet ihr Gerät selbst an. Wer eine Aufnahme in Spuren trennt (3.12), lädt das KI-Modell dafür mit dem eigenen Browser direkt bei Hugging Face (USA), nach einem Hinweis und ausdrücklicher Bestätigung. Hugging Face erfährt dabei die IP-Adresse dieser Person, nicht aber die Adresse des Bandplaner-Servers oder den Song; das Modell bleibt im Browser gespeichert. Ebenso lädt der Browser die Stimme für die Ansagen auf der Bühne (3.12) nach einem Hinweis direkt bei Hugging Face, das dabei die IP-Adresse der Person erfährt; Songteile und Songs werden nicht übertragen. Diese Einordnung ersetzt keine rechtliche Beratung im Einzelfall.
 
 ### 6.3 Betroffenenrechte
 

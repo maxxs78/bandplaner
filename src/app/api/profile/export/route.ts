@@ -41,6 +41,7 @@ export async function GET() {
     availabilities,
     absences,
     songNotes,
+    stageTracks,
     songVotes,
     datePollVotes,
     createdDatePolls,
@@ -117,6 +118,10 @@ export async function GET() {
         updatedAt: true,
         song: { select: { title: true, band: { select: { name: true } } } },
       },
+    }),
+    prisma.stageTrack.findMany({
+      where: { userId },
+      select: { trackName: true, song: { select: { title: true, band: { select: { name: true } } } } },
     }),
     prisma.songVote.findMany({
       where: { userId },
@@ -325,6 +330,7 @@ export async function GET() {
     },
     songs: {
       persoenlicheNotizen: songNotes,
+      spurenAufDerBuehne: stageTracks,
       abstimmungen: songVotes,
       vorgeschlageneSongs: proposedSongs,
     },

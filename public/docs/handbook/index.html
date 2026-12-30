@@ -592,7 +592,7 @@ footer.end {
     <li><span class="lbl">Detect key</span> — <span class="d">an optional one-click estimate of the track's musical key, with a nudge to adopt it into the song's shared metadata if it differs from what's stored. It's an approximation (major/minor relatives are hard to tell apart automatically) and never changes song data on its own.</span></li>
   </ul>
   <h3>Multitrack</h3>
-  <p>If the audio file has separate stems, Practice Mode opens in <strong>Multitrack</strong>, with one row per stem. The icon with layers and a number marks such songs in the library, on the song page and next to the file.</p>
+  <p>If the audio file has separate stems, Practice Mode opens in <strong>Multitrack</strong>, with one row per stem. The icon with layers and a number marks such songs in the library, on the song page and next to the file. Two more icons in the library mark songs with audio files and with score files (Guitar Pro, MusicXML, Capella). A score file with an embedded recording shows both.</p>
   <ul class="feature-list">
     <li><span class="lbl">Volume, Mute, Solo</span> — <span class="d">per stem. Tempo, key, loop, metronome and count-in apply to all stems together. <strong>Single track</strong> switches to the original file until you leave the page.</span></li>
     <li><span class="lbl">Your own stem</span> — <span class="d">starts quieter if an administrator has assigned a stem to your lineup role. Choose normal, quieter or muted in <a href="#profile">your profile</a>. Without a guitar or piano stem, the stem <em>Other</em> is used for those instruments.</span></li>
@@ -629,6 +629,13 @@ footer.end {
     <li><span class="lbl">Save for the band</span> — <span class="d">changes stay on your screen until someone who may edit songs saves them. <strong>Reset</strong> returns to the stored settings.</span></li>
     <li><span class="lbl">Sound and volume</span> — <span class="d">click sound, separate volumes and the count-in are remembered on your device only.</span></li>
   </ul>
+  <h3>Drums instead of the click</h3>
+  <p>If a song has a Guitar Pro, MusicXML or Capella file and the <strong>Media player</strong> module is on, <strong>Keep time with</strong> appears in the metronome and in the settings of the stage display.</p>
+  <ul class="feature-list">
+    <li><span class="lbl">Choices</span> — <span class="d">click, drums with click where the drums pause, drums only, or both. Drums have their own volume. Without a drum track in the file, only the click is available.</span></li>
+    <li><span class="lbl">Tempo</span> — <span class="d">the song's tempo applies. Time signature changes and sections come from the file. A note tells you if the file's tempo or time signature differs from the song. A song without a stored tempo uses the one in the file.</span></li>
+    <li><span class="lbl">Several score files</span> — <span class="d">the newest one visible to the band is used. To pick another, choose <strong>Use for metronome and stage</strong> in its "⋯" menu; this requires the right to edit songs.</span></li>
+  </ul>
   <h3>Stage display</h3>
   <p>Open it with <strong>Stage metronome</strong>: from the setlist overview, a setlist, the setlists of an event or a song page. Opened from a setlist, the songs follow in setlist order. It shows the current beat as large as the screen allows, plus title, key, time signature, tempo, your personal note and the next entry.</p>
   <ul class="feature-list">
@@ -636,7 +643,9 @@ footer.end {
     <li><span class="lbl">Keyboard and foot pedal</span> — <span class="d">Page Down/→ next, Page Up/← back, Space or Enter start/stop, ↑/↓ tempo, R back to beat one. For pedals with two switches, Page Up can be set to start/stop. The pedal must act as a keyboard.</span></li>
     <li><span class="lbl">Tempo</span> — <span class="d">changes here are temporary and end when you change songs.</span></li>
     <li><span class="lbl">Settings</span> — <span class="d">light display, flash on accented beats and a display offset for Bluetooth headphones, remembered on your device.</span></li>
-    <li><span class="lbl">Without a connection</span> — <span class="d">once loaded, the page keeps working as long as it stays open. Changes made by others appear only after <strong>Reload</strong> in the settings.</span></li>
+    <li><span class="lbl">My part</span> — <span class="d">shows your track of the score file as moving tabs, sheet music or both below the beat, with section, bar number and the next section. Choose track, size and bar width in the settings. The track is remembered for each song in your account and preselected from your lineup role. Songs without a score file look as before.</span></li>
+    <li><span class="lbl">Announce song section</span> — <span class="d">a voice says the name of the next section in German or English, then counts down the last three bars, for example “Chorus in”, “3”, “2”, “1”. The sections are the markers in the score file; if a section is short, the countdown is shorter. Choose a male or female voice for each language. The first time you use a voice, tap <strong>Download voice</strong>: your browser loads 63 MB from Hugging Face plus about 35 MB from your server. Do this before the gig, best on Wi-Fi. The announcements are then stored on your device.</span></li>
+    <li><span class="lbl">Without a connection</span> — <span class="d">once loaded, including the score files of the setlist, the page keeps working as long as it stays open. Changes made by others appear only after <strong>Reload</strong> in the settings.</span></li>
   </ul>
   <div class="callout">The screen is kept awake automatically only over HTTPS. Otherwise a note asks you to extend the screen lock time on your device.</div>
   <div class="callout">Starting the metronome pauses a playing audio file and vice versa. Embedded YouTube and Spotify players have to be paused by hand. Keep the screen on while using it: the click is not guaranteed on a locked phone.</div>
@@ -870,6 +879,7 @@ footer.end {
   <ul class="feature-list">
     <li><span class="lbl">Creating bands</span> — <span class="d">decide who may found new bands or restore one from a backup: <em>server admins only</em>, <em>selected people</em> (ticked below as "Can create bands") or <em>all users</em> (the previous behaviour, kept for existing installations).</span></li>
     <li><span class="lbl">Storage</span> — <span class="d">how much space each band has for its files, song files included (1 to 1000 GB, 2 GB by default). If a band already uses more, its files are kept; it just can't upload anything new.</span></li>
+    <li><span class="lbl">“High quality” sound pack</span> — <span class="d">downloads more realistic instruments for score files to your server once (75 MB). Every band can then choose them in practice mode under <strong>Sound pack</strong>. Server backups don't include the pack; after moving to a new server, just download it again.</span></li>
     <li><span class="lbl">App and notifications</span> — <span class="d">allow members to install Bandplaner as an app (on by default) and to receive push notifications (off by default, because they are delivered through Google, Apple, Mozilla or Microsoft). Both need HTTPS; for iPhone and iPad, turn on both.</span></li>
     <li><span class="lbl">Accounts</span> — <span class="d">every account on the server with its number of bands; make further people server admin or allow them to create bands, then save everything with one button. The last server admin can't be removed.</span></li>
   </ul>

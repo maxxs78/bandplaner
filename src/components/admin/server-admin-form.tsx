@@ -3,11 +3,13 @@
 import { useActionState, useRef, useState, startTransition } from "react";
 import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { SoundPackCard } from "@/components/admin/sound-pack-card";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import type { AdminFormState } from "@/app/(app)/admin/actions";
+import type { SoundPackStatus } from "@/lib/sound-pack";
 
 type Policy = "ALL" | "SELECTED" | "ADMINS_ONLY";
 
@@ -46,6 +48,7 @@ export function ServerAdminForm({
   initialQuotaGb,
   quotaRange,
   initialApp,
+  soundPack,
   users,
 }: {
   action: (prevState: AdminFormState, formData: FormData) => Promise<AdminFormState>;
@@ -53,6 +56,7 @@ export function ServerAdminForm({
   initialQuotaGb: number;
   quotaRange: { min: number; max: number };
   initialApp: AppSwitches;
+  soundPack: SoundPackStatus;
   users: AdminUserRow[];
 }) {
   const t = useTranslations("admin");
@@ -162,6 +166,8 @@ export function ServerAdminForm({
           <p className="mt-2 text-xs text-muted">{t("storage.lowerHint")}</p>
         </Card>
       </section>
+
+      <SoundPackCard initial={soundPack} />
 
       <section>
         <h2 className="text-lg font-semibold text-foreground">{t("app.title")}</h2>
