@@ -6,9 +6,10 @@
 <title>Guitar-Pro-Test – Bandplaner</title>
 <!--
   Eigenstaendige Testseite, nicht Teil der Anwendung: zeigt Guitar-Pro-Dateien
-  als Tabulatur und Noten an und spielt sie ab.
+  als Tabulatur und Noten an und spielt sie ab. Eine eigene Audio- oder
+  Videodatei laesst sich dazu taktweise synchronisieren.
 
-  Die Datei bleibt auf diesem Rechner. Aus dem Netz geladen werden nur die
+  Die Dateien bleiben auf diesem Rechner. Aus dem Netz geladen werden nur die
   Bibliothek alphaTab, ihre Notenschrift (jsDelivr) und die Klangpakete.
 
   alphaTab 1.10.0, MPL-2.0, https://alphatab.net - das alphaTab-Logo im
@@ -43,6 +44,38 @@
   .at-cursor-bar { background:rgb(79 70 229 / .10); }
   .at-cursor-beat { background:#4f46e5; width:3px; }
   .at-selection div { background:rgb(79 70 229 / .18); }
+  /* Video neben den Noten, auf schmalen Fenstern darueber */
+  main.wide.wide { max-width:1600px; }
+  .wide #stage { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,30%); gap:16px; align-items:start; }
+  .wide #side { position:sticky; top:calc(var(--bar, 134px) + 16px); }
+  @media (max-width:900px) { .wide #stage { display:block; } .wide #side { position:static; } }
+  #media { display:block; width:100%; height:54px; border-radius:8px; }
+  .wide #media { height:auto; max-height:60vh; background:#000; }
+  #tap { min-width:15rem; font-weight:600; }
+  /* Zeitleiste zum Synchronisieren: bleibt unten im Fenster, dafuer rollt die Bedienleiste mit weg */
+  .syncing #bar { position:static; }
+  .syncing #paper { scroll-margin-bottom:calc(var(--sync, 200px) + 16px); max-height:max(260px, calc(100vh - var(--sync, 200px) - 32px)); }
+  #sync { position:sticky; bottom:0; z-index:6; padding:10px 12px; box-shadow:0 -4px 12px rgb(0 0 0 / .14); }
+  #sync .row { gap:6px 8px; } #sync .row button { min-height:34px; padding:3px 10px; font-size:.92rem; }
+  #sync .group { display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto; }
+  main.syncing { max-width:1400px; }
+  #strip { position:relative; overflow-x:auto; overflow-y:hidden; margin-top:8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
+  #lane { position:relative; height:112px; cursor:pointer; }
+  #wave { position:sticky; left:0; display:block; height:112px; pointer-events:none; }
+  .mark { position:absolute; top:0; height:112px; width:22px; margin-left:-11px; padding:0; min-height:0; border:0; border-radius:0; background:none; cursor:ew-resize; touch-action:none; font-size:.72rem; line-height:18px; user-select:none; -webkit-user-select:none; }
+  .mark::before { content:""; position:absolute; left:10px; top:18px; width:2px; height:22px; background:var(--mute); opacity:.6; }
+  .mark span { position:absolute; left:50%; transform:translateX(-50%); top:0; padding:0 5px; border-radius:6px; color:var(--mute); white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .mark.set::before { height:94px; background:var(--acc); opacity:1; }
+  .mark.set span { background:var(--acc); color:var(--on); font-weight:600; }
+  .mark:focus-visible { outline:none; } .mark:focus-visible span { outline:2px solid var(--fg); }
+  .mark.sel { z-index:2; } .mark.sel span { outline:2px solid var(--fg); }
+  .mark.dense:not(.set):not(.sel) span { display:none; }
+  @media (max-width:700px) { #sync .row { flex-wrap:nowrap; overflow-x:auto; padding:3px; } #sync .row > * { flex:none; } #sync .group { flex-wrap:nowrap; margin-left:0; } #tap { min-width:0; } }
+  /* Taktmarken im Notenblatt */
+  #paper { position:relative; }
+  .pin { position:absolute; z-index:1001; /* ueber der Cursor-Ebene von alphaTab */ min-height:0; min-width:24px; height:20px; padding:0 6px; border-radius:10px; font:600 11px/18px system-ui,sans-serif; background:#fff; color:#63656d; border:1px solid #c5c7cf; opacity:.75; touch-action:manipulation; }
+  .pin.set { background:#4f46e5; border-color:#4f46e5; color:#fff; opacity:1; }
+  .pin.sel { outline:2px solid #1b1c1f; outline-offset:1px; opacity:1; }
   table { width:100%; border-collapse:collapse; font-size:.92rem; } td { padding:5px 0; border-top:1px solid var(--line); } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
   .err { color:var(--err); font-weight:600; }
 </style>
@@ -50,7 +83,7 @@
 <body>
 <main>
   <h1>Guitar-Pro-Test</h1>
-  <p class="hint">Zeigt Guitar-Pro-, MusicXML- und Capella-Dateien als Tabulatur und Noten. Die Datei wird nirgendwohin hochgeladen.</p>
+  <p class="hint">Zeigt Guitar-Pro-, MusicXML- und Capella-Dateien als Tabulatur und Noten. Auf Wunsch läuft eine eigene Audio- oder Videodatei synchron mit. Nichts wird hochgeladen.</p>
 
   <section id="drop">
     <h2>1. Datei wählen</h2>
@@ -68,6 +101,24 @@
     <div id="tracks"></div>
   </section>
 
+  <section id="mediaSection" hidden>
+    <h2>3. Eigene Aufnahme (Audio oder Video)</h2>
+    <div class="row">
+      <input type="file" id="mediaFile" accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.ogg,.mp4,.webm,.mov" aria-label="Audio- oder Videodatei">
+      <button id="mediaOff" hidden>Aufnahme entfernen</button>
+    </div>
+    <p id="mediaState" class="hint" role="status" style="margin:12px 0 0">Zum Beispiel MP3, WAV, FLAC, M4A, MP4 oder WebM.</p>
+    <p id="mediaError" class="err" role="alert" hidden style="margin:12px 0 0"></p>
+    <div id="mediaHome" style="margin-top:12px"></div>
+    <div id="syncBox" hidden style="margin-top:12px">
+      <p class="hint">Unten liegt die Aufnahme als Zeitleiste. Ziehe die Taktmarken dorthin, wo der Takt in der Aufnahme beginnt; Takte dazwischen rücken automatisch mit. Oft reichen Anfang, Ende und Stellen mit Tempowechsel. Ein Klick auf eine Taktnummer im Notenblatt zeigt den Takt in der Zeitleiste, ein Doppelklick setzt oder entfernt den Sync-Punkt. Alternativ beim Abspielen auf jeder „Eins“ die Taste T drücken.</p>
+      <p class="hint">Tasten bei gewählter Marke: ← → 10 ms, mit Umschalt 100 ms, ↑ ↓ voriger oder nächster Takt, Entf entfernt. Strg+Mausrad zoomt.</p>
+      <label>Verlauf
+        <select id="steady"><option value="0">Jedem Sync-Punkt folgen (live gespielt)</option><option value="1">Gleichmäßiges Tempo (mit Klick aufgenommen)</option></select>
+      </label>
+    </div>
+  </section>
+
   <section id="bar" hidden>
     <div class="row">
       <button id="play" class="primary" disabled>Abspielen</button>
@@ -83,7 +134,7 @@
     <input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Position" style="margin:8px 0">
     <div class="row" id="audioRow" style="margin-bottom:8px" hidden>
       <label>Klang
-        <select id="source"><option value="3">Original-Audio aus der Datei</option><option value="5">Original-Audio und künstliche Klänge</option><option value="2">Künstliche Klänge</option></select>
+        <select id="source"></select>
       </label>
       <label id="audioVolBox" style="display:flex;gap:8px;align-items:center">Lautstärke <input type="range" id="audioVol" min="0" max="1" step="0.05" value="1" style="width:8rem"></label>
       <span id="audioHint" class="hint"></span>
@@ -105,11 +156,29 @@
     </div>
   </section>
 
-  <section id="paper" hidden><div id="score"></div></section>
+  <div id="stage">
+    <section id="paper" hidden><div id="score"></div></section>
+    <section id="side" hidden></section>
+  </div>
+  <section id="sync" hidden aria-label="Synchronisieren">
+    <div class="row">
+      <button id="syncPlay" class="primary">Abspielen</button>
+      <button id="tap">Takt 1 beginnt jetzt (T)</button>
+      <button id="undo" title="Strg+Z">Rückgängig</button>
+      <button id="redo" title="Strg+Umschalt+Z">Wiederholen</button>
+      <button id="auto" title="Sync-Punkte durch eine Schätzung aus Anfang und Ende der Aufnahme ersetzen">Automatisch</button>
+      <button id="clearPoints">Alle löschen</button>
+      <span class="group"><span class="hint">Alles verschieben (ms)</span>
+      <button data-shift="-50">−50</button><button data-shift="-10">−10</button><button data-shift="10">+10</button><button data-shift="50">+50</button></span>
+      <span class="group"><span class="hint">Zoom</span><button id="zoomOut" aria-label="Zeitleiste verkleinern">−</button><button id="zoomFit">Ganz</button><button id="zoomIn" aria-label="Zeitleiste vergrößern">+</button></span>
+    </div>
+    <div id="strip"><div id="lane"><canvas id="wave"></canvas></div></div>
+    <p id="syncInfo" class="hint" role="status" style="margin:6px 0 0"></p>
+  </section>
   <p id="help" class="hint" hidden style="margin-top:8px">Klick in die Noten springt an die Stelle. Mit gedrückter Maustaste Takte markieren, dann „Schleife“ einschalten.</p>
 
   <section id="result" hidden>
-    <h2>3. Messwerte</h2>
+    <h2>4. Messwerte</h2>
     <table><tbody id="stats"></tbody></table>
   </section>
 </main>
@@ -123,6 +192,7 @@ const $ = (id) => document.getElementById(id);
 const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const CLICK = 4; // bei 1 geht der Klick von alphaTab 1.10 neben der Musik unter
 const stats = {};
+const media = document.createElement("video"); // spielt auch reine Audiodateien
 let api, current = null, fileStart = 0, renderStart = 0, seeking = false;
 
 const DEMO = `\\title "Beispiel" \\subtitle "Tonleiter und Akkorde" \\tempo 100
@@ -171,12 +241,14 @@ function setup() {
     stats["Noten zeichnen"] = Math.round(performance.now() - renderStart) + " ms";
     if (fileStart) { stats["Datei bis fertiges Notenbild"] = Math.round(performance.now() - fileStart) + " ms"; fileStart = 0; }
     $("state").textContent = "Fertig.";
+    layoutPins();
     showStats();
   });
   api.error.on((e) => { console.error(e); fail("Die Datei konnte nicht verarbeitet werden: " + (e && e.message || e)); });
   api.playerReady.on(() => { restorePlayer(); $("play").disabled = $("stop").disabled = false; });
-  api.playerStateChanged.on((e) => { $("play").textContent = e.state === 1 ? "Pause" : "Abspielen"; });
+  api.playerStateChanged.on((e) => { $("play").textContent = $("syncPlay").textContent = e.state === 1 ? "Pause" : "Abspielen"; });
   api.playerPositionChanged.on((e) => {
+    showTap();
     $("time").textContent = mmss(e.currentTime) + " / " + mmss(e.endTime);
     $("seek").max = e.endTick;
     if (!seeking) $("seek").value = e.currentTick;
@@ -244,23 +316,44 @@ async function loadFont() {
 
 // Hoehe der Bedienleiste an das Notenblatt weitergeben, damit sie nichts verdeckt
 function fitPaper() {
-  if ($("bar").offsetHeight) document.documentElement.style.setProperty("--bar", $("bar").offsetHeight + "px");
+  const syncing = !$("sync").hidden;
+  document.documentElement.style.setProperty("--sync", $("sync").offsetHeight + "px");
+  if (syncing) document.documentElement.style.setProperty("--bar", "0px"); // rollt dann mit weg
+  else if ($("bar").offsetHeight) document.documentElement.style.setProperty("--bar", $("bar").offsetHeight + "px");
 }
 
 const audioOf = (score) => score?.backingTrack?.rawAudioFile;
-const mode = () => $("audioRow").hidden ? 2 : Number($("source").value); // 2 nur kuenstlich, 3 nur Original, 5 beides
-const useAudio = () => mode() !== 2, useSynth = () => mode() !== 3;
+// 2 nur kuenstlich, 3 nur Original, 5 Original und kuenstlich, 4 nur eigene Aufnahme, 6 eigene Aufnahme und kuenstlich
+const mode = () => $("audioRow").hidden ? 2 : Number($("source").value);
+const useAudio = () => mode() !== 2, useSynth = () => [2, 5, 6].includes(mode()), useMedia = () => [4, 6].includes(mode());
+
+function fillSource(audio, own, value) {
+  const list = [];
+  if (own) list.push([4, "Eigene Aufnahme"], [6, "Eigene Aufnahme und künstliche Klänge"]);
+  if (audio) list.push([3, "Original-Audio aus der Datei"], [5, "Original-Audio und künstliche Klänge"]);
+  list.push([2, "Künstliche Klänge"]);
+  $("source").replaceChildren(...list.map(([v, text]) => new Option(text, v)));
+  $("source").value = value;
+  $("audioRow").hidden = list.length < 2;
+}
 
 // Vor dem Laden der Partitur bzw. beim Umschalten: alphaTab tauscht dabei den Player aus
 function applySource() {
   const audio = useAudio();
   $("play").disabled = $("stop").disabled = true;
+  if (!useMedia()) media.pause();
+  if (api.score) api.score.applyFlatSyncPoints(useMedia() ? syncPoints() : filePoints);
   api.settings.player.playerMode = mode();
   api.updateSettings();
+  if (useMedia()) api.player.output.handler = mediaHandler; // gehoert zum Player, nach jedem Wechsel neu setzen
+  if (api.score) api.updateSyncPoints();
+  $("sync").hidden = !useMedia();
+  document.querySelector("main").classList.toggle("syncing", useMedia());
+  layoutPins();
   $("fontRow").hidden = $("fontInfo").hidden = !useSynth();
   if (useSynth()) loadFont(); // auch noetig, wenn alphaTab den Player neu erzeugt hat
   $("audioVolBox").style.display = audio ? "flex" : "none";
-  $("audioHint").textContent = !audio ? "" : useSynth() ? "Metronom und Regler je Spur wirken zusätzlich zum Original-Audio, der Einzähler nicht." : "Nur Original-Audio: ohne Metronom, Einzähler und Regler je Spur.";
+  $("audioHint").textContent = !audio ? "" : useSynth() ? "Metronom und Regler je Spur wirken zusätzlich zur Aufnahme, der Einzähler nicht." : "Nur die Aufnahme: ohne Metronom, Einzähler und Regler je Spur.";
   $("metro").disabled = !useSynth();
   $("count").disabled = audio;
   // Zwischen den beiden Original-Audio-Arten bleibt der Player bestehen und meldet sich nicht neu
@@ -269,12 +362,19 @@ function applySource() {
   for (const el of $("tracks").querySelectorAll("input, button:not(.name)")) el.disabled = !useSynth();
 }
 
+// Bei der eigenen Aufnahme regelt der Schieber nur diese, nicht die kuenstlichen Klaenge
+function setAudioVolume() {
+  const volume = useAudio() ? Number($("audioVol").value) : 1;
+  api.masterVolume = useMedia() ? 1 : volume;
+  api.mediaVolume = useMedia() ? volume : 1;
+}
+
 // Ein neuer Player kennt die bisherigen Einstellungen nicht
 function restorePlayer() {
   const on = (id) => $(id).getAttribute("aria-pressed") === "true";
   api.playbackSpeed = Number($("speed").value);
   api.isLooping = on("loop");
-  api.masterVolume = useAudio() ? Number($("audioVol").value) : 1;
+  setAudioVolume();
   if (!useSynth()) { api.metronomeVolume = 0; return; }
   api.metronomeVolume = on("metro") ? CLICK : 0;
   api.countInVolume = on("count") ? CLICK : 0;
@@ -340,14 +440,422 @@ function trackRow(track) {
   return row;
 }
 
+/* ---------- Eigene Aufnahme ----------
+   Das Medium gibt die Zeit vor, alphaTab folgt. Gesetzt werden Taktanfaenge:
+   anchors ordnet dem n-ten gespielten Takt (Wiederholungen zaehlen mit) die
+   Zeit in der Aufnahme in Millisekunden zu. */
+
+let filePoints = [], anchors = new Map(), mediaUrl = "", scoreKey = "", syncKey = "", lastTap = null, lastTapAt = 0, ticker = 0, ownSeek = false;
+
+const mediaHandler = {
+  get backingTrackDuration() { return Number.isFinite(media.duration) ? media.duration * 1000 : (playedBars().at(-1)?.endSyncTime || 0); },
+  get playbackRate() { return media.playbackRate; },
+  set playbackRate(v) { media.playbackRate = v; },
+  get masterVolume() { return media.volume; },
+  set masterVolume(v) { media.volume = Math.min(1, Math.max(0, v)); },
+  seekTo(ms) { media.currentTime = Math.max(0, ms / 1000); },
+  play() { media.play().catch((e) => { if (e.name !== "AbortError") mediaFail("Die Aufnahme lässt sich nicht starten: " + e.message); }); },
+  pause() { media.pause(); },
+};
+
+const playedBars = () => api?.tickCache?.masterBars || [];
+const pushTime = () => { if (useMedia() && api.player?.output?.updatePosition) api.player.output.updatePosition(media.currentTime * 1000); };
+
+function mediaFail(text) { $("mediaError").textContent = text; $("mediaError").hidden = !text; }
+
+// Steigung der Ausgleichsgeraden: Aufnahmezeit je Partiturzeit
+function slope(list) {
+  if (list.length < 2) return 1;
+  const n = list.length, mx = list.reduce((s, p) => s + p.x, 0) / n, my = list.reduce((s, p) => s + p.y, 0) / n;
+  return list.reduce((s, p) => s + (p.x - mx) * (p.y - my), 0) / list.reduce((s, p) => s + (p.x - mx) ** 2, 0);
+}
+
+const anchorList = () => {
+  const bars = playedBars(), n = bars.length;
+  return [...anchors].filter(([i]) => i <= n && n).sort((a, b) => a[0] - b[0]).map(([i, y]) => ({ i, x: i < n ? bars[i].startTime : bars[n - 1].endTime, y }));
+};
+
+// Stuetzpunkte von Partiturzeit (x) zu Aufnahmezeit (y), i ist der Taktanfang, bei i = Taktzahl das Ende des Songs
+function syncLine() {
+  const bars = playedBars(), list = anchorList(), n = bars.length, total = bars.at(-1).endTime;
+  if (!list.length) return [{ i: 0, x: 0, y: 0 }, { i: n, x: total, y: total }];
+  if ($("steady").value === "1") {
+    const k = slope(list), start = list.reduce((s, p) => s + p.y - p.x * k, 0) / list.length;
+    return [{ i: 0, x: 0, y: start }, { i: n, x: total, y: start + total * k }];
+  }
+  // Vor dem ersten und nach dem letzten gesetzten Takt geht es im Tempo der benachbarten Takte weiter
+  const first = list[0], last = list.at(-1), line = [...list];
+  if (first.i > 0) line.unshift({ i: 0, x: 0, y: first.y - first.x * slope(list.slice(0, 9)) });
+  if (last.i < n) line.push({ i: n, x: total, y: last.y + (total - last.x) * slope(list.slice(-9)) });
+  return line;
+}
+
+function syncPoints() {
+  const bars = playedBars(), n = bars.length;
+  if (!n) return [];
+  const seen = new Map();
+  const pass = bars.map((b) => { const c = seen.get(b.masterBar.index) || 0; seen.set(b.masterBar.index, c + 1); return c; });
+  return syncLine().map(({ i, y }) => { const bar = Math.min(i, n - 1); return { barIndex: bars[bar].masterBar.index, barOccurence: pass[bar], barPosition: i < n ? 0 : 1, millisecondOffset: y }; });
+}
+
+// Aufnahmezeit aller Taktanfaenge und des Songendes
+function barTimes() {
+  const bars = playedBars(), line = syncLine();
+  let s = 0;
+  return [...bars.map((b) => b.startTime), bars.at(-1).endTime].map((x) => {
+    while (s < line.length - 2 && x >= line[s + 1].x) s++;
+    const a = line[s], b = line[s + 1];
+    return a.y + (x - a.x) * (b.y - a.y) / (b.x - a.x);
+  });
+}
+
+function applySync() {
+  const time = media.currentTime, paused = media.paused;
+  if (useMedia()) {
+    ownSeek = paused;
+    api.score.applyFlatSyncPoints(syncPoints());
+    api.updateSyncPoints();
+    // Im Stand wuerde alphaTab die Aufnahme verschieben, hier soll sich der Cursor bewegen
+    if (paused) { media.currentTime = time; pushTime(); }
+  }
+  try { localStorage.setItem(syncKey, JSON.stringify({ anchors: [...anchors], steady: $("steady").value, guessed })); } catch (e) { console.warn("Sync-Punkte nicht gespeichert", e); }
+  showSync(); showTap();
+}
+
+const barName = (i) => {
+  const bars = playedBars();
+  if (i >= bars.length) return "Ende";
+  const index = bars[i].masterBar.index, pass = bars.slice(0, i).filter((b) => b.masterBar.index === index).length;
+  return "Takt " + (index + 1) + (pass ? " (" + (pass + 1) + ". Durchgang)" : "");
+};
+
+// Welcher Taktanfang ist beim naechsten Tippen gemeint? Eine reine Schaetzung wird dabei verworfen.
+function tapBar() {
+  const bars = playedBars(), max = bars.length - 1;
+  if (!anchors.size || guessed) return 0;
+  const tick = api.tickPosition;
+  let i = bars.findIndex((b) => tick < b.end);
+  if (i < 0) i = max;
+  const place = i + (tick - bars[i].start) / (bars[i].end - bars[i].start);
+  if (lastTap !== null && (anchors.size < 2 || Math.abs(place - lastTap - 1) < 1)) return Math.min(lastTap + 1, max);
+  return Math.min(Math.max(0, Math.round(place)), max);
+}
+
+function showTap() {
+  if ($("sync").hidden || !playedBars().length) return;
+  const text = barName(tapBar()) + " beginnt jetzt (T)";
+  if ($("tap").textContent !== text) $("tap").textContent = text;
+}
+
+function setAnchor(i, ms) {
+  for (const [j, y] of anchors) if ((j < i && y >= ms) || (j > i && y <= ms)) anchors.delete(j);
+  anchors.set(i, ms);
+}
+
+function tap() {
+  if (!useMedia() || !playedBars().length) return;
+  const now = performance.now();
+  if (now - lastTapAt < 200) return; // versehentlicher Doppelschlag
+  const i = tapBar();
+  remember();
+  if (guessed) anchors.clear();
+  guessed = false;
+  setAnchor(i, Math.round(media.currentTime * 1000));
+  lastTap = i; lastTapAt = now;
+  applySync();
+}
+
+/* ---------- Zeitleiste ---------- */
+
+const LANE = 112, MIN_GAP = 20; // Hoehe in Pixel, Mindestabstand zweier Sync-Punkte in ms
+let guessed = false, undoList = [], redoList = [], selected = -1, zoom = 60, peaks = null, times = [], followAfter = 0, dragging = false, nudged = -1, nudgedAt = 0;
+
+const snapshot = () => ({ anchors: [...anchors], guessed, steady: $("steady").value });
+function remember() { undoList.push(snapshot()); redoList = []; }
+function travel(from, to) {
+  if (!from.length || dragging) return;
+  to.push(snapshot());
+  const state = from.pop();
+  anchors = new Map(state.anchors); guessed = state.guessed; $("steady").value = state.steady; lastTap = null;
+  applySync();
+}
+
+const duration = () => mediaHandler.backingTrackDuration;
+const span = () => Math.min(duration() * 1.5, Math.max(duration(), times.at(-1) || 0)); // Platz fuer Takte hinter dem Ende der Aufnahme
+const px = (ms) => ms / 1000 * zoom;
+
+// Lautstaerkeverlauf der Aufnahme, 200 Werte je Sekunde
+async function readPeaks(file) {
+  if (file.size > 400e6) return null; // passt sonst nicht sicher in den Arbeitsspeicher
+  const audio = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(await file.arrayBuffer());
+  const step = audio.sampleRate / 200, out = new Float32Array(Math.ceil(audio.length / step));
+  for (let c = 0; c < Math.min(2, audio.numberOfChannels); c++) {
+    const data = audio.getChannelData(c);
+    for (let i = 0; i < data.length; i++) { const v = Math.abs(data[i]), k = Math.floor(i / step); if (v > out[k]) out[k] = v; }
+  }
+  const max = out.reduce((a, b) => Math.max(a, b), 0);
+  return max > 0 ? out.map((v) => v / max) : null;
+}
+
+// Anfang und Ende der Aufnahme als Takt 1 und Songende annehmen, das Ende nur bei plausiblem Tempo
+function guess() {
+  anchors.clear(); lastTap = null; guessed = true;
+  const total = playedBars().at(-1).endTime;
+  let from = 0, to = duration();
+  if (peaks) { from = peaks.findIndex((v) => v > 0.06) * 5; to = (peaks.findLastIndex((v) => v > 0.06) + 1) * 5; }
+  anchors.set(0, from);
+  if ((to - from) / total > 0.8 && (to - from) / total < 1.25) anchors.set(playedBars().length, Math.round(to));
+}
+
+function select(i, jump) {
+  selected = i;
+  if (jump) { media.currentTime = Math.max(0, times[i] / 1000); followAfter = 0; }
+  layoutMarks(); layoutPins();
+}
+
+function reveal(i) {
+  const x = px(times[i]), strip = $("strip");
+  if (x < strip.scrollLeft + 40 || x > strip.scrollLeft + strip.clientWidth - 40) strip.scrollLeft = x - strip.clientWidth / 2;
+}
+
+function toggleAnchor(i) {
+  remember(); guessed = false;
+  if (anchors.has(i)) anchors.delete(i); else setAnchor(i, Math.max(0, Math.round(times[i])));
+  selected = i; applySync();
+}
+
+// Zwischen den benachbarten Sync-Punkten halten
+function place(i, ms) {
+  let low = 0, high = Infinity;
+  for (const [j, y] of anchors) { if (j < i) low = Math.max(low, y + MIN_GAP); if (j > i) high = Math.min(high, y - MIN_GAP); }
+  anchors.set(i, Math.round(Math.max(low, Math.min(high, ms))));
+  guessed = false; lastTap = null;
+}
+
+function makeMark(i) {
+  const mark = document.createElement("button"), text = document.createElement("span");
+  mark.className = "mark"; mark.dataset.bar = i; mark.append(text);
+  text.textContent = i < playedBars().length ? playedBars()[i].masterBar.index + 1 : "Ende";
+  mark.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    mark.setPointerCapture(e.pointerId);
+    const x0 = e.clientX + $("strip").scrollLeft, from = anchors.get(i) ?? times[i];
+    let moved = false;
+    mark.onpointermove = (m) => {
+      const dx = m.clientX + $("strip").scrollLeft - x0;
+      if (!moved && Math.abs(dx) < 4) return;
+      if (!moved) { moved = dragging = true; remember(); selected = i; }
+      place(i, from + dx / zoom * 1000);
+      layoutMarks(); showInfo();
+    };
+    const finish = (up) => {
+      mark.onpointermove = mark.onpointerup = mark.onpointercancel = null;
+      dragging = false;
+      if (moved) { followAfter = performance.now() + 1500; applySync(); }
+      else if (up) select(i, true);
+    };
+    mark.onpointerup = () => finish(true);
+    mark.onpointercancel = () => finish(false);
+  };
+  mark.onclick = (e) => { e.stopPropagation(); if (e.detail === 0) select(i, true); };
+  mark.ondblclick = (e) => { e.stopPropagation(); toggleAnchor(i); };
+  mark.onkeydown = (e) => {
+    const step = { ArrowLeft: -10, ArrowRight: 10 }[e.key], next = { ArrowUp: i - 1, ArrowDown: i + 1 }[e.key];
+    if (step && !e.altKey && !e.ctrlKey) {
+      if (nudged !== i || performance.now() - nudgedAt > 1000) remember(); // schnelle Folge ist ein Schritt fuer Rueckgaengig
+      nudged = i; nudgedAt = performance.now(); selected = i; place(i, (anchors.get(i) ?? times[i]) + step * (e.shiftKey ? 10 : 1)); applySync();
+    }
+    else if (next !== undefined && times[next] !== undefined) { select(next, true); reveal(next); $("lane").querySelector(`[data-bar="${next}"]`).focus({ preventScroll: true }); }
+    else if ((e.key === "Delete" || e.key === "Backspace") && anchors.has(i)) toggleAnchor(i);
+    else return;
+    e.preventDefault();
+  };
+  return mark;
+}
+
+function layoutMarks() {
+  if ($("sync").hidden || !playedBars().length) return;
+  times = barTimes();
+  const lane = $("lane");
+  if (lane.children.length !== times.length + 1) lane.replaceChildren($("wave"), ...times.map((_, i) => makeMark(i)));
+  lane.style.width = Math.max($("strip").clientWidth, px(span()) + 24) + "px";
+  let labelEnd = -Infinity;
+  times.forEach((ms, i) => {
+    // Gesetzte Punkte stehen dort, wo sie gesetzt wurden, auch bei gleichmaessigem Tempo
+    const at = anchors.get(i) ?? ms, mark = lane.children[i + 1], x = px(at), dense = x - labelEnd < 26;
+    mark.style.left = x + "px"; mark.hidden = at < 0 || at > span() + 1;
+    mark.classList.toggle("set", anchors.has(i)); mark.classList.toggle("sel", i === selected);
+    mark.classList.toggle("dense", dense);
+    if (!dense || anchors.has(i)) labelEnd = x;
+    mark.setAttribute("aria-label", barName(i) + ", " + (at / 1000).toFixed(2).replace(".", ",") + " s" + (anchors.has(i) ? ", Sync-Punkt" : ""));
+    mark.title = mark.getAttribute("aria-label") + "\nZiehen: verschieben. Doppelklick: Sync-Punkt setzen oder entfernen.";
+  });
+  drawWave();
+}
+
+function drawWave() {
+  const canvas = $("wave"), strip = $("strip"), width = strip.clientWidth, dpr = devicePixelRatio || 1;
+  if (!width) return;
+  if (canvas.width !== Math.round(width * dpr)) { canvas.width = Math.round(width * dpr); canvas.height = LANE * dpr; canvas.style.width = width + "px"; }
+  const g = canvas.getContext("2d"), css = getComputedStyle(document.documentElement), left = strip.scrollLeft;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, width, LANE);
+  g.fillStyle = css.getPropertyValue("--mute"); g.font = "10px system-ui";
+  const step = [1, 2, 5, 10, 15, 30, 60, 120].find((s) => s * zoom >= 60) || 300;
+  g.globalAlpha = 0.8;
+  for (let s = Math.floor(left / zoom / step) * step; s * zoom < left + width; s += step) g.fillText(mmss(s * 1000), s * zoom - left + 3, LANE - 4);
+  if (peaks) {
+    g.fillStyle = css.getPropertyValue("--acc"); g.globalAlpha = 0.45;
+    const mid = 58, height = 38;
+    for (let x = 0; x < width; x++) {
+      let v = 0;
+      const to = Math.min(peaks.length, Math.max(Math.floor((x + left) / zoom * 200) + 1, Math.floor((x + left + 1) / zoom * 200)));
+      for (let k = Math.floor((x + left) / zoom * 200); k < to; k++) if (peaks[k] > v) v = peaks[k];
+      if (v) g.fillRect(x, mid - v * height, 1, Math.max(1, v * height * 2));
+    }
+  }
+  g.globalAlpha = 1; g.fillStyle = "#e11d48";
+  g.fillRect(px(media.currentTime * 1000) - left - 1, 18, 2, LANE - 18);
+}
+
+function setZoom(value, anchorX = $("strip").clientWidth / 2) {
+  const strip = $("strip"), at = (strip.scrollLeft + anchorX) / zoom, fit = (strip.clientWidth - 24) / (span() / 1000);
+  zoom = Math.min(400, Math.max(Math.min(fit, 60), value || fit));
+  layoutMarks();
+  strip.scrollLeft = at * zoom - anchorX;
+  drawWave();
+}
+
+// Beim Abspielen laeuft die Zeitleiste mit, nach eigenem Scrollen erst nach kurzer Pause
+function animate() {
+  if (media.paused || $("sync").hidden) return;
+  const strip = $("strip"), x = px(media.currentTime * 1000);
+  if (!dragging && performance.now() > followAfter && (x < strip.scrollLeft || x > strip.scrollLeft + strip.clientWidth * 0.6)) strip.scrollLeft = x - strip.clientWidth * (x < strip.scrollLeft ? 0.2 : 0.6);
+  drawWave();
+  requestAnimationFrame(animate);
+}
+
+/* ---------- Taktmarken im Notenblatt ---------- */
+
+function layoutPins() {
+  for (const old of $("paper").querySelectorAll(".pin")) old.remove();
+  const lookup = api.boundsLookup;
+  if ($("sync").hidden || !lookup) return;
+  const passes = new Map();
+  playedBars().forEach((b, i) => passes.set(b.masterBar.index, [...(passes.get(b.masterBar.index) || []), i]));
+  for (const system of lookup.staffSystems) for (const bar of system.bars) {
+    const list = passes.get(bar.index);
+    if (!list) continue; // wird nie gespielt
+    const pin = document.createElement("button"), set = list.filter((i) => anchors.has(i)), chosen = list.indexOf(selected);
+    pin.className = "pin" + (set.length ? " set" : "") + (chosen >= 0 ? " sel" : "");
+    pin.textContent = (bar.index + 1) + (list.length > 1 && chosen >= 0 ? " · " + (chosen + 1) + "." : "");
+    pin.style.left = $("score").offsetLeft + bar.realBounds.x + 2 + "px";
+    pin.style.top = Math.max(0, $("score").offsetTop + bar.lineAlignedBounds.y - 40) + "px";
+    pin.title = "Takt " + (bar.index + 1) + " in der Zeitleiste zeigen" + (list.length > 1 ? ", erneut klicken für den nächsten Durchgang" : "") + ". Doppelklick: Sync-Punkt setzen oder entfernen.";
+    pin.setAttribute("aria-label", "Takt " + (bar.index + 1) + (set.length ? ", Sync-Punkt" : ""));
+    pin.onclick = (e) => {
+      if (e.detail > 1) { if (e.detail === 2) toggleAnchor(selected); return; }
+      const i = list[(chosen + 1) % list.length];
+      select(i, true); reveal(i);
+    };
+    $("paper").append(pin);
+  }
+}
+
+function showInfo() {
+  const list = anchorList(), bars = playedBars(), tick = (i) => i < bars.length ? bars[i].start : bars.at(-1).end;
+  // Viertel pro Minute zwischen erstem und letztem Punkt
+  const bpm = list.length > 1 ? (tick(list.at(-1).i) - tick(list[0].i)) / 960 / ((list.at(-1).y - list[0].y) / 60000) : 0;
+  const chosen = selected >= 0 && times[selected] !== undefined ? barName(selected) + " bei " + ((anchors.get(selected) ?? times[selected]) / 1000).toFixed(2).replace(".", ",") + " s. " : "";
+  $("syncInfo").textContent = chosen + (!list.length ? "Kein Sync-Punkt: Die Noten laufen ab Beginn der Aufnahme im Tempo der Partitur."
+    : guessed ? "Geschätzt aus Anfang und Ende der Aufnahme. Marken ziehen oder ab Takt 1 die Taste T drücken."
+    : list.length + (list.length === 1 ? " Sync-Punkt" : " Sync-Punkte") + (bpm ? ", im Schnitt " + bpm.toFixed(1).replace(".", ",") + " BPM" : "") + ".");
+}
+
+function showSync() {
+  layoutMarks(); layoutPins(); showInfo();
+  $("clearPoints").disabled = !anchors.size;
+  $("undo").disabled = !undoList.length; $("redo").disabled = !redoList.length;
+}
+
+function closeMedia() {
+  media.pause(); media.removeAttribute("src"); media.load(); media.remove();
+  if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+  mediaUrl = ""; anchors = new Map(); lastTap = null; guessed = false; peaks = null; undoList = []; redoList = []; selected = -1;
+  $("lane").replaceChildren($("wave")); $("sync").hidden = true;
+  document.querySelector("main").classList.remove("wide", "syncing");
+  for (const id of ["side", "syncBox", "mediaOff"]) $(id).hidden = true;
+  mediaFail("");
+}
+
+// Der Browser spielt ein Video ohne lesbare Tonspur stillschweigend ab. Im Zweifel gilt: Ton vorhanden
+function hasSound() {
+  if ("mozHasAudio" in media) return media.mozHasAudio;
+  if ("webkitAudioDecodedByteCount" in media) return media.webkitAudioDecodedByteCount > 0;
+  return true;
+}
+
+async function openMedia(file) {
+  if (!file || !api?.score || !playedBars().length) return;
+  api.stop();
+  closeMedia();
+  $("mediaState").textContent = "Öffne " + file.name + " …";
+  const url = mediaUrl = URL.createObjectURL(file);
+  const ok = await new Promise((resolve) => { media.onloadeddata = () => resolve(true); media.onerror = () => resolve(false); media.src = url; media.load(); });
+  if (url !== mediaUrl) return; // inzwischen wurde etwas anderes gewaehlt
+  if (!ok) {
+    closeMedia(); $("mediaState").textContent = "";
+    mediaFail("„" + file.name + "“ kann dieser Browser nicht abspielen. MP3, WAV, M4A und MP4 (H.264) gehen fast überall.");
+    fillSource(audioOf(api.score), false, audioOf(api.score) ? 3 : 2); applySource();
+    return;
+  }
+  const video = media.videoWidth > 0;
+  document.querySelector("main").classList.toggle("wide", video);
+  $("side").hidden = !video;
+  $(video ? "side" : "mediaHome").append(media);
+  $("syncBox").hidden = $("mediaOff").hidden = false;
+  $("mediaState").textContent = file.name + (Number.isFinite(media.duration) ? ", " + mmss(media.duration * 1000) : "") + (video ? ", Video neben den Noten" : "");
+
+  // Gespeicherte Punkte, sonst die Punkte aus der Notendatei, falls es dieselbe Aufnahme ist
+  syncKey = "bandplaner-sync:" + scoreKey + "|" + file.name + "|" + file.size;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(syncKey)); } catch { /* unlesbar: neu beginnen */ }
+  $("steady").value = saved?.steady === "1" ? "1" : "0";
+  if (saved) { anchors = new Map(saved.anchors); guessed = !!saved.guessed; }
+  else {
+    const seen = new Map();
+    playedBars().forEach((b, i) => {
+      const index = b.masterBar.index, pass = seen.get(index) || 0;
+      seen.set(index, pass + 1);
+      const point = filePoints.find((p) => p.barIndex === index && p.barOccurence === pass && p.barPosition === 0);
+      if (point) anchors.set(i, point.millisecondOffset);
+    });
+    if (anchors.size) $("mediaState").textContent += ". Sync-Punkte aus der Notendatei übernommen";
+  }
+  fillSource(audioOf(api.score), true, 4);
+  applySource();
+  showSync(); showTap(); setZoom(60);
+  $("strip").scrollLeft = 0;
+
+  $("syncInfo").textContent = "Wellenform wird gelesen …";
+  const wave = await readPeaks(file).catch((e) => { console.warn("Keine Wellenform", e); return null; });
+  if (url !== mediaUrl) return;
+  peaks = wave;
+  if (!anchors.size && !saved && !undoList.length) { guess(); applySync(); } else showSync();
+  if (!peaks) $("syncInfo").textContent += " Zu dieser Datei gibt es keine Wellenform.";
+  if (!peaks && !hasSound()) mediaFail("„" + file.name + "“ hat keine Tonspur, die dieser Browser abspielen kann. Das Video läuft deshalb stumm. Häufig enthält die Datei nur das Bild, weil Bild und Ton getrennt heruntergeladen wurden.");
+}
+
 function onScore(score) {
+  filePoints = score.exportFlatSyncPoints();
   current = score.tracks.find(hasTabs) || score.tracks[0];
   $("song").textContent = [score.title, score.artist].filter(Boolean).join(" – ") || "Ohne Titel";
   $("tracks").replaceChildren(...score.tracks.map(trackRow));
   stats["Spuren"] = String(score.tracks.length);
   stats["Takte"] = String(score.masterBars.length);
   stats["Tempo"] = score.tempo + " BPM";
-  for (const id of ["tracksBox", "bar", "paper", "help"]) $(id).hidden = false;
+  for (const id of ["tracksBox", "mediaSection", "bar", "paper", "help"]) $(id).hidden = false;
   const audio = audioOf(score);
   stats["Eingebettetes Audio"] = audio ? (audio.length / 1048576).toFixed(1) + " MB" : "nein";
   // erst nach dem Laden der Partitur zeichnen
@@ -358,9 +866,12 @@ function onScore(score) {
   }, 0);
 }
 
-function begin(name) {
+function begin(name, size = 0) {
   fail("");
   if (api) api.stop();
+  closeMedia();
+  $("mediaFile").value = ""; $("mediaState").textContent = "Zum Beispiel MP3, WAV, FLAC, M4A, MP4 oder WebM.";
+  scoreKey = name + "|" + size;
   for (const k of Object.keys(stats)) delete stats[k];
   stats["Datei"] = name;
   $("state").textContent = "Lese " + name + " …";
@@ -368,15 +879,14 @@ function begin(name) {
 }
 
 function prepareSource(score) {
-  $("audioRow").hidden = !audioOf(score);
-  $("source").value = "3";
+  fillSource(audioOf(score), false, audioOf(score) ? 3 : 2);
   $("tracks").replaceChildren();
   applySource();
 }
 
 async function open(file) {
   if (!file || !api) return;
-  begin(file.name);
+  begin(file.name, file.size);
   stats["Dateigröße"] = Math.max(1, Math.round(file.size / 1024)) + " KB";
   try {
     const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(await file.arrayBuffer()), api.settings);
@@ -391,7 +901,7 @@ async function open(file) {
 
 if (!window.alphaTab) {
   fail("Die Bibliothek alphaTab konnte nicht geladen werden. Besteht eine Internetverbindung?");
-  $("file").disabled = $("demo").disabled = true;
+  $("file").disabled = $("demo").disabled = $("mediaFile").disabled = true;
 } else {
   setup();
   loadFont();
@@ -409,7 +919,68 @@ $("stop").onclick = () => { api.stop(); };
 $("speed").onchange = (e) => { api.playbackSpeed = Number(e.target.value); };
 $("source").onchange = () => { api.stop(); applySource(); };
 $("font").onchange = loadFont;
-$("audioVol").oninput = (e) => { api.masterVolume = Number(e.target.value); };
+$("audioVol").oninput = setAudioVolume;
+
+Object.assign(media, { id: "media", controls: true, playsInline: true, preload: "auto" });
+media.setAttribute("controlslist", "noplaybackrate nodownload"); // das Tempo kommt aus der Bedienleiste
+media.setAttribute("aria-label", "Eigene Aufnahme");
+media.addEventListener("play", () => {
+  if (!useMedia()) return;
+  api.play();
+  clearInterval(ticker); ticker = setInterval(pushTime, 50);
+  requestAnimationFrame(animate);
+});
+media.addEventListener("pause", () => { clearInterval(ticker); if (useMedia()) { pushTime(); api.pause(); } });
+media.addEventListener("seeked", () => {
+  pushTime();
+  if (ownSeek) ownSeek = false; else lastTap = null;
+  if (media.paused) drawWave();
+  showTap();
+});
+$("mediaFile").onchange = (e) => openMedia(e.target.files[0]);
+$("mediaSection").ondragover = (e) => e.preventDefault();
+$("mediaSection").ondrop = (e) => { e.preventDefault(); openMedia(e.dataTransfer.files[0]); };
+$("mediaOff").onclick = () => {
+  api.stop(); closeMedia();
+  $("mediaFile").value = ""; $("mediaState").textContent = "Aufnahme entfernt. Die Sync-Punkte bleiben gespeichert.";
+  fillSource(audioOf(api.score), false, audioOf(api.score) ? 3 : 2); applySource();
+};
+$("tap").onpointerdown = (e) => { if (e.button === 0) tap(); }; // beim Druecken, nicht erst beim Loslassen
+$("tap").onclick = (e) => { if (e.detail === 0) tap(); }; // Tastatur
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && !e.altKey && ["z", "y"].includes(e.key.toLowerCase()) && useMedia()) {
+    e.preventDefault();
+    if (e.shiftKey || e.key.toLowerCase() === "y") travel(redoList, undoList); else travel(undoList, redoList);
+    return;
+  }
+  if (e.key.toLowerCase() !== "t" || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.matches("select, input:not([type=range])")) return;
+  tap();
+});
+for (const b of document.querySelectorAll("[data-shift]")) b.onclick = () => {
+  const by = Number(b.dataset.shift);
+  remember(); guessed = false;
+  if (anchors.size) anchors = new Map([...anchors].map(([i, y]) => [i, y + by])); else anchors.set(0, Math.max(0, by));
+  applySync();
+};
+$("steady").onchange = (e) => { const now = e.target.value; e.target.value = now === "1" ? "0" : "1"; remember(); e.target.value = now; applySync(); };
+$("clearPoints").onclick = () => { remember(); anchors.clear(); guessed = false; lastTap = null; applySync(); };
+$("auto").onclick = () => { remember(); guess(); applySync(); };
+$("undo").onclick = () => travel(undoList, redoList);
+$("redo").onclick = () => travel(redoList, undoList);
+$("syncPlay").onclick = () => $("play").click();
+$("zoomIn").onclick = () => setZoom(zoom * 1.5);
+$("zoomOut").onclick = () => setZoom(zoom / 1.5);
+$("zoomFit").onclick = () => setZoom(0);
+$("lane").onclick = (e) => { media.currentTime = Math.min(duration(), (e.clientX - $("lane").getBoundingClientRect().left) / zoom * 1000) / 1000; };
+$("strip").onscroll = drawWave;
+$("strip").onpointerdown = () => { followAfter = performance.now() + 3000; };
+$("strip").addEventListener("wheel", (e) => {
+  followAfter = performance.now() + 3000;
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  setZoom(zoom * (e.deltaY < 0 ? 1.2 : 1 / 1.2), e.clientX - $("strip").getBoundingClientRect().left);
+}, { passive: false });
+new ResizeObserver(() => { fitPaper(); layoutMarks(); }).observe($("sync"));
 new ResizeObserver(fitPaper).observe($("bar"));
 const flip = (id, action) => { $(id).onclick = () => { const on = $(id).getAttribute("aria-pressed") !== "true"; $(id).setAttribute("aria-pressed", String(on)); action(on); }; };
 flip("metro", (on) => { api.metronomeVolume = on ? CLICK : 0; });

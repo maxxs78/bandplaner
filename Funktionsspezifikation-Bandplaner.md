@@ -1,6 +1,6 @@
 # Funktionsspezifikation: Band-Planer-Software
 
-Version 1.32 — Stand 30.12.2026
+Version 1.33 — Stand 30.12.2026
 
 *Änderungen gegenüber Version 1.0: um bereits in der Anwendung umgesetzte Funktionen ergänzt, die in Version 1.0 noch nicht beschrieben waren — u. a. Songvorschläge mit Abstimmung (3.3), personalisierte Setlist-Kennzeichnung inkl. Bühnen-Hinweis-Icons (3.4), öffentliche Datei-Freigabelinks (3.7), Equipment-Kategorisierung und Zuständigkeiten (3.9) sowie Bandprofil/Stammdaten (3.11, neu).*
 
@@ -65,6 +65,8 @@ Version 1.32 — Stand 30.12.2026
 *Änderungen gegenüber Version 1.30: Spurtrennung im Browser umgesetzt (3.12), Abruf der Modelldaten bei Hugging Face ergänzt (6.2).*
 
 *Änderungen gegenüber Version 1.31: Schlagzeugspur im Metronom sowie eigene Spur und Ansage der Songteile in der Bühnenanzeige umgesetzt (3.12), Abruf der Stimmen bei Hugging Face ergänzt (6.2); Kennzeichen für Audio- und Notendateien in der Songübersicht (3.3); Klangpaket „Hohe Qualität“ nachladbar (3.12, 6.2).*
+
+*Änderungen gegenüber Version 1.32: Synchronisation eigener Aufnahmen mit den Noten (in Erprobung) und Noten aus einer Aufnahme erzeugen (mögliche Erweiterung) ergänzt (3.12).*
 
 ## 1. Zweck und Zielgruppe
 
@@ -301,6 +303,7 @@ Beide Funktionen sind als unterstützende Zusatzfunktionen zu verstehen, die bes
 - **Grenze:** Eine getrennte Audiodatei und eine Notendatei laufen nicht synchron, es lässt sich nur zwischen ihnen wechseln.
 - **Klangpaket „Hohe Qualität“** (75 MB, Alex's GM 1.3, CC BY 3.0): wird nicht mitgeliefert. Die Server-Administration lädt es unter „Einstellungen & Konten“ einmalig auf den Server und kann es dort wieder löschen; erst dann ist es im Übungsmodus wählbar. Quelle ist GitHub, ersatzweise die Website von alphaTab, jeweils mit fester Prüfsumme. Server-Backups enthalten es nicht. Das Schlagzeug auf der Bühne nutzt weiterhin das Paket „Standard“.
 - **Technik:** Bibliothek alphaTab (MPL-2.0), Darstellung und Klang entstehen im Browser. Bibliothek, Notenschrift und Klänge liefert der Bandplaner-Server selbst aus, damit kein Abruf bei Dritten nötig ist. Der Hinweis „alphaTab.net“ im Notenbild muss sichtbar bleiben; ihn zu entfernen erfordert die Erlaubnis der Entwickler.
+- **Eigene Aufnahme synchron (in Erprobung):** Die Testseite spielt eine Audio- oder Videodatei ab und führt die Noten taktgenau mit, Video erscheint neben den Noten. Unter den Noten liegt eine Zeitleiste mit Wellenform, auf der sich die Taktmarken an die richtige Stelle ziehen lassen; Takte dazwischen rücken mit. Marken im Notenblatt führen zum passenden Takt in der Zeitleiste. Alternativ werden die Taktanfänge beim Abspielen angetippt. Auf Wunsch laufen künstliche Klänge und Metronom mit. Der Einzähler steht dabei auf der Testseite nicht zur Verfügung. In die Anwendung kommt das mit Stufe 8 des [Umsetzungsplans](Umsetzungsplan-Noten-und-Stems.md), dort mit Vorzähler.
 - **Geprüft:** je mindestens eine Datei aller genannten Formate wird gelesen und dargestellt. Offen ist der Test auf echten Mobilgeräten.
 
 **Schlagzeugspur statt Klick im Metronom** (umgesetzt; benötigt die Module „Metronom“ und „Medienplayer“). Liegt am Song eine Notendatei mit Schlagzeug- oder Percussion-Spur vor, kann das Metronom sie am Song und in der Bühnenanzeige abspielen.
@@ -330,6 +333,17 @@ Beide Funktionen sind als unterstützende Zusatzfunktionen zu verstehen, die bes
 - **Tonausgabe wählbar:** entweder ein fest ausgewähltes Gerät (z. B. am In-Ear-System) oder immer das steuernde Gerät. Alle anderen zeigen nur an. Das gilt für Klick, Schlagzeug und Ansage gemeinsam.
 - **Technik:** Die Geräte gleichen ihre Uhr mit dem Server ab und erhalten einen gemeinsamen Startzeitpunkt kurz in der Zukunft, danach zählt jedes Gerät selbst. Bricht die Verbindung im Song ab, läuft er weiter. Der vorhandene Anzeigeversatz je Gerät gleicht verbleibende Unterschiede aus.
 - **Vor der Umsetzung zu klären:** erreichbare Genauigkeit im WLAN und Mobilfunk (Ziel: Anzeige ohne sichtbaren Versatz), gleichzeitiger Start durch zwei Personen, Verhalten bei nicht erreichbarem fest gewähltem Tongerät, späterer Beitritt mitten im Song, Tonfreigabe des Browsers (das Tongerät muss vorab einmal angetippt werden), Betrieb ohne Internet.
+
+*Mögliche spätere Erweiterung:* **Noten aus einer Aufnahme erzeugen.** Aus einer hochgeladenen Audiodatei entsteht per KI ein Notenentwurf, der als MusicXML-Datei beim Song gespeichert und mit der Notenanzeige geöffnet wird. Im Dezember 2026 anhand der Quellen geprüft; die Erkennung selbst ist noch nicht erprobt. Setzt die Notenanzeige voraus.
+
+- **Modell:** [MuScriptor](https://github.com/muscriptor/muscriptor) (Kyutai und Mirelo, Juli 2026) erkennt mehrere Instrumente samt Schlagzeug direkt aus dem fertigen Mix, eine Spurtrennung ist nicht nötig. Es liefert Tonhöhe, Beginn, Ende und Instrument, aber keine Lautstärke, Spieltechniken (Bendings, Slides) oder Liedtexte. Zwei Gitarren mit gleichem Klangtyp landen in einer Spur.
+- **Ablauf wie bei der Spurtrennung:** am PC im Browser über WebGPU, nie auf dem Server; Vorhören neben dem Original, Übertragung erst nach Bestätigung. Inoffizielle Umwandlungen ins nötige ONNX-Format gibt es: klein etwa 130 bis 220 MB, mittel etwa 320 bis 630 MB; ausdrücklich für den Browser gedacht ist bisher nur eine der geprüften (mittel, 616 MB). Für das große, genaueste Modell wurde keine gefunden. Rechenzeit und Qualität auf üblichen PCs sind noch zu messen.
+- **MusicXML:** Das Modell selbst liefert nur Notenereignisse. Das offizielle Programm erkennt Takte mit einem zweiten Modell (Beat This, MIT) und erzeugt MusicXML mit einem installierten MuseScore 4. Im Browser steht MuseScore nicht zur Verfügung; Takterkennung, Quantisierung und Notenschrift sind dort selbst umzusetzen. Das ist voraussichtlich der größte Aufwand.
+- **Tabulatur:** Das offizielle Programm gibt Tabulatur nur als PDF aus. Bandplaner berechnet Saite und Bund deshalb selbst aus Tonhöhe, Stimmung und Kapodaster und schreibt sie ins MusicXML. Ein Prototyp zeigt: alphaTab stellt solche Dateien als Tabulatur dar, ohne diese Angaben nur als Noten. Die Berechnung dauert wenige Millisekunden, ohne KI-Modell. Im Vergleich mit einer echten Guitar-Pro-Datei waren alle Töne greifbar, aber je nach Spur nur 54 bis 72 % auf derselben Saite wie im Original. Das Ergebnis ist also ein spielbarer Vorschlag und muss sich korrigieren lassen (Stimmung, Kapodaster, Lage). Trainierte Modelle (Fretting-Transformer, open-fret-tab) kommen als spätere Verbesserung infrage; bei open-fret-tab sind die Rechte an den Trainingsdaten ungeklärt.
+- **Tabulatur auch einzeln nützlich:** „Tabulatur erzeugen“ lässt sich für jede MusicXML-Datei ohne Tabulatur anbieten, unabhängig von MuScriptor und dessen Lizenz. Damit ließen sich auch Dateien verwenden, die jemand mit dem offiziellen Programm auf dem eigenen PC erzeugt hat.
+- **Lizenz als größtes Hindernis:** Der Programmcode steht unter MIT, die Modelldaten unter CC BY-NC 4.0 (keine kommerzielle Nutzung; bei Bands mit bezahlten Auftritten fraglich). Zusätzliche [Nutzungsbedingungen](https://huggingface.co/MuScriptor/muscriptor-medium) verbieten, Musik ohne die nötigen Rechte zu transkribieren, das betrifft vor allem **Coversongs**. Außerdem sagt die Person zu, die Anbieter von Ansprüchen freizustellen. Das Modell wäre daher nicht mitzuliefern, sondern nach ausdrücklichem Hinweis selbst zu laden, das Modul standardmäßig aus.
+- **Empfohlene Reihenfolge:** zuerst „Tabulatur erzeugen“, dann eine Testseite mit eigenen Songs für Qualität und Rechenzeit, erst danach die Entscheidung über den Einbau.
+- **Vor der Umsetzung zu klären:** Zulässigkeit bei Coversongs und bezahlten Auftritten, gegebenenfalls Anfrage bei Mirelo; Verlässlichkeit der inoffiziellen Umwandlungen; ob getrennte Spuren bessere Ergebnisse liefern als der Mix.
 
 **Abgrenzung:** Die Übungsfunktionen stehen ausschließlich für hochgeladene Audiodateien zur Verfügung, nicht für eingebettete Streaming-Quellen. Das ist keine Frage des Umsetzungsaufwands, sondern eine Grenze der Anbieter: Spotify bietet über seinen Player keinerlei Tempo- oder Tonhöhensteuerung, YouTube nur feste Geschwindigkeitsstufen und kein Transponieren. Ein Zugriff auf die Audiodaten selbst wäre bei beiden Anbietern nicht zulässig.
 
