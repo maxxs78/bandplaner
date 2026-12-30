@@ -9,7 +9,8 @@
   Browser (WebGPU) in vier oder sechs Spuren.
 
   Der Song bleibt auf diesem Rechner. Aus dem Netz geladen werden nur die
-  Laufzeit (onnxruntime-web, jsDelivr) und das Modell (Hugging Face).
+  Laufzeit (onnxruntime-web, jsDelivr), das Modell (Hugging Face) und, nur beim
+  Speichern als MP3, der Encoder LAME (LGPL) aus wasm-media-encoders (MIT, jsDelivr).
 
   Modelle: htdemucs und htdemucs_6s von Meta / Alexandre Defossez, ONNX-Fassungen
   https://huggingface.co/monteslu/htdemucs-web-onnx (4 Spuren) und
@@ -26,7 +27,7 @@
   h1 { font-size:1.5rem; margin:0 0 4px; } h2 { font-size:1.05rem; margin:0 0 12px; }
   p { margin:0 0 12px; } .hint { color:var(--mute); font-size:.9rem; }
   section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-top:16px; }
-  button, select { font:inherit; color:inherit; background:transparent; border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-height:40px; }
+  button, select, input[type=text] { font:inherit; color:inherit; background:transparent; border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-height:40px; }
   button { cursor:pointer; } button:disabled { opacity:.45; cursor:default; }
   button.primary { background:var(--acc); border-color:var(--acc); color:var(--on); font-weight:600; }
   button[aria-pressed=true] { background:var(--acc); border-color:var(--acc); color:var(--on); }
@@ -37,6 +38,7 @@
   .track button { min-width:44px; padding:8px; }
   @media (max-width:520px) { .track { grid-template-columns:1fr auto auto; } .track input { grid-column:1/-1; grid-row:2; } }
   table { width:100%; border-collapse:collapse; font-size:.92rem; } td { padding:5px 0; border-top:1px solid var(--line); } td:last-child { text-align:right; font-variant-numeric:tabular-nums; }
+  .ask { border:1px solid var(--acc); border-radius:8px; padding:12px; margin-bottom:12px; } .ask p:last-child, .ask p:has(+ [hidden]) { margin:0; }
   .err { color:var(--err); font-weight:600; }
 </style>
 </head>
@@ -65,6 +67,10 @@
 
   <section id="player" hidden>
     <h2>2. Anhören</h2>
+    <div id="empty" class="ask" role="status" hidden>
+      <p id="emptyText"></p>
+      <div class="row" id="emptyButtons"><button id="emptyDelete" class="primary">Löschen</button><button id="emptyKeep">Behalten</button></div>
+    </div>
     <div class="row">
       <button id="play" class="primary">Abspielen</button>
       <span id="time" class="hint">0:00 / 0:00</span>
@@ -84,8 +90,28 @@
     <div id="tracks"></div>
   </section>
 
+  <section id="save" hidden>
+    <h2>3. Speichern</h2>
+    <div class="row" style="margin-bottom:12px">
+      <label>Ziel
+        <select id="target"><option value="song">Ordner „Stems“ beim Song</option><option value="downloads">Download-Ordner des Browsers</option></select>
+      </label>
+      <label>Format
+        <select id="format"><option value="wav">WAV (verlustfrei)</option><option value="mp3">MP3 (256 kbit/s)</option></select>
+      </label>
+      <button id="saveStems" class="primary">Alle Spuren speichern</button>
+    </div>
+    <p class="hint">Eigener Mix: speichert, was oben bei Lautstärke, M, S und Mono eingestellt ist.</p>
+    <div class="row">
+      <label style="flex:1 1 16rem">Name <input type="text" id="mixName" maxlength="80" style="width:100%"></label>
+      <button id="saveMix">Mix speichern</button>
+    </div>
+    <p id="saveHint" class="hint" style="margin:12px 0 0"></p>
+    <p id="saveState" role="status" style="margin:12px 0 0"></p>
+  </section>
+
   <section id="result" hidden>
-    <h2>3. Messwerte</h2>
+    <h2>4. Messwerte</h2>
     <table><tbody id="stats"></tbody></table>
   </section>
 </main>
@@ -286,7 +312,18 @@ $("model").onchange = refresh; refresh();
   ready = true; refresh();
 })();
 
-$("file").onchange = () => { song = $("file").files[0] || null; fail(""); refresh(); };
+let songHandle = null; // Verweis auf die Datei: damit oeffnet sich der Ordnerdialog spaeter direkt beim Song
+$("file").onchange = () => { song = $("file").files[0] || null; songHandle = null; fail(""); refresh(); };
+$("file").onclick = async (e) => {
+  if (!window.showOpenFilePicker) return; // dann oeffnet sich der gewoehnliche Dateidialog
+  e.preventDefault();
+  try {
+    const [handle] = await showOpenFilePicker({ types: [{ description: "Audio", accept: { "audio/*": [".mp3", ".wav", ".ogg", ".m4a", ".flac"] } }] });
+    const file = await handle.getFile(), list = new DataTransfer();
+    list.items.add(file); $("file").files = list.files; // zeigt den Dateinamen an
+    song = file; songHandle = handle; fail(""); refresh();
+  } catch (error) { if (error.name !== "AbortError") fail("Datei nicht lesbar: " + error.message); }
+};
 
 /** Modelldateien im Browser behalten (IndexedDB geht auch bei file://-Seiten). */
 const db = new Promise((ok) => { const r = indexedDB.open("stem-test", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
@@ -334,7 +371,8 @@ async function cutModel(buf, { mag, outputs }) {
 
 $("go").onclick = async () => {
   const model = MODELS[$("model").value];
-  busy = true; refresh(); fail(""); stop(); $("player").hidden = $("result").hidden = true;
+  busy = true; refresh(); fail(""); stop(); $("player").hidden = $("result").hidden = $("save").hidden = true;
+  const source = { name: song.name.replace(/\.[^.]+$/, ""), handle: songHandle };
   try {
     show("Lese Song …");
     // decodeAudioData rechnet dabei auf die 44,1 kHz des Modells um.
@@ -363,6 +401,7 @@ $("go").onclick = async () => {
     }).finally(() => { w.terminate(); URL.revokeObjectURL(url); });
     TRACKS = model.tracks; buildTracks();
     await finish(audio, r, loadMs);
+    openSave(source); askEmpty();
     $("work").hidden = true;
   } catch (e) { $("work").hidden = true; fail("Fehlgeschlagen: " + (e.message || e)); }
   busy = false; refresh();
@@ -413,6 +452,7 @@ function trackRow([, name], i) {
   return { vol, mute, solo };
 }
 function apply() {
+  suggestName();
   const anySolo = mix.some((m) => m.solo);
   ui.forEach((u, i) => { u.vol.value = mix[i].vol; u.mute.setAttribute("aria-pressed", mix[i].mute); u.solo.setAttribute("aria-pressed", mix[i].solo); });
   $("modeSingle").setAttribute("aria-pressed", !multi); $("modeMulti").setAttribute("aria-pressed", multi); $("mono").setAttribute("aria-pressed", mono);
@@ -442,6 +482,170 @@ function start() {
   sources[0].onended = () => { stop(); offset = 0; };
   playing = true; $("play").textContent = "Pause"; apply();
 }
+// --- Leere Spuren: Das Modell liefert auch ohne Klavier eine Klavierspur, darin ist dann nur kaum hoerbarer Rest ---
+// An vier echten Songs gemessen: Leere Spuren sind an der lautesten Stelle mindestens 40 dB leiser als der Song, benutzte hoechstens 11 dB.
+const EMPTY_DB = 35;
+let emptyTracks = [];
+/** Pegel der lautesten 0,4 Sekunden in dB; so zaehlt auch ein Instrument, das nur kurz spielt. */
+function loudest(buffer) {
+  const w = 17640, l = buffer.getChannelData(0), r = buffer.getChannelData(1); let max = 0;
+  for (let at = 0; at < l.length; at += w) {
+    const end = Math.min(l.length, at + w); let sum = 0;
+    for (let i = at; i < end; i++) sum += l[i] * l[i] + r[i] * r[i];
+    max = Math.max(max, sum / 2 / w);
+  }
+  return 10 * Math.log10(max || 1e-12);
+}
+function askEmpty() {
+  const song = loudest(buffers[0]);
+  emptyTracks = TRACKS.map(([id, name], i) => ({ id, name: name.replace(/ \(.*/, ""), below: song - loudest(buffers[i + 1]) })).filter((t) => t.below > EMPTY_DB);
+  // Ist der Song selbst still, sagt der Vergleich nichts aus
+  $("empty").hidden = !emptyTracks.length || emptyTracks.length === TRACKS.length || song < -70;
+  const list = emptyTracks.map((t) => `${t.name} (selbst an der lautesten Stelle ${fmt(t.below, 0)} dB leiser als der Song)`).join(", ");
+  $("emptyText").textContent = emptyTracks.length === 1 ? `Es ist eine leere Spur enthalten: ${list}. Soll sie jetzt gelöscht werden?` : `Es sind leere Spuren enthalten: ${list}. Sollen diese jetzt gelöscht werden?`;
+  $("emptyButtons").hidden = false;
+}
+$("emptyKeep").onclick = () => { $("empty").hidden = true; };
+$("emptyDelete").onclick = () => {
+  const was = playing, keep = TRACKS.map(([id]) => !emptyTracks.some((t) => t.id === id)), old = mix;
+  stop();
+  buffers = buffers.filter((_, i) => i === 0 || keep[i - 1]);
+  window.stemResult.stems = window.stemResult.stems.filter((_, i) => keep[i]); // Speicher freigeben
+  TRACKS = TRACKS.filter((_, i) => keep[i]);
+  buildTracks(); mix = old.filter((_, i) => keep[i]); apply(); // bereits eingestellte Regler behalten
+  $("emptyText").textContent = "Gelöscht: " + emptyTracks.map((t) => t.name).join(", ") + ".";
+  $("emptyButtons").hidden = true;
+  if (was) start();
+};
+
+// --- Speichern: WAV mit 16 Bit, alle Dateien gleich lang und deckungsgleich mit dem Song ---
+let saveSource = null, saveDir = null, nameEdited = false;
+const audible = (i) => mix[i] && (mix.some((m) => m.solo) ? mix[i].solo : !mix[i].mute) ? mix[i].vol : 0;
+
+function openSave(source) {
+  saveSource = source; saveDir = null; nameEdited = false; suggestName();
+  const direct = !!window.showDirectoryPicker;
+  $("target").value = direct ? "song" : "downloads"; $("target").disabled = !direct;
+  saveHint(); $("saveState").textContent = ""; $("save").hidden = false;
+}
+function saveHint() {
+  const mp3 = $("format").value === "mp3", mb = fmt(mp3 ? buffers[0].duration * 0.032 : buffers[0].length * 4 / 1e6, mp3 ? 1 : 0);
+  $("saveHint").textContent = ($("target").value === "song"
+    ? "Beim ersten Speichern fragt der Browser nach dem Ordner. Dort den Ordner des Songs bestätigen, „Stems“ wird darin angelegt. Direkt in „Downloads“, „Dokumente“ oder auf dem Desktop erlaubt der Browser das nicht, in Unterordnern davon schon. "
+    : "Der Browser fragt eventuell, ob mehrere Dateien geladen werden dürfen. ") + `Eine Stereo-Datei hat rund ${mb} MB.` + (mp3 ? " MP3 beginnt technisch bedingt mit einem Hauch Stille (rund 0,03 s), bei allen Dateien gleich. Zum Weiterbearbeiten zusammen mit dem Original besser WAV nehmen." : "");
+}
+function suggestName() {
+  if (nameEdited || !mix.length) return;
+  const names = TRACKS.map(([, n]) => n.replace(/ \(.*/, "")), on = names.filter((_, i) => audible(i) > 0), off = names.filter((_, i) => audible(i) === 0);
+  const quiet = names.flatMap((n, i) => audible(i) > 0 && audible(i) < 0.995 ? [`${n} ${Math.round(audible(i) * 100)} %`] : []);
+  const base = !off.length ? "" : off.length <= on.length ? "ohne " + off.join(", ") : "nur " + on.join(", ");
+  $("mixName").value = ([base, ...quiet].filter(Boolean).join(", ") || "Mix") + (mono ? " (Mono)" : "");
+}
+
+/** Mischt die Spuren mit den Faktoren in levels zu ein oder zwei Kanaelen. */
+function render(levels, asMono) {
+  const length = buffers[0].length, sides = [new Float32Array(length), new Float32Array(length)];
+  levels.forEach((level, t) => { if (level) sides.forEach((side, c) => { const x = buffers[t + 1].getChannelData(c); for (let i = 0; i < length; i++) side[i] += x[i] * level; }); });
+  if (!asMono) return sides;
+  for (let i = 0; i < length; i++) sides[0][i] = (sides[0][i] + sides[1][i]) / 2;
+  return [sides[0]];
+}
+const peakOf = (channels) => channels.reduce((p, x) => { for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > p) p = v; } return p; }, 0);
+const headroom = (peak) => peak > 0.999 ? 0.999 / peak : 1; // nur leiser machen, wenn es sonst uebersteuert
+function wav(channels, gain) {
+  const n = channels.length, length = channels[0].length, bytes = length * n * 2, view = new DataView(new ArrayBuffer(44)), data = new Int16Array(length * n);
+  const text = (at, t) => [...t].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); view.setUint32(4, 36 + bytes, true); text(8, "WAVEfmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, n, true); view.setUint32(24, 44100, true); view.setUint32(28, 44100 * n * 2, true); view.setUint16(32, n * 2, true); view.setUint16(34, 16, true);
+  text(36, "data"); view.setUint32(40, bytes, true);
+  channels.forEach((x, c) => { for (let i = 0; i < length; i++) data[i * n + c] = Math.round(Math.max(-1, Math.min(1, x[i] * gain)) * 32767); });
+  return new Blob([view, data], { type: "audio/wav" });
+}
+const MP3_WORKER = `
+const BASE = "https://cdn.jsdelivr.net/npm/wasm-media-encoders@0.7.0/";
+importScripts(BASE + "dist/umd/WasmMediaEncoder.min.js");
+const ready = WasmMediaEncoder.createEncoder("audio/mpeg", BASE + "wasm/mp3.wasm");
+onmessage = async ({ data: { channels, gain } }) => {
+  try {
+    const encoder = await ready, parts = [], BLOCK = 44100;
+    encoder.configure({ sampleRate: 44100, outputSampleRate: 44100, channels: channels.length, bitrate: channels.length === 1 ? 128 : 256 });
+    for (let at = 0; at < channels[0].length; at += BLOCK)
+      parts.push(encoder.encode(channels.map((x) => x.slice(at, at + BLOCK).map((v) => v * gain))).slice());
+    parts.push(encoder.finalize().slice());
+    postMessage({ blob: new Blob(parts, { type: "audio/mpeg" }) });
+  } catch (e) { postMessage({ error: String(e && e.message || e) }); }
+};`;
+let mp3Worker = null;
+function mp3(channels, gain) {
+  mp3Worker ??= new Worker(URL.createObjectURL(new Blob([MP3_WORKER], { type: "text/javascript" })));
+  return new Promise((ok, no) => {
+    const failed = (text) => { mp3Worker?.terminate(); mp3Worker = null; no(new Error("MP3 konnte nicht erzeugt werden (" + text + ").")); };
+    mp3Worker.onmessage = ({ data }) => data.blob ? ok(data.blob) : failed(data.error);
+    mp3Worker.onerror = (e) => { e.preventDefault(); failed("Encoder nicht ladbar, Internetverbindung prüfen"); };
+    mp3Worker.postMessage({ channels, gain });
+  });
+}
+const cleanName = (t) => t.replace(/[\\/:*?"<>|\x00-\x1f]/g, "-").replace(/[. ]+$/, "").trim();
+const pause = () => new Promise((ok) => setTimeout(ok)); // damit die Statuszeile sichtbar wird
+
+/** files: [Name ohne Song und Endung, Funktion, die Kanaele und Lautstaerkefaktor liefert]. Liefert den Zielort oder null bei Abbruch. */
+async function store(files) {
+  const format = $("format").value, encode = format === "mp3" ? mp3 : wav;
+  const names = files.map(([n]) => cleanName(`${saveSource.name} - ${n}`) + "." + format);
+  if ($("target").value === "downloads") {
+    for (const [i, name] of names.entries()) {
+      $("saveState").textContent = `Speichere ${i + 1} von ${names.length}: ${name}`; await pause();
+      const url = URL.createObjectURL(await encode(...files[i][1]()));
+      Object.assign(document.createElement("a"), { href: url, download: name }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      await new Promise((ok) => setTimeout(ok, 300)); // sonst verschluckt der Browser einzelne Downloads
+    }
+    return "im Download-Ordner";
+  }
+  if (!saveDir) {
+    const chosen = await showDirectoryPicker({ mode: "readwrite", ...(saveSource.handle && { startIn: saveSource.handle }) });
+    saveDir = chosen.name.toLowerCase() === "stems" ? { dir: chosen, label: chosen.name } : { dir: await chosen.getDirectoryHandle("Stems", { create: true }), label: chosen.name + " › Stems" };
+  }
+  const taken = [];
+  for (const name of names) if (await saveDir.dir.getFileHandle(name).then(() => true, (e) => { if (e.name === "NotFoundError") return false; throw e; })) taken.push(name);
+  if (taken.length && !confirm("Im Ordner „Stems“ schon vorhanden:\n\n" + taken.join("\n") + "\n\nErsetzen?")) return null;
+  for (const [i, name] of names.entries()) {
+    $("saveState").textContent = `Speichere ${i + 1} von ${names.length}: ${name}`; await pause();
+    const blob = await encode(...files[i][1]()); // zuerst erzeugen: bei einem Fehler bleibt keine leere Datei zurueck
+    const out = await (await saveDir.dir.getFileHandle(name, { create: true })).createWritable();
+    try { await out.write(blob); await out.close(); } catch (e) { await out.abort().catch(() => {}); throw e; }
+  }
+  return "in „" + saveDir.label + "“";
+}
+async function save(files, note) {
+  const buttons = [$("emptyDelete"), $("saveStems"), $("saveMix"), $("target"), $("format"), $("go")], before = buttons.map((b) => b.disabled);
+  buttons.forEach((b) => { b.disabled = true; }); $("saveState").className = "";
+  try {
+    const place = await store(files);
+    $("saveState").textContent = place ? `Gespeichert ${place}: ${files.length === 1 ? files[0][0] : files.length + " Dateien"}.${note()}` : "Nicht gespeichert.";
+  } catch (e) {
+    if (e.name !== "AbortError") { saveDir = null; $("saveState").className = "err"; }
+    $("saveState").textContent = e.name === "AbortError" ? "Kein Ordner gewählt, nichts gespeichert." : "Speichern fehlgeschlagen: " + e.message;
+  }
+  buttons.forEach((b, i) => { b.disabled = before[i]; });
+}
+$("saveStems").onclick = () => {
+  // Ein gemeinsamer Faktor fuer alle Spuren, damit sie zusammen weiterhin den Song ergeben
+  let gain = 0;
+  const factor = () => gain ||= headroom(Math.max(...TRACKS.map((_, t) => peakOf([0, 1].map((c) => buffers[t + 1].getChannelData(c))))));
+  return save(TRACKS.map(([, name], t) => [name.replace(/ \(.*/, ""), () => [[0, 1].map((c) => buffers[t + 1].getChannelData(c)), factor()]]),
+    () => gain < 1 ? ` Alle Spuren sind um ${fmt(-20 * Math.log10(gain))} dB leiser, damit nichts übersteuert.` : "");
+};
+$("saveMix").onclick = () => {
+  const levels = mix.map((_, i) => audible(i)), asMono = mono; let gain = 1;
+  if (!levels.some(Boolean)) { $("saveState").className = "err"; $("saveState").textContent = "Alle Spuren sind stumm. Bitte mindestens eine einschalten."; return; }
+  const name = cleanName($("mixName").value) || "Mix";
+  return save([[name, () => { const x = render(levels, asMono); gain = headroom(peakOf(x)); return [x, gain]; }]],
+    () => gain < 1 ? ` Der Mix ist um ${fmt(-20 * Math.log10(gain))} dB leiser, damit nichts übersteuert.` : "");
+};
+$("mixName").oninput = () => { nameEdited = $("mixName").value.trim() !== ""; };
+$("target").onchange = $("format").onchange = saveHint;
+
 $("play").onclick = () => (playing ? stop() : start());
 $("seek").oninput = () => { const was = playing; stop(); offset = +$("seek").value; clockNow(); if (was) start(); };
 $("modeSingle").onclick = () => { multi = false; apply(); };

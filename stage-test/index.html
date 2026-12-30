@@ -9,12 +9,15 @@
   des Klicks die Schlagzeugspur einer Guitar-Pro-Datei spielt und dazu die Spur
   des Musikers fortlaufend anzeigt.
 
-  Die Datei bleibt auf diesem Rechner. Aus dem Netz (jsDelivr) geladen werden nur
-  die Bibliothek alphaTab, ihre Notenschrift und die Klaenge.
+  Die Datei bleibt auf diesem Rechner. Aus dem Netz geladen werden nur die
+  Bibliothek alphaTab, ihre Notenschrift (jsDelivr), die Klangpakete und, nur bei
+  eingeschalteter Ansage, eine Stimme (Hugging Face) samt Sprachmodul (jsDelivr).
 
-  alphaTab 1.9.0, MPL-2.0, https://alphatab.net - der Hinweis "alphaTab.net" im
+  alphaTab 1.10.0, MPL-2.0, https://alphatab.net - das alphaTab-Logo im
   Notenbild muss sichtbar bleiben: https://alphatab.net/docs/attribution
-  Notenschrift Bravura: SIL OFL 1.1. Klaenge SONiVOX: Apache-2.0.
+  Notenschrift Bravura: SIL OFL 1.1. Klangpakete siehe FONTS.
+  Stimmen Thorsten (CC0) und LJ Speech (gemeinfrei). Sprachmodul: Piper (MIT) mit eSpeak NG (GPL-3.0),
+  ONNX Runtime (MIT).
 -->
 <style>
   :root { color-scheme:dark; --bg:#0e0f12; --card:#1d1f24; --fg:#f4f4f6; --mute:#a2a5af; --line:#343741; --acc:#8b85ff; --on:#131417; --warn:#ffc46b; --err:#ff9b8f; }
@@ -38,6 +41,7 @@
   /* Die Buehne bleibt immer im Layout, damit alphaTab die Breite kennt */
   #stage { position:fixed; inset:0; display:flex; flex-direction:column; background:var(--bg); padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); user-select:none; touch-action:manipulation; }
   #stage.off { visibility:hidden; z-index:-1; }
+  body:has(#stage:not(.off)) { overflow:hidden; }
   header, footer { display:flex; gap:8px; padding:8px; align-items:center; flex:none; }
   #title { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; font-size:clamp(1.1rem,3vw,2rem); text-align:center; }
   #info { flex:none; display:flex; flex-wrap:wrap; gap:4px 20px; justify-content:center; align-items:center; font-size:clamp(1rem,2.2vw,1.4rem); padding:0 12px; font-variant-numeric:tabular-nums; }
@@ -82,12 +86,21 @@
         <option value="click">nur Klick</option>
       </select>
     </label>
+    <label>Songteil ansagen
+      <select id="voice"><option value="">Aus</option><option value="de">Deutsch</option><option value="en">Englisch</option></select>
+    </label>
+    <p id="voiceHint" class="hint" style="margin:0" hidden></p>
+    <label id="voiceVolRow" hidden>Lautstärke Ansage
+      <input id="voiceVol" type="range" min="0" max="2" step="0.05" value="1">
+    </label>
     <label>Ansicht
       <select id="view"><option value="tab">Nur Tabs</option><option value="both" selected>Noten und Tabs</option><option value="score">Nur Noten</option><option value="none">Nur Metronom</option></select>
     </label>
     <label>Notengröße
       <select id="zoom"><option value="0.8">80 %</option><option value="1">100 %</option><option value="1.3" selected>130 %</option><option value="1.6">160 %</option><option value="2">200 %</option></select>
     </label>
+    <label>Klangpaket <select id="font"><option value="small">Einfach (1 MB)</option><option value="standard" selected>Standard (4 MB)</option><option value="high">Hohe Qualität (75 MB)</option></select></label>
+    <p id="fontInfo" class="hint" style="margin:0"><span id="fontState" role="status"></span> Klänge: <a id="fontBy" target="_blank" rel="noopener" style="color:inherit"></a></p>
     <label class="check"><input type="checkbox" id="hear"> Meine Spur mithören</label>
     <label class="check"><input type="checkbox" id="count" checked> Einen Takt einzählen</label>
     <label class="check"><input type="checkbox" id="light"> Helle Darstellung</label>
@@ -116,11 +129,11 @@
   </footer>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/alphaTab.min.js"
-  integrity="sha384-6xxxZBQ25tRZmoEn3kquC5YX6UFZab3KX1ITou+AMN3K5fdaREO8CSsgm1AcUlm+" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.10.0/dist/alphaTab.min.js"
+  integrity="sha384-4p+VZT1nh8FYUZ6i2VD4ZRiT86JEJ4PH089pYvP6vrrAPXDx3dZ7Vsf16+ZDG3Xa" crossorigin="anonymous"></script>
 <script>
 "use strict";
-const CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/";
+const CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.10.0/dist/";
 const $ = (id) => document.getElementById(id);
 let api, score = null, tracks = [], drums = [], clickGap = null, clickRest = null;
 let bpm = 0, playing = false, countLeft = 0, again = false, wakeLock = null;
@@ -155,13 +168,13 @@ function setup() {
     display: { layoutMode: 1, scale: 1.3, resources: colors() },
     notation: { elements: { scoreTitle: false, scoreSubTitle: false, scoreArtist: false, scoreAlbum: false, scoreWords: false, scoreMusic: false, scoreWordsAndMusic: false, scoreCopyright: false, guitarTuning: false } },
     player: {
-      playerMode: 2, soundFont: CDN + "soundfont/sonivox.sf3",
+      playerMode: 2, soundFont: null, // laedt loadFont()
       scrollElement: $("strip"), scrollMode: 3, scrollOffsetX: -Math.round(innerWidth * 0.25),
     },
   });
   api.midiEventsPlayedFilter = [alphaTab.midi.MidiEventType.AlphaTabMetronome];
   api.midiEventsPlayed.on((e) => {
-    for (const ev of e.events) if (ev.isMetronome) showBeat(ev.metronomeNumerator, ev.tick);
+    for (const ev of e.events) if (ev.isMetronome) showBeat(ev.metronomeNumerator, ev.tick, ev.metronomeDurationInMilliseconds);
   });
   // Klick in die Noten bei angehaltener Wiedergabe
   api.playedBeatChanged.on((beat) => { if (!playing) showBar(beat.voice.bar.index); });
@@ -170,41 +183,332 @@ function setup() {
   api.playerStateChanged.on((e) => {
     playing = e.state === 1;
     $("go").textContent = playing ? "Stopp" : "Start";
+    if (!playing) dropCues(true);
     if (!playing) { $("beat").textContent = "–"; $("beat").className = ""; }
     if (e.stopped) { showBar(0); rewind(); }
     if (!playing && again) { again = false; start(); }
   });
 }
 
+/* ---------- Klangpakete ---------- */
+
+const FONTS = {
+  small: { name: "Einfach", mb: 1, url: CDN + "soundfont/sonivox.sf3", by: "SONiVOX, Lizenz Apache-2.0", href: "https://github.com/CoderLine/alphaTab" },
+  standard: { name: "Standard", mb: 4, url: CDN + "soundfont/default.sf3", by: "GeneralUser GS 2.0.3 von S. Christian Collins, frei nutzbar", href: "https://www.schristiancollins.com/generaluser.php" },
+  high: { name: "Hohe Qualität", mb: 75, url: "https://demo.alphatab.net/files/Alex-GM.v1.3.sf3", by: "Alex's GM 1.3 von Alex Beneventi, Lizenz CC BY 3.0", href: "https://musical-artifacts.com/artifacts/1390" },
+};
+let fontJob = 0, fontBytes = null, fontId = "";
+
+function fontStore(mode, action) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("bandplaner-klangtest", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fonts");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction("fonts", mode), request = action(tx.objectStore("fonts"));
+      tx.oncomplete = () => { db.close(); resolve(request.result); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+
+async function fetchFont(font, job) {
+  const response = await fetch(font.url);
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const total = Number(response.headers.get("content-length")) || font.mb * 1e6, parts = [], reader = response.body.getReader();
+  for (let got = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    if (job === fontJob) $("fontState").textContent = "Lade " + Math.min(100, Math.round((got / total) * 100)) + " % von " + font.mb + " MB …";
+  }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
+
+// Laedt das gewaehlte Klangpaket in den aktuellen Player. Es bleibt danach im Browser gespeichert.
+async function loadFont() {
+  const id = $("font").value, font = FONTS[id], job = ++fontJob;
+  $("fontBy").textContent = font.by; $("fontBy").href = font.href;
+  try {
+    if (fontId !== id) {
+      $("fontState").textContent = "Lade …";
+      let bytes = await fontStore("readonly", (s) => s.get(id)).catch(() => null);
+      if (!bytes) {
+        bytes = await fetchFont(font, job);
+        await fontStore("readwrite", (s) => s.put(bytes, id)).catch((e) => console.warn("Klangpaket nicht gespeichert", e));
+      }
+      if (job !== fontJob) return; // inzwischen wurde etwas anderes gewaehlt
+      fontBytes = bytes; fontId = id;
+    }
+    api.loadSoundFont(fontBytes.slice(), false);
+    $("fontState").textContent = "Bereit.";
+  } catch (e) {
+    if (job !== fontJob) return;
+    console.error(e);
+    $("fontState").textContent = "Klangpaket konnte nicht geladen werden (" + e.message + "). Es klingt weiter das vorige.";
+  }
+}
+
 /* ---------- Anzeige ---------- */
 
-function showBeat(index, tick) {
+function showBeat(index, tick, duration) {
   if (!playing) return;
   const counting = countLeft > 0;
   if (counting) countLeft--;
   else {
     // Takt aus dem Schlag selbst ableiten: playedBeatChanged kommt teils deutlich spaeter
-    const bar = api.tickCache.masterBars.find((m) => tick >= m.start && tick < m.end);
-    if (bar) showBar(bar.masterBar.index);
+    const order = api.tickCache.masterBars, at = order.findIndex((m) => tick >= m.start && tick < m.end);
+    if (at >= 0) {
+      showBar(order[at].masterBar.index, at);
+      announce(tick, 3840 / order[at].masterBar.timeSignatureDenominator, duration / api.playbackSpeed);
+    }
+  }
+  if (counting) {
+    const first = api.tickCache.masterBars[startAt], beatTicks = 3840 / first.masterBar.timeSignatureDenominator;
+    announce(first.start - (countLeft + 1) * beatTicks, beatTicks, duration / api.playbackSpeed);
   }
   $("beat").textContent = index + 1;
   $("beat").className = (index === 0 ? "one" : "") + (counting ? " countin" : "");
 }
 
-function showBar(index) {
-  const bars = score.masterBars;
+const sectionName = (master) => master.section.text || master.section.marker;
+
+// Bei laufender Wiedergabe zaehlt die gespielte Reihenfolge, damit Wiederholungen stimmen
+function showBar(index, at = index) {
+  const bars = score.masterBars, order = playing && api.tickCache ? api.tickCache.masterBars.map((m) => m.masterBar) : bars;
   let now = "", next = "";
-  for (let i = index; i >= 0; i--) if (bars[i].section) { now = bars[i].section.text || bars[i].section.marker; break; }
-  for (let i = index + 1; i < bars.length; i++) if (bars[i].section) { next = (bars[i].section.text || bars[i].section.marker) + " in " + (i - index) + (i - index === 1 ? " Takt" : " Takten"); break; }
+  for (let i = at; i >= 0; i--) if (order[i].section) { now = sectionName(order[i]); break; }
+  for (let i = at + 1; i < order.length; i++) if (order[i].section) { next = sectionName(order[i]) + " in " + (i - at) + (i - at === 1 ? " Takt" : " Takten"); break; }
   $("part").textContent = now;
   $("next").textContent = next && "Danach: " + next;
   $("bar").textContent = "Takt " + (index + 1) + " / " + bars.length;
+}
+
+/* ---------- Ansage des naechsten Songteils ----------
+   "Refrain in" ist vor dem Countdown fertig gesprochen, danach klingen "3", "2", "1"
+   auf der Eins der letzten drei Takte. Die Ansagen entstehen vorab im Browser mit einer
+   freien Piper-Stimme und werden wie der Klick als Ton abgespielt. Die Sprachausgabe des
+   Geraets taugt dafuer nicht: sie setzt ungleichmaessig ein und laesst Ansagen aus. */
+
+const EVENT_LAG = 52; // so viel spaeter als der Ton kommen die fruehesten Schlagmeldungen von alphaTab, gemessen am Tonausgang
+const GAP = 180;      // Pause zwischen Songteil und erster Zahl
+// Stand bewusst festgelegt: erst diese Fassung ist nicht mehr von der eingeschraenkt nutzbaren Stimme "lessac" abgeleitet
+const PACE = 1.25;    // etwas langsamer als normal, sonst sind kurze Namen wie "Verse" kaum zu verstehen
+const VOICES = {
+  de: { name: "Thorsten", path: "de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx", numbers: ["eins.", "zwei.", "drei."] },
+  en: { name: "LJ Speech", path: "en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx", numbers: ["one.", "two.", "three."] },
+};
+let startAt = 0, cues = null, expected = 0;
+let clips = null, voiceJob = 0, voiceWorker = null, speaker = null, speakerGain = null; // clips: Text -> AudioBuffer
+
+const VOICE_WORKER = `
+const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+const PIPER = "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize";
+importScripts(ORT + "ort.wasm.min.js", PIPER + ".js");
+ort.env.wasm.wasmPaths = ORT;
+ort.env.wasm.numThreads = 1;
+let config, session, wasm, data;
+async function phonemes(text) {
+  let ids;
+  const module = await createPiperPhonemize({
+    print: (line) => { ids = JSON.parse(line).phoneme_ids; },
+    printErr: (line) => console.warn(line),
+    wasmBinary: wasm, getPreloadedPackage: () => data,
+    locateFile: (name) => PIPER + name.slice(name.lastIndexOf(".")),
+  });
+  module.callMain(["-l", config.espeak.voice, "--input", JSON.stringify([{ text }]), "--espeak_data", "/espeak-ng-data"]);
+  if (!ids) throw new Error("Aussprache nicht ermittelt: " + text);
+  return ids;
+}
+const get = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); };
+onmessage = async (e) => {
+  try {
+    if (e.data.model) {
+      config = JSON.parse(e.data.config);
+      [wasm, data, session] = await Promise.all([get(PIPER + ".wasm"), get(PIPER + ".data"), ort.InferenceSession.create(e.data.model, { executionProviders: ["wasm"] })]);
+      return postMessage({ ready: true });
+    }
+    const ids = await phonemes(e.data.text), i = config.inference;
+    const out = await session.run({
+      input: new ort.Tensor("int64", BigInt64Array.from(ids, BigInt), [1, ids.length]),
+      input_lengths: new ort.Tensor("int64", BigInt64Array.of(BigInt(ids.length)), [1]),
+      scales: new ort.Tensor("float32", Float32Array.of(i.noise_scale, i.length_scale * (e.data.pace || 1), i.noise_w), [3]),
+    });
+    postMessage({ samples: Float32Array.from(Object.values(out)[0].data), rate: config.audio.sample_rate });
+  } catch (error) { postMessage({ error: String(error && error.message || error) }); }
+};`;
+
+const ask = (worker, message) => new Promise((resolve, reject) => {
+  worker.onmessage = (e) => e.data.error ? reject(new Error(e.data.error)) : resolve(e.data);
+  worker.onerror = (e) => reject(new Error(e.message || "Sprachmodul konnte nicht geladen werden"));
+  worker.postMessage(message);
+});
+
+// Stille vorn und hinten entfernen und alle Ansagen gleich laut machen
+function trim({ samples, rate }) {
+  let peak = 0;
+  for (const x of samples) peak = Math.max(peak, Math.abs(x));
+  if (!peak) throw new Error("leere Ansage");
+  let from = 0, to = samples.length - 1;
+  while (Math.abs(samples[from]) < peak * 0.015) from++;
+  while (Math.abs(samples[to]) < peak * 0.015) to--;
+  const fade = Math.round(rate * 0.004), part = samples.slice(Math.max(0, from - fade), Math.min(samples.length, to + fade * 5));
+  for (let i = 0; i < part.length; i++) part[i] *= (0.8 / peak) * Math.min(1, i / fade, (part.length - i) / (fade * 4));
+  return { samples: part, rate };
+}
+
+// Deutsche Stimmen lesen englische Bezeichnungen falsch vor ("Verse" klingt wie "Ferse")
+const GERMAN = [[/\bpre[- ]?chorus\b/gi, "Vor-Refrain"], [/\bchorus\b/gi, "Refrain"], [/\bverse\b/gi, "Strophe"], [/\binterlude\b/gi, "Zwischenspiel"], [/\bbridge\b/gi, "Bridsch"], [/\bpart\b/gi, "Teil"], [/\bending\b/gi, "Schluss"]];
+function spoken(name) {
+  const text = name.replace(/\bPt\.?\s*/i, "Part ").replace(/[\/_|]+/g, ", ");
+  return $("voice").value === "de" ? GERMAN.reduce((t, [from, to]) => t.replace(from, to), text) : text;
+}
+
+function voiceState(text) { $("voiceHint").textContent = text; }
+
+async function prepareVoice() {
+  const job = ++voiceJob, lang = $("voice").value, voice = VOICES[lang];
+  clips = null; cues = null;
+  voiceWorker?.terminate(); voiceWorker = null;
+  $("voiceHint").hidden = $("voiceVolRow").hidden = !voice;
+  if (!voice || !score) return;
+  const names = [...new Set(score.masterBars.filter((m) => m.section).map((m) => spoken(sectionName(m))))];
+  if (!names.length) return voiceState("Diese Datei enthält keine Songteile, es wird nichts angesagt.");
+  const texts = [["1", voice.numbers[0]], ["2", voice.numbers[1]], ["3", voice.numbers[2]], ...names.flatMap((n) => [[n + " in", n + " in"], [n, n + "."]])];
+  const made = new Map(), saved = (id) => ["stimme", voice.path, PACE, id].join("|");
+  try {
+    for (const [i, [id, text]] of texts.entries()) {
+      let clip = await fontStore("readonly", (s) => s.get(saved(id))).catch(() => null);
+      if (job !== voiceJob) return;
+      if (!clip) {
+        if (!voiceWorker) await loadVoice(voice, job);
+        if (job !== voiceJob) return;
+        voiceState("Ansagen werden erzeugt … " + (i + 1) + " von " + texts.length);
+        clip = trim(await ask(voiceWorker, { text, pace: PACE }));
+        if (job !== voiceJob) return;
+        await fontStore("readwrite", (s) => s.put(clip, saved(id))).catch((e) => console.warn("Ansage nicht gespeichert", e));
+      }
+      const buffer = new AudioBuffer({ length: clip.samples.length, numberOfChannels: 1, sampleRate: clip.rate });
+      buffer.copyToChannel(clip.samples, 0);
+      made.set(id, buffer);
+    }
+    if (job !== voiceJob) return;
+    clips = made;
+    voiceState("Ansagen bereit. Stimme: " + voice.name + " (Piper, frei nutzbar).");
+  } catch (e) {
+    if (job !== voiceJob) return;
+    console.error(e);
+    voiceState("Ansagen konnten nicht erzeugt werden (" + e.message + ").");
+  } finally {
+    if (job === voiceJob) { voiceWorker?.terminate(); voiceWorker = null; } // gibt den Speicher wieder frei
+  }
+}
+
+async function loadVoice(voice, job) {
+  const url = "https://huggingface.co/rhasspy/piper-voices/resolve/6992629d6fdfcf57cbf19cae34e747a532a390f6/" + voice.path;
+  voiceState("Stimme wird geladen (einmalig etwa 95 MB) …");
+  const config = await (await fetch(url + ".json")).text();
+  let model = await fontStore("readonly", (s) => s.get(voice.path)).catch(() => null);
+  if (!model) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const total = Number(response.headers.get("content-length")), parts = [];
+    let done = 0;
+    for (const reader = response.body.getReader();;) {
+      const { done: end, value } = await reader.read();
+      if (end) break;
+      parts.push(value); done += value.length;
+      if (job !== voiceJob) return reader.cancel();
+      if (total) voiceState("Stimme wird geladen … " + Math.round(done / total * 100) + " %");
+    }
+    model = new Uint8Array(await new Blob(parts).arrayBuffer());
+    await fontStore("readwrite", (s) => s.put(model, voice.path)).catch((e) => console.warn("Stimme nicht gespeichert", e));
+  }
+  if (job !== voiceJob) return;
+  voiceState("Stimme wird vorbereitet …");
+  voiceWorker = new Worker(URL.createObjectURL(new Blob([VOICE_WORKER], { type: "text/javascript" })));
+  await ask(voiceWorker, { model, config });
+}
+
+function buildCues(msPerTick) {
+  const order = api.tickCache.masterBars, list = [];
+  const length = (id) => clips.get(id).duration * 1000;
+  let from = startAt; // Beginn des laufenden Teils
+  for (let next = startAt + 1; next < order.length; next++) {
+    if (!order[next].masterBar.section) continue;
+    const name = spoken(sectionName(order[next].masterBar));
+    const counted = $("count").checked && from === startAt ? order[from].masterBar.timeSignatureNumerator * 3840 / order[from].masterBar.timeSignatureDenominator : 0;
+    const room = (n) => (order[next - n].start - order[from].start + counted) * msPerTick;
+    // So viele Takte herunterzaehlen, wie nach dem Namen noch Platz haben
+    let n = Math.min(3, next - from);
+    while (n > 0 && room(n) < length(name + " in") + GAP) n--;
+    const id = n ? name + " in" : name;
+    list.push({ tick: order[next - n].start, lead: Math.min(room(n), length(id) + GAP), id });
+    for (let k = n; k > 0; k--) list.push({ tick: order[next - k].start, lead: 0, id: String(k) });
+    from = next;
+  }
+  return list;
+}
+
+// Bei jedem Schlag: Ansagen der naechsten Schlaege zeitgenau in den Tonausgang legen
+function announce(tick, beatTicks, beatMs) {
+  if (!clips || !speaker || !$("voice").value) return;
+  // Die Meldungen kommen nie zu frueh, aber unterschiedlich spaet: am gleichmaessigen Raster ausrichten
+  const now = performance.now();
+  const beatAt = expected && Math.abs(now - expected) < 80 ? Math.min(now, expected + (now - expected) * 0.1) : now;
+  expected = beatAt + beatMs;
+  cues ??= buildCues(beatMs / beatTicks);
+  for (const cue of cues) {
+    if (cue.done) continue;
+    const wait = beatAt - EVENT_LAG + (cue.tick - tick) * (beatMs / beatTicks) - cue.lead - now;
+    if (cue.at && cue.at < speaker.currentTime + 0.03) { cue.done = true; continue; } // klingt schon
+    if (wait < -100) { cue.done = true; continue; }
+    if (wait > beatMs * 2.2) continue;
+    cue.source?.stop();
+    cue.source = new AudioBufferSourceNode(speaker, { buffer: clips.get(cue.id) });
+    cue.source.connect(speakerGain);
+    cue.at = speaker.currentTime + Math.max(0, wait) / 1000;
+    cue.source.start(cue.at);
+  }
+}
+
+// Der Tonausgang darf erst nach einem Tipp oder Klick starten
+function openSpeaker() {
+  if (!$("voice").value) return;
+  if (!speaker) {
+    speaker = new AudioContext();
+    speakerGain = new GainNode(speaker);
+    speakerGain.connect(speaker.destination);
+  }
+  speakerGain.gain.value = Number($("voiceVol").value);
+  speaker.resume();
+}
+
+function dropCues(all) {
+  for (const cue of cues || []) if (all || !(cue.at < speaker.currentTime)) cue.source?.stop();
+  cues = null; expected = 0;
 }
 
 function setBpm(value) {
   bpm = Math.min(score.tempo * 2, Math.max(score.tempo * 0.25, value));
   api.playbackSpeed = bpm / score.tempo;
   $("bpm").textContent = Math.round(bpm) + " BPM";
+  // Ansagen fuer das neue Tempo beim naechsten Schlag neu planen
+  dropCues(false);
+  if (playing) reseat();
+}
+
+// Nach einem Tempowechsel im laufenden Song verschieben sich die Schlagmeldungen von alphaTab
+// dauerhaft gegen den Ton. Neu ansetzen an derselben Stelle behebt das.
+let reseatTimer = 0;
+function reseat() {
+  clearTimeout(reseatTimer);
+  reseatTimer = setTimeout(() => {
+    if (!playing) return;
+    if (countLeft) return reseat(); // den Einzaehler nicht abbrechen
+    api.tickPosition = api.tickPosition;
+    dropCues(false);
+  }, 250);
 }
 
 /* ---------- Klick als eigene Spuren ----------
@@ -308,6 +612,7 @@ function useScore(loaded) {
     ? "Schlagzeug: " + drums.map((t) => t.name).join(", ") + ". " + pauses + " von " + score.masterBars.length + " Takten ohne Schlagzeug."
     : "Diese Datei hat keine Schlagzeugspur, deshalb gibt nur der Klick den Takt vor.";
   $("options").hidden = false;
+  prepareVoice();
   show();
   setBpm(score.tempo);
 }
@@ -345,8 +650,11 @@ function toggle() {
 
 function start() {
   const at = api.tickCache?.masterBars.find((m) => api.tickPosition >= m.start && api.tickPosition < m.end);
+  dropCues(true);
+  openSpeaker();
+  startAt = Math.max(0, api.tickCache ? api.tickCache.masterBars.indexOf(at) : 0);
   countLeft = $("count").checked ? (at ? at.masterBar : score.masterBars[0]).timeSignatureNumerator : 0;
-  api.countInVolume = countLeft ? 1 : 0;
+  api.countInVolume = countLeft ? 4 : 0; // bei 1 ist der Einzaehler viel leiser als das Schlagzeug
   api.play();
 }
 
@@ -377,6 +685,7 @@ if (!window.alphaTab) {
   $("file").disabled = $("demo").disabled = true;
 } else {
   setup();
+  loadFont();
 }
 
 $("file").onchange = (e) => open(e.target.files[0]);
@@ -384,6 +693,9 @@ $("demo").onclick = () => { begin("Beispiel"); useScore(alphaTab.importer.ScoreL
 for (const id of ["mine", "view", "zoom"]) $(id).onchange = show;
 $("light").onchange = () => { document.documentElement.classList.toggle("light", $("light").checked); show(); };
 $("sound").onchange = $("hear").onchange = applySound;
+$("voice").onchange = prepareVoice;
+$("voiceVol").oninput = (e) => { if (speakerGain) speakerGain.gain.value = Number(e.target.value); };
+$("font").onchange = loadFont;
 $("enter").onclick = enter;
 $("back").onclick = leave;
 $("go").onclick = toggle;

@@ -8,12 +8,12 @@
   Eigenstaendige Testseite, nicht Teil der Anwendung: zeigt Guitar-Pro-Dateien
   als Tabulatur und Noten an und spielt sie ab.
 
-  Die Datei bleibt auf diesem Rechner. Aus dem Netz (jsDelivr) geladen werden nur
-  die Bibliothek alphaTab, ihre Notenschrift und die Klaenge.
+  Die Datei bleibt auf diesem Rechner. Aus dem Netz geladen werden nur die
+  Bibliothek alphaTab, ihre Notenschrift (jsDelivr) und die Klangpakete.
 
-  alphaTab 1.9.0, MPL-2.0, https://alphatab.net - der Hinweis "alphaTab.net" im
+  alphaTab 1.10.0, MPL-2.0, https://alphatab.net - das alphaTab-Logo im
   Notenbild muss sichtbar bleiben: https://alphatab.net/docs/attribution
-  Notenschrift Bravura: SIL OFL 1.1. Klaenge SONiVOX: Apache-2.0.
+  Notenschrift Bravura: SIL OFL 1.1. Klangpakete siehe FONTS.
 -->
 <style>
   :root { color-scheme: light dark; --bg:#f6f6f7; --card:#fff; --fg:#1b1c1f; --mute:#63656d; --line:#dcdde2; --acc:#4f46e5; --on:#fff; --err:#b42318; }
@@ -38,7 +38,7 @@
   @media (max-width:520px) { .track { grid-template-columns:1fr auto auto; } .track input { grid-column:1/-1; grid-row:2; } }
   #bar { position:sticky; top:0; z-index:5; box-shadow:0 4px 12px rgb(0 0 0 / .12); padding:10px 16px; }
   /* Notenblatt bleibt auch im dunklen Design hell, wie Papier */
-  #paper { background:#fff; color:#000; padding:8px; scroll-margin-top:150px; isolation:isolate; overflow:auto; max-height:calc(100vh - 170px); min-height:260px; }
+  #paper { background:#fff; color:#000; padding:8px; scroll-margin-top:calc(var(--bar, 134px) + 16px); isolation:isolate; overflow:auto; max-height:calc(100vh - var(--bar, 134px) - 36px); min-height:260px; }
   @media (max-width:700px) { #bar { position:static; } #paper { max-height:75vh; } }
   .at-cursor-bar { background:rgb(79 70 229 / .10); }
   .at-cursor-beat { background:#4f46e5; width:3px; }
@@ -81,6 +81,17 @@
       <button id="loop" aria-pressed="false">Schleife</button>
     </div>
     <input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Position" style="margin:8px 0">
+    <div class="row" id="audioRow" style="margin-bottom:8px" hidden>
+      <label>Klang
+        <select id="source"><option value="3">Original-Audio aus der Datei</option><option value="5">Original-Audio und künstliche Klänge</option><option value="2">Künstliche Klänge</option></select>
+      </label>
+      <label id="audioVolBox" style="display:flex;gap:8px;align-items:center">Lautstärke <input type="range" id="audioVol" min="0" max="1" step="0.05" value="1" style="width:8rem"></label>
+      <span id="audioHint" class="hint"></span>
+    </div>
+    <div class="row" id="fontRow" style="margin-bottom:4px">
+      <label>Klangpaket <select id="font"><option value="small">Einfach (1 MB)</option><option value="standard" selected>Standard (4 MB)</option><option value="high">Hohe Qualität (75 MB)</option></select></label>
+    </div>
+    <p id="fontInfo" class="hint" style="margin:0 0 8px"><span id="fontState" role="status"></span> Klänge: <a id="fontBy" target="_blank" rel="noopener" style="color:inherit"></a></p>
     <div class="row">
       <label>Ansicht
         <select id="view"><option value="tab">Nur Tabs</option><option value="both" selected>Noten und Tabs</option><option value="score">Nur Noten</option></select>
@@ -103,13 +114,14 @@
   </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/alphaTab.min.js"
-  integrity="sha384-6xxxZBQ25tRZmoEn3kquC5YX6UFZab3KX1ITou+AMN3K5fdaREO8CSsgm1AcUlm+" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.10.0/dist/alphaTab.min.js"
+  integrity="sha384-4p+VZT1nh8FYUZ6i2VD4ZRiT86JEJ4PH089pYvP6vrrAPXDx3dZ7Vsf16+ZDG3Xa" crossorigin="anonymous"></script>
 <script>
 "use strict";
-const CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.9.0/dist/";
+const CDN = "https://cdn.jsdelivr.net/npm/@coderline/alphatab@1.10.0/dist/";
 const $ = (id) => document.getElementById(id);
 const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const CLICK = 4; // bei 1 geht der Klick von alphaTab 1.10 neben der Musik unter
 const stats = {};
 let api, current = null, fileStart = 0, renderStart = 0, seeking = false;
 
@@ -146,8 +158,8 @@ function setup() {
     core: { scriptFile: CDN + "alphaTab.min.js", fontDirectory: CDN + "font/" },
     display: { layoutMode: 0, scale: 1 },
     player: {
-      playerMode: 2, // eigener Synthesizer, auch wenn die Datei eine Tonspur mitbringt
-      soundFont: CDN + "soundfont/sonivox.sf3",
+      playerMode: 2, // 2 = kuenstliche Klaenge, 3 = Audiospur aus der Datei, siehe applySource()
+      soundFont: null, // laedt loadFont()
       scrollElement: $("paper"), // alphaTab merkt sich dieses Element, spaeter nicht mehr aenderbar
       scrollOffsetY: -20,
       scrollOffsetX: -40,
@@ -162,13 +174,111 @@ function setup() {
     showStats();
   });
   api.error.on((e) => { console.error(e); fail("Die Datei konnte nicht verarbeitet werden: " + (e && e.message || e)); });
-  api.playerReady.on(() => { $("play").disabled = $("stop").disabled = false; });
+  api.playerReady.on(() => { restorePlayer(); $("play").disabled = $("stop").disabled = false; });
   api.playerStateChanged.on((e) => { $("play").textContent = e.state === 1 ? "Pause" : "Abspielen"; });
   api.playerPositionChanged.on((e) => {
     $("time").textContent = mmss(e.currentTime) + " / " + mmss(e.endTime);
     $("seek").max = e.endTick;
     if (!seeking) $("seek").value = e.currentTick;
   });
+}
+
+/* ---------- Klangpakete ---------- */
+
+const FONTS = {
+  small: { name: "Einfach", mb: 1, url: CDN + "soundfont/sonivox.sf3", by: "SONiVOX, Lizenz Apache-2.0", href: "https://github.com/CoderLine/alphaTab" },
+  standard: { name: "Standard", mb: 4, url: CDN + "soundfont/default.sf3", by: "GeneralUser GS 2.0.3 von S. Christian Collins, frei nutzbar", href: "https://www.schristiancollins.com/generaluser.php" },
+  high: { name: "Hohe Qualität", mb: 75, url: "https://demo.alphatab.net/files/Alex-GM.v1.3.sf3", by: "Alex's GM 1.3 von Alex Beneventi, Lizenz CC BY 3.0", href: "https://musical-artifacts.com/artifacts/1390" },
+};
+let fontJob = 0, fontBytes = null, fontId = "";
+
+function fontStore(mode, action) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open("bandplaner-klangtest", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("fonts");
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction("fonts", mode), request = action(tx.objectStore("fonts"));
+      tx.oncomplete = () => { db.close(); resolve(request.result); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+
+async function fetchFont(font, job) {
+  const response = await fetch(font.url);
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const total = Number(response.headers.get("content-length")) || font.mb * 1e6, parts = [], reader = response.body.getReader();
+  for (let got = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    if (job === fontJob) $("fontState").textContent = "Lade " + Math.min(100, Math.round((got / total) * 100)) + " % von " + font.mb + " MB …";
+  }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
+
+// Laedt das gewaehlte Klangpaket in den aktuellen Player. Es bleibt danach im Browser gespeichert.
+async function loadFont() {
+  const id = $("font").value, font = FONTS[id], job = ++fontJob;
+  $("fontBy").textContent = font.by; $("fontBy").href = font.href;
+  try {
+    if (fontId !== id) {
+      $("fontState").textContent = "Lade …";
+      let bytes = await fontStore("readonly", (s) => s.get(id)).catch(() => null);
+      if (!bytes) {
+        bytes = await fetchFont(font, job);
+        await fontStore("readwrite", (s) => s.put(bytes, id)).catch((e) => console.warn("Klangpaket nicht gespeichert", e));
+      }
+      if (job !== fontJob) return; // inzwischen wurde etwas anderes gewaehlt
+      fontBytes = bytes; fontId = id;
+    }
+    api.loadSoundFont(fontBytes.slice(), false);
+    $("fontState").textContent = "Bereit.";
+  } catch (e) {
+    if (job !== fontJob) return;
+    console.error(e);
+    $("fontState").textContent = "Klangpaket konnte nicht geladen werden (" + e.message + "). Es klingt weiter das vorige.";
+  }
+}
+
+// Hoehe der Bedienleiste an das Notenblatt weitergeben, damit sie nichts verdeckt
+function fitPaper() {
+  if ($("bar").offsetHeight) document.documentElement.style.setProperty("--bar", $("bar").offsetHeight + "px");
+}
+
+const audioOf = (score) => score?.backingTrack?.rawAudioFile;
+const mode = () => $("audioRow").hidden ? 2 : Number($("source").value); // 2 nur kuenstlich, 3 nur Original, 5 beides
+const useAudio = () => mode() !== 2, useSynth = () => mode() !== 3;
+
+// Vor dem Laden der Partitur bzw. beim Umschalten: alphaTab tauscht dabei den Player aus
+function applySource() {
+  const audio = useAudio();
+  $("play").disabled = $("stop").disabled = true;
+  api.settings.player.playerMode = mode();
+  api.updateSettings();
+  $("fontRow").hidden = $("fontInfo").hidden = !useSynth();
+  if (useSynth()) loadFont(); // auch noetig, wenn alphaTab den Player neu erzeugt hat
+  $("audioVolBox").style.display = audio ? "flex" : "none";
+  $("audioHint").textContent = !audio ? "" : useSynth() ? "Metronom und Regler je Spur wirken zusätzlich zum Original-Audio, der Einzähler nicht." : "Nur Original-Audio: ohne Metronom, Einzähler und Regler je Spur.";
+  $("metro").disabled = !useSynth();
+  $("count").disabled = audio;
+  // Zwischen den beiden Original-Audio-Arten bleibt der Player bestehen und meldet sich nicht neu
+  if (api.isReadyForPlayback) { restorePlayer(); $("play").disabled = $("stop").disabled = false; }
+  fitPaper();
+  for (const el of $("tracks").querySelectorAll("input, button:not(.name)")) el.disabled = !useSynth();
+}
+
+// Ein neuer Player kennt die bisherigen Einstellungen nicht
+function restorePlayer() {
+  const on = (id) => $(id).getAttribute("aria-pressed") === "true";
+  api.playbackSpeed = Number($("speed").value);
+  api.isLooping = on("loop");
+  api.masterVolume = useAudio() ? Number($("audioVol").value) : 1;
+  if (!useSynth()) { api.metronomeVolume = 0; return; }
+  api.metronomeVolume = on("metro") ? CLICK : 0;
+  api.countInVolume = on("count") ? CLICK : 0;
+  for (const row of $("tracks").children) row.restore();
 }
 
 // Schlagzeug, Gesang usw. haben keine Tabulatur: dort immer Noten zeigen
@@ -220,7 +330,13 @@ function trackRow(track) {
     b.onclick = () => { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); action(on); };
     return b;
   };
-  row.append(name, vol, toggle("Stumm", (on) => api.changeTrackMute([track], on)), toggle("Solo", (on) => api.changeTrackSolo([track], on)));
+  const mute = toggle("Stumm", (on) => api.changeTrackMute([track], on)), solo = toggle("Solo", (on) => api.changeTrackSolo([track], on));
+  row.append(name, vol, mute, solo);
+  row.restore = () => {
+    vol.oninput();
+    api.changeTrackMute([track], mute.getAttribute("aria-pressed") === "true");
+    api.changeTrackSolo([track], solo.getAttribute("aria-pressed") === "true");
+  };
   return row;
 }
 
@@ -232,8 +348,14 @@ function onScore(score) {
   stats["Takte"] = String(score.masterBars.length);
   stats["Tempo"] = score.tempo + " BPM";
   for (const id of ["tracksBox", "bar", "paper", "help"]) $(id).hidden = false;
+  const audio = audioOf(score);
+  stats["Eingebettetes Audio"] = audio ? (audio.length / 1048576).toFixed(1) + " MB" : "nein";
   // erst nach dem Laden der Partitur zeichnen
-  setTimeout(() => selectTrack(current), 0);
+  setTimeout(() => {
+    for (const el of $("tracks").querySelectorAll("input, button:not(.name)")) el.disabled = !useSynth();
+    fitPaper();
+    selectTrack(current);
+  }, 0);
 }
 
 function begin(name) {
@@ -245,6 +367,13 @@ function begin(name) {
   fileStart = performance.now();
 }
 
+function prepareSource(score) {
+  $("audioRow").hidden = !audioOf(score);
+  $("source").value = "3";
+  $("tracks").replaceChildren();
+  applySource();
+}
+
 async function open(file) {
   if (!file || !api) return;
   begin(file.name);
@@ -252,6 +381,7 @@ async function open(file) {
   try {
     const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(new Uint8Array(await file.arrayBuffer()), api.settings);
     stats["Datei lesen"] = Math.round(performance.now() - fileStart) + " ms";
+    prepareSource(score);
     api.renderScore(score, [(score.tracks.find(hasTabs) || score.tracks[0]).index]);
   } catch (e) {
     console.error(e);
@@ -264,10 +394,11 @@ if (!window.alphaTab) {
   $("file").disabled = $("demo").disabled = true;
 } else {
   setup();
+  loadFont();
 }
 
 $("file").onchange = (e) => open(e.target.files[0]);
-$("demo").onclick = () => { begin("Beispiel"); api.tex(DEMO); };
+$("demo").onclick = () => { begin("Beispiel"); prepareSource(null); api.tex(DEMO); };
 $("drop").ondragover = (e) => e.preventDefault();
 $("drop").ondrop = (e) => { e.preventDefault(); open(e.dataTransfer.files[0]); };
 $("play").onclick = () => {
@@ -276,9 +407,13 @@ $("play").onclick = () => {
 };
 $("stop").onclick = () => { api.stop(); };
 $("speed").onchange = (e) => { api.playbackSpeed = Number(e.target.value); };
+$("source").onchange = () => { api.stop(); applySource(); };
+$("font").onchange = loadFont;
+$("audioVol").oninput = (e) => { api.masterVolume = Number(e.target.value); };
+new ResizeObserver(fitPaper).observe($("bar"));
 const flip = (id, action) => { $(id).onclick = () => { const on = $(id).getAttribute("aria-pressed") !== "true"; $(id).setAttribute("aria-pressed", String(on)); action(on); }; };
-flip("metro", (on) => { api.metronomeVolume = on ? 1 : 0; });
-flip("count", (on) => { api.countInVolume = on ? 1 : 0; });
+flip("metro", (on) => { api.metronomeVolume = on ? CLICK : 0; });
+flip("count", (on) => { api.countInVolume = on ? CLICK : 0; });
 flip("loop", (on) => { api.isLooping = on; });
 $("seek").oninput = () => { seeking = true; };
 $("seek").onchange = (e) => { api.tickPosition = Number(e.target.value); seeking = false; };
