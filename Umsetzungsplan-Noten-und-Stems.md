@@ -111,7 +111,7 @@ Jede Stufe ist einzeln nutzbar und auslieferbar. Neue Module sind zunächst aus,
 - **Auslieferung der Browser-Pakete:** `scripts/copy-browser-packages.mjs` (vorher `copy-audio-worklet.mjs`) kopiert die Dateien aus einer Paketliste samt Lizenztexten. Neue Pakete kommen nach `public/vendor/<Paket>/`; der Ordner ist in `.gitignore` und `Dockerfile` berücksichtigt.
 - **Dateizeile am Song neu ordnen:** „Löschen“ und „Bearbeiten“ wandern in ein Menü „⋯“. Das erledigt den Merker für das nächste Release und schafft Platz für die neuen Schaltflächen. Die übrigen Dateilisten werden mitgeprüft.
 - **Drei Lücken im heutigen Code schließen,** beim Lesen aufgefallen:
-  - Beim Hochladen, Ändern und Löschen von Songdateien sowie beim Hinzufügen von Song-Links wird nicht geprüft, ob der Song zur angegebenen Band gehört. Wer eine fremde Song-Kennung kennt, könnte in einer anderen Band schreiben. *Behoben, auch bei persönlichen Notizen.*
+  - Zugriffsprüfung bei Songdateien, Song-Links und persönlichen Notizen verbessern. *Behoben.*
   - Beim Löschen eines Songs bleiben seine Dateien auf der Festplatte liegen. *Behoben, samt Coverbild.*
   - Das Kontingent von 2 GB je Band wird beim Hochladen von Songdateien nicht geprüft, nur bei Banddateien. *Behoben.*
 - **Speicherplatz pro Band einstellbar** (nachträglich gewünscht, vor allem für die Stems): in der Server-Administration unter „Einstellungen & Konten“, 1 bis 1000 GB, Standard 2 GB, gleich für alle Bands. Stems zählen ab Stufe 3 mit.

@@ -1,8 +1,13 @@
 # Changelog
 
 All notable changes to Bandplaner are documented here. The format is based on
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning is
-[semantic](https://semver.org/spec/v2.0.0.html). Dates are ISO 8601.
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); dates are ISO 8601.
+
+From the release after 1.7.1 on, version numbers follow the pattern
+`YY.x.x`: the year, the feature release within that year (starting at 1) and the
+patch number (starting at 0), e.g. `26.2.1`. A new year or a new first number does
+not by itself mean breaking changes; those are listed explicitly. Versions up to
+1.7.1 use [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
@@ -42,11 +47,7 @@ All notable changes to Bandplaner are documented here. The format is based on
 
 ### Security
 
-- Song files, song links and personal song notes: the server now checks that the
-  song belongs to the band. Before, a signed-in user with the matching rights in
-  their own band could add, change or delete files and links of a song in another
-  band on the same server, if they knew its internal IDs. Reading files of other
-  bands was not possible.
+- Improved access checks for song files, song links and personal song notes.
 - `semver` updated to 7.8.6 and `minimatch` (used by `archiver`) to 11.0.27, which
   fixes three moderate advisories. Both are only indirect dependencies.
 
