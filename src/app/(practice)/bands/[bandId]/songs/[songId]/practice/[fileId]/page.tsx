@@ -1,10 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { requireMembership } from "@/lib/access";
+import { canDownloadStems } from "@/lib/band-permissions";
 import { getEnabledFeatures } from "@/lib/features";
 import { isPlayableAudio } from "@/lib/media";
 import { prisma } from "@/lib/prisma";
 import { canSeeSongFile } from "@/lib/song-file-access";
 import { isScoreFile, practiceHref } from "@/lib/score/files";
+import { ownStemRoles, toOwnStemLevel } from "@/lib/stem-roles";
 import {
   deletePracticeLoopAction,
   savePracticeLoopAction,
@@ -24,7 +26,7 @@ export default async function PracticePage({
   searchParams: Promise<{ from?: string | string[] }>;
 }) {
   const [{ bandId, songId, fileId }, { from }] = await Promise.all([params, searchParams]);
-  const { user, membership, can } = await requireMembership(bandId);
+  const { user, membership, perms, can } = await requireMembership(bandId);
   const songHref = `/bands/${bandId}/songs/${songId}`;
   const features = getEnabledFeatures(membership.band);
   if (!features.mediaPlayer) redirect(songHref);
@@ -34,6 +36,7 @@ export default async function PracticePage({
     include: {
       files: { orderBy: { createdAt: "desc" } },
       practiceLoops: { orderBy: [{ startBar: "asc" }, { startSec: "asc" }] },
+      stemSet: { include: { stems: { orderBy: { order: "asc" }, select: { id: true, role: true, name: true } } } },
     },
   });
   if (!song) notFound();
@@ -76,6 +79,17 @@ export default async function PracticePage({
     deleteSectionAction: deletePracticeLoopAction.bind(null, bandId, songId),
   };
 
+  const stemSet = features.stems && song.stemSet?.songFileId === file.id ? song.stemSet : null;
+  const [ownRoles, account] = stemSet
+    ? await Promise.all([
+        prisma.bandLineupRole.findMany({
+          where: { bandId, defaultAssigneeId: user.id, stemRole: { not: null } },
+          select: { stemRole: true },
+        }),
+        prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { ownStemLevel: true } }),
+      ])
+    : [[], null];
+
   // Beim Wechsel der Datei beginnt die Ansicht von vorn (key).
   if (isScoreFile(file.filename)) return <ScorePracticeLoader key={file.id} {...common} />;
   return (
@@ -90,6 +104,21 @@ export default async function PracticePage({
       clickPattern={song.clickPattern}
       clickBeatUnit={song.clickBeatUnit}
       canManageSong={canEditSong}
+      stems={
+        stemSet
+          ? {
+              setId: stemSet.id,
+              durationSec: stemSet.durationSec,
+              tracks: stemSet.stems,
+              ownRoles: ownStemRoles(
+                ownRoles.map((r) => r.stemRole),
+                stemSet.stems.map((s) => s.role)
+              ),
+              ownLevel: toOwnStemLevel(account?.ownStemLevel),
+              canDownload: canDownloadStems(perms),
+            }
+          : undefined
+      }
       saveClickSettingsAction={updateSongClickSettingsAction.bind(null, bandId, songId)}
     />
   );

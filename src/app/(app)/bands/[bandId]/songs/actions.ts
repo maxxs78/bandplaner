@@ -16,6 +16,7 @@ import {
   deleteUploadedFile,
 } from "@/lib/uploads";
 import { checkStorageQuota } from "@/lib/band-storage";
+import { stemStorageKeys } from "@/lib/stems";
 import type { ImageFormState } from "@/components/image-upload-form";
 import { previewAudioMetadata, previewStoredAudioMetadata, type AudioMetadataPreview } from "@/lib/audio-metadata";
 import { isPlayableAudio } from "@/lib/media";
@@ -396,6 +397,8 @@ export async function deleteSongAction(bandId: string, songId: string) {
   // Songs müssen im Status "Vorschlag" oder "Archiviert" stehen, bevor sie gelöscht werden dürfen.
   if (song.status !== "PROPOSED" && song.status !== "ARCHIVED") return;
 
+  const stemKeys = await stemStorageKeys({ stemSet: { songFile: { songId } } });
+
   // Vor dem Löschen den Songtitel als Fallback in betroffene Setlist-Einträge übernehmen,
   // damit vergangene Setlists den Song weiterhin (als grau markierten Custom-Eintrag) zeigen.
   await prisma.$transaction([
@@ -406,10 +409,11 @@ export async function deleteSongAction(bandId: string, songId: string) {
     prisma.song.delete({ where: { id: songId, bandId } }),
   ]);
 
-  // Die Datensaetze der Songdateien verschwinden per Cascade, die Dateien auf der
+  // Die Datensaetze der Songdateien und ihrer Spuren verschwinden per Cascade, die Dateien auf der
   // Platte nicht. Erst nach erfolgreichem DB-Loeschen entfernen.
   await Promise.all([
     ...song.files.map((f) => deleteStoredFile(f.storageKey)),
+    ...stemKeys.map(deleteStoredFile),
     deleteUploadedFile(song.coverUrl),
   ]);
 
@@ -493,8 +497,10 @@ export async function deleteSongFileAction(bandId: string, songId: string, fileI
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
   if (!isAdmin && file.uploadedById !== user.id) return;
 
+  // Die Spuren gehoeren zur Datei: Wer sie loeschen darf, loescht beides.
+  const stemKeys = await stemStorageKeys({ stemSet: { songFileId: fileId } });
   await prisma.songFile.delete({ where: { id: fileId } });
-  await deleteStoredFile(file.storageKey);
+  await Promise.all([file.storageKey, ...stemKeys].map(deleteStoredFile));
   revalidatePath(`/bands/${bandId}/songs/${songId}`);
   revalidatePath(`/bands/${bandId}/files`);
 }
@@ -518,6 +524,16 @@ export async function updateSongFileAction(
   if (!isAdmin && file.uploadedById !== user.id) return;
   // Eine private Datei fuer die Band freizugeben entspricht einem Upload fuer alle.
   if (data.visibility === "BAND" && file.visibility !== "BAND" && !can("songs", "EDIT")) return;
+
+  // Der einzige Spurensatz des Songs darf nicht hinter einer privaten Datei
+  // verschwinden. Das Formular bietet "Privat" dann gar nicht erst an.
+  if (
+    data.visibility === "PRIVATE" &&
+    file.visibility !== "PRIVATE" &&
+    (await prisma.stemSet.count({ where: { songFileId: fileId, songId: { not: null } } })) > 0
+  ) {
+    return;
+  }
 
   await prisma.songFile.update({
     where: { id: fileId },

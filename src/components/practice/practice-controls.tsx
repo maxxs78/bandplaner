@@ -8,6 +8,7 @@ import clsx from "clsx";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { keySemitoneDiff, transposeKey } from "@/lib/music-key";
+import type { TrackMix } from "@/lib/stem-audio";
 
 export const MIN_SPEED = 0.5;
 export const MAX_SPEED = 1.5;
@@ -350,6 +351,94 @@ export function StaircaseSettings({
           </p>
         </>
       )}
+    </div>
+  );
+}
+
+/** Eine Zeile im Mischpult: Lautstaerke, Stumm und Solo. */
+export function TrackMixRow({
+  name,
+  detail,
+  mix,
+  maxVolume,
+  disabled,
+  onChange,
+}: {
+  name: string;
+  detail?: string;
+  mix: TrackMix;
+  maxVolume: number;
+  disabled?: boolean;
+  onChange: (change: Partial<TrackMix>) => void;
+}) {
+  const t = useTranslations("score");
+  const toggle = (key: "mute" | "solo") => (
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      disabled={disabled}
+      aria-pressed={mix[key]}
+      aria-label={t(`${key}Of`, { name })}
+      className={toggleClass(mix[key])}
+      onClick={() => onChange({ [key]: !mix[key] })}
+    >
+      {t(key)}
+    </Button>
+  );
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+      <div className="min-w-0 flex-1 basis-40">
+        <p className="truncate text-sm font-medium text-foreground">{name}</p>
+        {detail && <p className="truncate text-xs text-muted">{detail}</p>}
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={maxVolume}
+        step={0.05}
+        value={mix.volume}
+        disabled={disabled}
+        aria-label={t("volumeOf", { name })}
+        onChange={(e) => onChange({ volume: Number(e.target.value) })}
+        className="h-9 min-w-24 flex-1 accent-primary disabled:opacity-50"
+      />
+      <div className="flex gap-2">
+        {toggle("mute")}
+        {toggle("solo")}
+      </div>
+    </li>
+  );
+}
+
+/** Umschalter mit nebeneinanderliegenden Moeglichkeiten. */
+export function SegmentedSwitch<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex rounded-lg border border-border p-0.5">
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={clsx(
+            "cursor-pointer rounded-md px-3 py-1 text-sm font-medium transition",
+            value === option.value ? "bg-primary text-primary-foreground" : "text-muted hover:text-foreground"
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }

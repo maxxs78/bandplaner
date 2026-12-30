@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getServerSettings } from "@/lib/server-settings";
+import { stemStorageUsage } from "@/lib/stems";
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -9,13 +10,14 @@ export async function bandStorageQuotaBytes() {
   return bandStorageQuotaGb * 1024 * BYTES_PER_MB;
 }
 
-/** Belegter Speicher einer Band (Band- und Songdateien zusammen). */
+/** Belegter Speicher einer Band (Band- und Songdateien samt getrennter Spuren). */
 export async function bandFileStorageUsage(bandId: string) {
-  const [bandFiles, songFiles] = await Promise.all([
+  const [bandFiles, songFiles, stems] = await Promise.all([
     prisma.bandFile.aggregate({ where: { bandId }, _sum: { size: true } }),
     prisma.songFile.aggregate({ where: { song: { bandId } }, _sum: { size: true } }),
+    stemStorageUsage({ stemSet: { songFile: { song: { bandId } } } }),
   ]);
-  return (bandFiles._sum.size ?? 0) + (songFiles._sum.size ?? 0);
+  return (bandFiles._sum.size ?? 0) + (songFiles._sum.size ?? 0) + stems;
 }
 
 /**

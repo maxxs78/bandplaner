@@ -158,7 +158,9 @@
       "bravura": "Affichage des partitions : police musicale",
       "sonivox": "Affichage des partitions : pack de sons « Simple »",
       "generalUser": "Affichage des partitions : pack de sons « Standard »",
-      "geist": "Police de caractères de l'application"
+      "geist": "Police de caractères de l'application",
+      "mp3Encoder": "Multipiste : convertir les pistes et les mix en MP3",
+      "lame": "Multipiste : encodeur MP3, contenu dans wasm-media-encoders"
     },
     "othersTitle": "Tous les autres paquets",
     "othersHint": "Liste générée automatiquement à partir des paquets installés.",
@@ -292,7 +294,9 @@
       "dataExportHint": "Télécharge toutes les données personnelles enregistrées pour ton compte (profil, adhésions, notes et indications personnelles, liste de tes fichiers envoyés, répartitions financières, etc.) sous forme de fichier JSON.",
       "dataExportButton": "Télécharger les données",
       "deleteAccountTitle": "Supprimer le compte",
-      "deleteAccountHint": "Supprime définitivement ton compte. Cette action est irréversible."
+      "deleteAccountHint": "Supprime définitivement ton compte. Cette action est irréversible.",
+      "ownStemTitle": "Mode entraînement multipiste",
+      "ownStemHint": "Ta piste est déterminée par les rôles définis dans chaque groupe."
     },
     "changePasswordForm": {
       "current": "Mot de passe actuel",
@@ -334,6 +338,15 @@
       "wrongPassword": "Mot de passe incorrect",
       "soleAdminBlocked": "Impossible de supprimer le compte : tu es la seule personne administratrice dans les groupes suivants : {bands}. Désigne d'abord une autre personne administratrice là-bas.",
       "lastServerAdminBlocked": "Le compte ne peut pas être supprimé : tu es le seul administrateur du serveur. Nomme d’abord quelqu’un d’autre dans l’espace d’administration."
+    },
+    "ownStem": {
+      "label": "Ma piste en mode multipiste",
+      "levels": {
+        "NORMAL": "Normale",
+        "QUIETER": "Moins forte",
+        "MUTED": "Coupée"
+      },
+      "saved": "Enregistré."
     }
   },
   "appSetup": {
@@ -461,7 +474,11 @@
       "rehearsalTracking": { "label": "Suivi des répétitions", "description": "Noter quels morceaux ont été travaillés à chaque répétition – attribués individuellement et/ou déduits des setlists liées. La page du morceau affiche alors un historique « Répété le … »." },
       "metronome": { "label": "Métronome", "description": "Métronome autonome sur la page du morceau, même sans fichier audio : tempo, accents et subdivision sont enregistrés avec le morceau et valent pour tout le groupe. Avec un affichage scène plein écran pour les morceaux et les setlists." },
       "chat": { "label": "Discussion", "description": "Discussion interne au groupe : un salon de groupe commun à tous les membres, plus des messages privés entre membres. Distinct de la fonctionnalité Communication ci-dessus (notifications e-mail/partage WhatsApp)." },
-      "datePolls": { "label": "Sondages de dates", "description": "Soumettre plusieurs dates au vote ; la meilleure devient un événement en un clic (les réponses sont reprises comme disponibilités). Apparaît dans le calendrier." }
+      "datePolls": { "label": "Sondages de dates", "description": "Soumettre plusieurs dates au vote ; la meilleure devient un événement en un clic (les réponses sont reprises comme disponibilités). Apparaît dans le calendrier." },
+      "stems": {
+        "label": "Multipiste",
+        "description": "Téléverser des pistes séparées (chant, batterie, basse…) pour un fichier audio et régler ou couper chacune d'elles en mode entraînement. Compte dans l'espace de stockage du groupe."
+      }
     },
     "settlementModes": {
       "title": "Mode de règlement",
@@ -499,7 +516,12 @@
       "addRole": "Ajouter un rôle",
       "noRoles": "Aucun rôle défini pour l'instant.",
       "saving": "Enregistrement…",
-      "save": "Enregistrer"
+      "save": "Enregistrer",
+      "stem": "Piste en mode multipiste",
+      "noStem": "Aucune piste",
+      "stemOption": "Piste : {name}",
+      "stemSuggestion": "Utiliser la piste correspondante : {name}",
+      "stemHint": "La piste s'applique à la personne habituelle : en mode entraînement multipiste, elle est d'abord moins forte ou coupée pour elle, selon le réglage de son profil."
     },
     "backup": {
       "title": "Sauvegarde",
@@ -544,6 +566,14 @@
         "finance": {
           "label": "Finances",
           "hint": "Les membres voient toujours leurs propres cachets. La gestion reste aux admins finances."
+        },
+        "stemSeparation": {
+          "label": "Séparer les pistes",
+          "hint": "Téléverser, remplacer et supprimer des pistes séparées. Tout le monde peut les écouter."
+        },
+        "stemDownload": {
+          "label": "Télécharger les pistes",
+          "hint": "Enregistrer les pistes séparées et ses propres mix sous forme de fichiers."
         }
       },
       "levels": {
@@ -570,7 +600,8 @@
         "area": "Domaine",
         "member": "Membres",
         "guest": "Invités"
-      }
+      },
+      "allowed": "Autorisé"
     }
   },
   "auth": {
@@ -743,7 +774,8 @@
       "noValue": "—",
       "refreshInfo": "Compléter les infos manquantes",
       "refreshInfoPending": "Recherche en cours…",
-      "refreshInfoNotFound": "Rien trouvé (ni dans un fichier audio lié, ni en ligne)."
+      "refreshInfoNotFound": "Rien trouvé (ni dans un fichier audio lié, ni en ligne).",
+      "deleteConfirmStems": "{count, plural, one {La piste séparée de ce morceau sera également supprimée} other {Les # pistes séparées de ce morceau seront également supprimées}}."
     },
     "vote": {
       "commentPlaceholder": "Commentaire (optionnel, visible par tous)",
@@ -2104,6 +2136,89 @@
         "migrations": "Le conteneur redémarre, migre la base de données et est de nouveau accessible après environ une minute.",
         "rollback": "Pour revenir en arrière : indiquer {image}:{version}, redémarrer et restaurer la sauvegarde sous Sauvegardes."
       }
+    }
+  },
+  "stems": {
+    "badge": "{count, plural, one {# piste séparée} other {# pistes séparées}}",
+    "badgeOpen": "{count, plural, one {# piste séparée} other {# pistes séparées}} – ouvrir en mode entraînement",
+    "roles": {
+      "vocals": "Chant",
+      "drums": "Batterie",
+      "bass": "Basse",
+      "guitar": "Guitare",
+      "piano": "Piano",
+      "other": "Autres"
+    },
+    "mode": "Mode",
+    "single": "Une piste",
+    "multi": "Multipiste",
+    "loading": "Chargement des pistes ({current} sur {total})…",
+    "notEnoughMemory": "La mémoire de cet appareil ne suffit probablement pas pour les pistes séparées. Tu entends donc le fichier audio lui-même. Choisis « Multipiste » pour essayer quand même.",
+    "loadFailed": "Les pistes séparées n'ont pas pu être chargées. Tu entends donc le fichier audio lui-même.",
+    "mixer": "Pistes",
+    "ownQuieter": "Ta piste est moins forte : {names}. Tu peux changer cela dans ton profil.",
+    "ownMuted": "Ta piste est coupée : {names}. Tu peux changer cela dans ton profil.",
+    "privateHint": "Ce fichier possède des pistes séparées, il ne peut donc pas être rendu privé.",
+    "remove": "Supprimer les pistes",
+    "removeConfirm": "Vraiment supprimer {count, plural, one {la piste séparée} other {les # pistes séparées}} ? Le fichier audio lui-même est conservé.",
+    "deletedWithFile": "Ce fichier possède {count, plural, one {# piste séparée. Elle sera également supprimée} other {# pistes séparées. Elles seront également supprimées}}.",
+    "upload": {
+      "title": "Téléverser des pistes",
+      "hint": "Pistes individuelles du même morceau, commençant toutes au même endroit. Elles sont converties en MP3 sur ton appareil, puis téléversées.",
+      "replaces": "Le morceau possède déjà {count, plural, one {# piste} other {# pistes}} pour « {filename} ». Les nouvelles les remplaceront.",
+      "replaceConfirm": "Le morceau possède déjà {count, plural, one {# piste} other {# pistes}} pour « {filename} ». Remplacer par les nouvelles pistes ?",
+      "choose": "Choisir les fichiers audio des pistes",
+      "mixHint": "Un enregistrement complet n'est pas nécessaire : les pistes sont mixées et le mix est enregistré comme fichier audio du morceau. Si les pistes appartiennent à un fichier audio existant, utilise « Téléverser des pistes » dans le menu « ⋯ » de ce fichier.",
+      "tooMany": "{max} pistes au maximum par morceau.",
+      "unreadable": "Le navigateur ne peut pas lire ces fichiers : {names}",
+      "roleFor": "Instrument pour {filename}",
+      "nameFor": "Nom personnalisé pour {filename}",
+      "namePlaceholder": "Nom personnalisé (facultatif)",
+      "removeRow": "Retirer {filename}",
+      "durationDiffers": "Durée différente de celle du fichier audio ({duration}) : {names}. Vérifie que les pistes correspondent à cet enregistrement.",
+      "progress": {
+        "checking": "Vérification du fichier {current} sur {total}…",
+        "mixing": "Création du mix ({current} sur {total})…",
+        "converting": "Conversion de la piste {current} sur {total}…",
+        "uploading": "Téléversement de la piste {current} sur {total}…"
+      },
+      "submit": "Téléverser",
+      "cancel": "Annuler"
+    },
+    "errors": {
+      "noPermission": "Il te faut le droit « Séparer les pistes ».",
+      "fileNotFound": "Le fichier audio est introuvable.",
+      "privateFile": "Un fichier privé ne peut pas avoir de pistes séparées.",
+      "invalid": "Les pistes ne sont pas valides.",
+      "incomplete": "Il manque des pistes. Merci de les téléverser à nouveau.",
+      "tooLarge": "La piste est trop volumineuse.",
+      "uploadFailed": "Le téléversement a échoué. Rien n'a été modifié."
+    },
+    "download": {
+      "title": "Télécharger",
+      "what": "Contenu",
+      "currentMix": "Mix actuel",
+      "allStems": "Toutes les pistes séparément ({count})",
+      "format": "Format",
+      "target": "Destination",
+      "targetFolder": "Choisir un dossier",
+      "targetDownloads": "Téléchargements du navigateur",
+      "channels": "Canaux",
+      "name": "Nom du mix",
+      "mixName": "Mix",
+      "mixWithout": "sans {names}",
+      "mixOnly": "{names} seul",
+      "originalTempo": "Le tempo et la hauteur du mode entraînement ne s'appliquent pas au mix.",
+      "monoOnly": "Sur cet appareil, les pistes sont chargées en mono ; le mix est donc aussi en mono.",
+      "wavQuality": "Le WAV ne sonne pas mieux que le MP3, car les pistes sont enregistrées en MP3, mais il convient pour un travail ultérieur.",
+      "folderHint": "Un sous-dossier « Stems » est créé dans le dossier choisi.",
+      "save": "Enregistrer",
+      "allMuted": "Aucune piste n'est audible.",
+      "overwrite": "Ces fichiers existent déjà. Les remplacer ?\n\n{names}",
+      "saving": "Enregistrement du fichier {current} sur {total}…",
+      "savedInFolder": "{count, plural, one {# fichier enregistré} other {# fichiers enregistrés}} dans le dossier « Stems ».",
+      "savedInDownloads": "{count, plural, one {# fichier transmis} other {# fichiers transmis}} aux téléchargements du navigateur.",
+      "failed": "L'enregistrement a échoué."
     }
   }
 }

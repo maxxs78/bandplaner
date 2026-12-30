@@ -9,6 +9,7 @@
  *   database.db              konsistenter SQLite-Snapshot (VACUUM INTO)
  *   storage/song-files/...   private Songdateien
  *   storage/band-files/...   private Banddateien
+ *   storage/stems/...        getrennte Spuren zu Songdateien
  *   uploads/avatars|bands|songs/...   oeffentliche Bilder (public/uploads)
  *
  * Nicht enthalten: storage/backups (sonst enthielte jedes Backup alle
@@ -31,6 +32,7 @@ export const SERVER_BACKUP_FORMAT_VERSION = 1;
 export const DATA_DIRS = [
   ["storage/song-files", "storage/song-files"],
   ["storage/band-files", "storage/band-files"],
+  ["storage/stems", "storage/stems"],
   ["uploads/avatars", "public/uploads/avatars"],
   ["uploads/bands", "public/uploads/bands"],
   ["uploads/songs", "public/uploads/songs"],

@@ -24,6 +24,7 @@ export async function GET() {
       email: true,
       avatarUrl: true,
       locale: true,
+      ownStemLevel: true,
       createdAt: true,
       mustChangePassword: true,
     },
@@ -49,6 +50,7 @@ export async function GET() {
     setlistItemAnnotations,
     setlistItemEventAnnotations,
     uploadedSongFiles,
+    createdStemSets,
     uploadedBandFiles,
     ownedEquipment,
     responsibleForEquipment,
@@ -205,6 +207,15 @@ export async function GET() {
       },
       orderBy: { createdAt: "asc" },
     }),
+    prisma.stemSet.findMany({
+      where: { createdById: userId, songId: { not: null } },
+      select: {
+        createdAt: true,
+        songFile: { select: { filename: true, song: { select: { title: true, band: { select: { name: true } } } } } },
+        stems: { orderBy: { order: "asc" }, select: { role: true, name: true, stereoSize: true, monoSize: true } },
+      },
+      orderBy: { createdAt: "asc" },
+    }),
     prisma.bandFile.findMany({
       where: { uploadedById: userId },
       select: {
@@ -323,6 +334,7 @@ export async function GET() {
     },
     hochgeladeneDateien: {
       songDateien: uploadedSongFiles,
+      getrennteSpuren: createdStemSets,
       bandDateien: uploadedBandFiles,
     },
     equipment: {

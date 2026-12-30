@@ -6,6 +6,7 @@ import { Transform } from "stream";
 import path from "path";
 import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
+import { toStemRole } from "@/lib/stem-roles";
 import { resolveStoredFilePath } from "@/lib/uploads";
 import {
   DEFAULT_GUEST_PERMISSIONS,
@@ -60,7 +61,7 @@ function archivePathToDiskPath(archivePath: string) {
     : resolveStoredFilePath(archivePathToStorageKey(archivePath));
 }
 
-/** Verhindert Zip-Slip: nur exakt die vier bekannten Praefixe, Rest muss ein einzelnes, traversal-freies Segment sein. */
+/** Verhindert Zip-Slip: nur exakt die bekannten Praefixe, Rest muss ein einzelnes, traversal-freies Segment sein. */
 function matchAllowedFilePrefix(fileName: string): boolean {
   return BACKUP_FILE_PREFIXES.some((prefix) => {
     if (!fileName.startsWith(prefix)) return false;
@@ -146,7 +147,7 @@ async function readAndValidateManifest(zipPath: string): Promise<BackupManifest>
 /**
  * Zweiter Durchgang: extrahiert jede vom Manifest referenzierte Datei nach
  * stagingDir (gestreamt, nie vollständig im Speicher), prüft die geschriebene
- * Bytezahl bei SongFile/BandFile gegen die im Manifest hinterlegte Größe
+ * Bytezahl bei SongFile/BandFile/Stem gegen die im Manifest hinterlegte Größe
  * (erkennt abgeschnittene/manipulierte Archive). Öffnet die Zip-Datei
  * separat neu, da eachEntry() pro ZipFile-Instanz nur einmal durchlaufen
  * werden kann.
@@ -159,6 +160,10 @@ async function stageBackupFiles(
   const expectedSizes = new Map<string, number>();
   for (const f of manifest.songFiles) expectedSizes.set(f.archivePath, f.size);
   for (const f of manifest.bandFiles) expectedSizes.set(f.archivePath, f.size);
+  for (const stem of (manifest.stemSets ?? []).flatMap((set) => set.stems)) {
+    expectedSizes.set(stem.stereoPath, stem.stereoSize);
+    expectedSizes.set(stem.monoPath, stem.monoSize);
+  }
 
   const expectedPaths = new Set<string>(expectedSizes.keys());
   if (manifest.band.imageUrl) expectedPaths.add(manifest.band.imageUrl);
@@ -240,6 +245,7 @@ async function createBandFromManifest(
   manifest.bandLineupRoles.forEach((r) => collect(r.defaultAssigneeId));
   manifest.songs.forEach((s) => collect(s.proposedById));
   manifest.songFiles.forEach((f) => collect(f.uploadedById));
+  (manifest.stemSets ?? []).forEach((s) => collect(s.createdById));
   manifest.songNotes.forEach((n) => collect(n.userId));
   manifest.practiceLoops.forEach((p) => collect(p.createdById));
   manifest.songVotes.forEach((v) => collect(v.userId));
@@ -295,6 +301,7 @@ async function createBandFromManifest(
       communicationEnabled: band.communicationEnabled,
       mediaPlayerEnabled: band.mediaPlayerEnabled,
       keyDetectionEnabled: band.keyDetectionEnabled,
+      stemsEnabled: band.stemsEnabled ?? false,
       financeSettlementMode: band.financeSettlementMode as FinanceSettlementMode,
       defaultGuestAccessDays: band.defaultGuestAccessDays,
       publicFileLinksEnabled: band.publicFileLinksEnabled,
@@ -420,7 +427,13 @@ async function createBandFromManifest(
   // 6. BandLineupRole
   for (const r of manifest.bandLineupRoles) {
     await tx.bandLineupRole.create({
-      data: { bandId, name: r.name, order: r.order, defaultAssigneeId: remapUser(r.defaultAssigneeId) },
+      data: {
+        bandId,
+        name: r.name,
+        order: r.order,
+        defaultAssigneeId: remapUser(r.defaultAssigneeId),
+        stemRole: toStemRole(r.stemRole),
+      },
     });
     inc(rowCounts, "bandLineupRoles");
   }
@@ -468,10 +481,11 @@ async function createBandFromManifest(
     await tx.songLink.create({ data: { songId, url: l.url, label: l.label, createdAt: new Date(l.createdAt) } });
     inc(rowCounts, "songLinks");
   }
+  const songFiles = new Map<string, { id: string; songId: string }>();
   for (const f of manifest.songFiles) {
     const songId = songIdMap.get(f.songId);
     if (!songId) continue;
-    await tx.songFile.create({
+    const created = await tx.songFile.create({
       data: {
         songId,
         filename: f.filename,
@@ -483,7 +497,35 @@ async function createBandFromManifest(
         uploadedById: remapUser(f.uploadedById),
       },
     });
+    songFiles.set(f.id, { id: created.id, songId });
     inc(rowCounts, "songFiles");
+  }
+  for (const s of manifest.stemSets ?? []) {
+    const file = songFiles.get(s.songFileId);
+    if (!file) continue;
+    await tx.stemSet.create({
+      data: {
+        songFileId: file.id,
+        songId: file.songId,
+        durationSec: s.durationSec,
+        origin: s.origin,
+        model: s.model,
+        createdAt: new Date(s.createdAt),
+        createdById: remapUser(s.createdById),
+        stems: {
+          create: s.stems.map((stem) => ({
+            order: stem.order,
+            role: toStemRole(stem.role) ?? "other",
+            name: stem.name,
+            stereoKey: archivePathToStorageKey(stem.stereoPath),
+            stereoSize: stem.stereoSize,
+            monoKey: archivePathToStorageKey(stem.monoPath),
+            monoSize: stem.monoSize,
+          })),
+        },
+      },
+    });
+    inc(rowCounts, "stemSets");
   }
   for (const n of manifest.songNotes) {
     const songId = songIdMap.get(n.songId);
@@ -1019,6 +1061,11 @@ export async function importBandBackupArchive(
     }
     for (const f of manifest.bandFiles) {
       stagedFiles.push({ archivePath: f.archivePath, stagedAbsPath: path.join(stagingDir, ...f.archivePath.split("/")) });
+    }
+    for (const stem of (manifest.stemSets ?? []).flatMap((set) => set.stems)) {
+      for (const archivePath of [stem.stereoPath, stem.monoPath]) {
+        stagedFiles.push({ archivePath, stagedAbsPath: path.join(stagingDir, ...archivePath.split("/")) });
+      }
     }
 
     const movedDestPaths: string[] = [];

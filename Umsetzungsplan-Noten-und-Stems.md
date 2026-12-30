@@ -1,6 +1,6 @@
 # Umsetzungsplan: Notenanzeige (Guitar Pro) und Mehrspur (Stems)
 
-Stand: 30. Dezember 2026, Basis Version 1.7.1. Noch nichts davon ist umgesetzt. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
+Stand: 30. Dezember 2026, Basis Version 1.7.1. Umgesetzt sind die Stufen 1 bis 3. Fachliche Grundlage ist Abschnitt 3.12 der [Funktionsspezifikation](Funktionsspezifikation-Bandplaner.md), technische Vorlage sind die Testseiten `guitarpro-test`, `stage-test` und `stem-test`.
 
 ## 1. Entscheidungen (30. Dezember 2026)
 
@@ -128,7 +128,9 @@ Offen sind das Klangpaket „Hohe Qualität“ (5.3) und der Test auf echten Ger
 - Klangpakete „Einfach“ und „Standard“ vom eigenen Server, danach „Hohe Qualität“ (5.3).
 - Test auf echtem Handy und Tablet, auch iPhone.
 
-### Stufe 3: Mehrspur anhören
+### Stufe 3: Mehrspur anhören (umgesetzt am 30.12.2026, Gerätetest offen)
+
+Offen ist der Test auf echten Handys und Tablets. Abweichend vom Plan: Ein Spurensatz entsteht unsichtbar und wird erst beim Abschluss mit dem Song verknüpft; Reste abgebrochener Uploads räumt die App beim nächsten Hochladen auf, sobald sie älter als 24 Stunden sind. Den MP3-Vorlauf misst der Browser an einer kleinen Probedatei, weil er je nach Browser verschieden ist. Nachträglich gewünscht: Spuren lassen sich auch ohne vorhandene Audiodatei hochladen; aus ihnen entsteht ein Mix als Datei des Songs, an der sie dann hängen.
 
 Bewusst vor dem Trennen: Der Nutzen für die Band entsteht hier, und Spuren aus anderen Programmen lassen sich schon verwenden.
 

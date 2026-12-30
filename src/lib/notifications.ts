@@ -51,6 +51,7 @@ async function dispatch(options: {
         communicationEnabled: true,
         mediaPlayerEnabled: true,
         keyDetectionEnabled: true,
+        stemsEnabled: true,
         locationsEnabled: true,
         rehearsalTrackingEnabled: true,
         metronomeEnabled: true,

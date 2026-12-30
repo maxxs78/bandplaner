@@ -7,6 +7,7 @@ import { CopyLinkButton } from "@/components/copy-link-button";
 import { FileActionsMenu } from "@/components/file-actions-menu";
 import { ScoreAudioBadge } from "@/components/score-audio-badge";
 import { ScoreLink } from "@/components/score-link";
+import { StemBadge } from "@/components/stems/stem-badge";
 import { Input, Label, Select } from "@/components/ui/input";
 import { SCORE_EXTENSIONS } from "@/lib/score/files";
 import {
@@ -39,6 +40,8 @@ export type FileListItem = {
   scoreHref?: string;
   /** In der Notendatei steckt eine Originalaufnahme. */
   hasAudio?: boolean;
+  /** Getrennte Spuren zu dieser Audiodatei; "href" fehlt bei abgeschalteter Mehrspur. */
+  stems?: { count: number; href?: string };
   deleteAction: () => Promise<void>;
   updateAction?: (data: { filename: string; category?: string; visibility: string }) => Promise<void>;
   /** Nur die Verknüpfung zum aktuellen Kontext lösen (z. B. "von diesem Termin trennen"), ohne die Datei zu löschen. */
@@ -88,6 +91,7 @@ export function FileList({
 }) {
   const t = useTranslations("bandFiles");
   const tList = useTranslations("bandFiles.list");
+  const tStems = useTranslations("stems");
   const tFileUpload = useTranslations("songs.fileUpload");
   const locale = useLocale();
   const categoryLabels = getBandFileCategoryLabels(t);
@@ -197,6 +201,7 @@ export function FileList({
           <CopyLinkButton path={`/api/band-files/public/${file.shareToken}`} />
         )}
         {file.hasAudio && <ScoreAudioBadge />}
+        {file.stems?.href && <StemBadge count={file.stems.count} href={file.stems.href} />}
         {file.scoreHref && <ScoreLink href={file.scoreHref} filename={file.filename} />}
         {canDelete && (
           <FileActionsMenu
@@ -206,7 +211,11 @@ export function FileList({
                 category: file.kind === "band" ? file.category : undefined,
                 categoryOptions: file.kind === "band" ? BAND_CATEGORY_OPTIONS : undefined,
                 visibility: file.rawVisibility,
-                visibilityOptions: file.kind === "band" ? bandVisibilityOptions : songVisibilityOptions,
+                visibilityOptions:
+                  file.kind === "band"
+                    ? bandVisibilityOptions
+                    : songVisibilityOptions.filter((v) => !file.stems || v.value !== "PRIVATE"),
+                visibilityHint: file.stems && tStems("privateHint"),
                 action: file.updateAction,
               }
             }
@@ -217,7 +226,12 @@ export function FileList({
                 action: file.unlinkAction,
               }
             }
-            remove={{ action: file.deleteAction, confirmMessage: tList("deleteConfirm") }}
+            remove={{
+              action: file.deleteAction,
+              confirmMessage: file.stems
+                ? `${tStems("deletedWithFile", { count: file.stems.count })}\n\n${tList("deleteConfirm")}`
+                : tList("deleteConfirm"),
+            }}
           />
         )}
       </div>

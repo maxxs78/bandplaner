@@ -41,6 +41,20 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 - Files with an embedded original recording are marked in the file lists; in practice
   mode you switch between *Original*, *Both* and *MIDI* and can show the waveform of the
   recording.
+- **Multitrack practice mode** – a song's audio file can have separate stems (vocals,
+  drums, bass, …), made with another program and uploaded from its "⋯" menu. The browser
+  converts them to MP3 before uploading. Without an audio file, stems can be uploaded to
+  the song directly; their mix then becomes the song's audio file. Practice mode then opens in multitrack with
+  volume, mute and solo per stem; tempo, pitch, loop, metronome and count-in apply to all
+  of them. An icon marks songs and files with stems. Off by default (*Media player →
+  Multitrack*).
+- Devices with little memory get the stems in mono, or the plain audio file with a note.
+- Your own stem starts quieter: administrators assign a stem to each lineup role, and
+  everyone chooses *normal*, *quieter* or *muted* in their profile.
+- Stems and your own mixes can be downloaded as MP3 or WAV.
+- Two new permissions for members and guests, both off by default: *Separate stems*
+  (upload, replace, delete) and *Download stems*. Everyone can listen.
+- Stems count towards the band's storage and are part of band and server backups.
 - Song files can now also be MusicXML (`.musicxml`, `.mxl`, `.xml`) and Capella
   (`.capx`). The server checks that these files contain sheet music.
 

@@ -8,6 +8,7 @@ export type BandFeatureFlags = Pick<
   | "communicationEnabled"
   | "mediaPlayerEnabled"
   | "keyDetectionEnabled"
+  | "stemsEnabled"
   | "locationsEnabled"
   | "rehearsalTrackingEnabled"
   | "metronomeEnabled"
@@ -22,6 +23,7 @@ export type EnabledFeatures = {
   communication: boolean;
   mediaPlayer: boolean;
   keyDetection: boolean;
+  stems: boolean;
   locations: boolean;
   rehearsalTracking: boolean;
   metronome: boolean;
@@ -45,6 +47,7 @@ export function getEnabledFeatures(band: BandFeatureFlags): EnabledFeatures {
     communication: band.communicationEnabled,
     mediaPlayer,
     keyDetection: mediaPlayer && band.keyDetectionEnabled,
+    stems: mediaPlayer && band.stemsEnabled,
     locations: band.locationsEnabled,
     rehearsalTracking: band.rehearsalTrackingEnabled,
     metronome: band.metronomeEnabled,

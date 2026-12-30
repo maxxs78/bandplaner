@@ -32,12 +32,23 @@ export default async function AdminBandsPage() {
     },
   });
 
-  const [songFileSizes, bandFileSizes] = await Promise.all([
+  const [songFileSizes, bandFileSizes, stemSizes] = await Promise.all([
     prisma.songFile.findMany({ select: { size: true, song: { select: { bandId: true } } } }),
     prisma.bandFile.groupBy({ by: ["bandId"], _sum: { size: true } }),
+    prisma.stem.findMany({
+      select: {
+        stereoSize: true,
+        monoSize: true,
+        stemSet: { select: { songFile: { select: { song: { select: { bandId: true } } } } } },
+      },
+    }),
   ]);
   const storage = new Map<string, number>();
   for (const f of songFileSizes) storage.set(f.song.bandId, (storage.get(f.song.bandId) ?? 0) + f.size);
+  for (const s of stemSizes) {
+    const { bandId } = s.stemSet.songFile.song;
+    storage.set(bandId, (storage.get(bandId) ?? 0) + s.stereoSize + s.monoSize);
+  }
   for (const g of bandFileSizes) storage.set(g.bandId, (storage.get(g.bandId) ?? 0) + (g._sum.size ?? 0));
 
   const mailConfigured = isMailConfigured();

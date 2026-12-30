@@ -11,6 +11,7 @@ import {
   DEFAULT_MEMBER_PERMISSIONS,
   FINANCE_VISIBILITIES,
   PERMISSION_AREAS,
+  PERMISSION_FLAGS,
   RESTRICTED_MEMBER_PERMISSIONS,
   samePermissions,
   type FinanceVisibility,
@@ -40,12 +41,14 @@ export function MemberPermissionsForm({
   initialGuestPermissions,
   hiddenAreas,
   showFinance,
+  showStems,
 }: {
   action: (prevState: FormState, formData: FormData) => Promise<FormState>;
   initialPermissions: MemberPermissions;
   initialGuestPermissions: MemberPermissions;
   hiddenAreas: PermissionArea[];
   showFinance: boolean;
+  showStems: boolean;
 }) {
   const t = useTranslations("bandSettings.memberPermissions");
   const initial: Matrix = { member: initialPermissions, guest: initialGuestPermissions };
@@ -159,6 +162,28 @@ export function MemberPermissionsForm({
             {columns.map((column) => levelSelect(column, area))}
           </div>
         ))}
+        {showStems &&
+          (["stemSeparation", "stemDownload"] as const).map((flag) => (
+            <div key={flag} className={rowClass}>
+              <div className="col-span-2 min-w-0 lg:col-span-1">
+                <p className="text-sm font-medium text-foreground">{t(`areas.${flag}.label`)}</p>
+                <p className="text-xs text-muted">{t(`areas.${flag}.hint`)}</p>
+              </div>
+              {columns.map((column) => (
+                <label key={column} className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={matrix[column][flag]}
+                    aria-label={`${t(`areas.${flag}.label`)} – ${t(`columns.${column}`)}`}
+                    onChange={(e) => update(column, { [flag]: e.target.checked })}
+                    className="h-4 w-4 rounded border-border accent-primary"
+                  />
+                  <span className="lg:hidden">{t(`columns.${column}`)}</span>
+                  <span className="hidden lg:inline">{t("allowed")}</span>
+                </label>
+              ))}
+            </div>
+          ))}
         {showFinance && (
           <div className={rowClass}>
             <div className="col-span-2 min-w-0 lg:col-span-1">
@@ -192,14 +217,16 @@ export function MemberPermissionsForm({
         ))
       )}
       {!showFinance && <input type="hidden" name="member_finance" value={matrix.member.finance} />}
-      {columns.map((column) => (
-        <input
-          key={column}
-          type="hidden"
-          name={`${column}_ownEquipment`}
-          value={matrix[column].ownEquipment ? "true" : "false"}
-        />
-      ))}
+      {columns.flatMap((column) =>
+        PERMISSION_FLAGS.map((flag) => (
+          <input
+            key={`${column}_${flag}`}
+            type="hidden"
+            name={`${column}_${flag}`}
+            value={matrix[column][flag] ? "true" : "false"}
+          />
+        ))
+      )}
 
       <ul className="list-disc space-y-1 pl-5 text-xs text-muted">
         <li>{t("levelsExplained")}</li>

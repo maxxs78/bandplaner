@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Fremde Bibliotheken, beim Installieren kopiert (scripts/copy-browser-packages.mjs):
+    "public/vendor/**",
+    "public/audio-worklet/**",
   ]),
 ]);
 

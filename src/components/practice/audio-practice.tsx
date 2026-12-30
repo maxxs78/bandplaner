@@ -3,20 +3,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, RotateCcw, Wand2 } from "lucide-react";
+import type { SoundTouchNode } from "@soundtouchjs/audio-worklet";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   ControlBar,
   MAX_SEMITONES,
   SavedSections,
+  SegmentedSwitch,
   StaircaseSettings,
+  TrackMixRow,
   useSpaceKey,
   useStaircase,
   type ActionResult,
 } from "@/components/practice/practice-controls";
 import { PracticeShell, type PracticeSong } from "@/components/practice/practice-shell";
+import { StemDownload } from "@/components/practice/stem-download";
 import { Waveform } from "@/components/practice/waveform";
 import { playClick as scheduleClick } from "@/lib/click";
+import {
+  audibleLevels,
+  measureMp3Lead,
+  mixTracks,
+  stemVariantFor,
+  toAudioBuffer,
+  type TrackMix,
+} from "@/lib/stem-audio";
+import { stemLabels } from "@/lib/stem-labels";
+import type { OwnStemLevel } from "@/lib/stem-roles";
 import { computePeaks } from "@/lib/waveform";
 import { keysMatch, keySemitoneDiff } from "@/lib/music-key";
 import { resolveMeter } from "@/lib/metronome";
@@ -44,6 +58,17 @@ function formatTimeMs(seconds: number) {
   return `${m}:${s.toString().padStart(2, "0")}.${ms.toString().padStart(3, "0")}`;
 }
 
+/** Wiederholt den Bereich in allen Quellen gleich, oder schaltet die Schleife ab. */
+function setNativeLoop(sources: AudioBufferSourceNode[], loop: { start: number; end: number } | null, lead: number) {
+  for (const source of sources) {
+    if (loop) {
+      source.loopStart = loop.start + lead;
+      source.loopEnd = loop.end + lead;
+    }
+    source.loop = loop !== null;
+  }
+}
+
 type Section = {
   id: string;
   name: string;
@@ -51,6 +76,79 @@ type Section = {
   endSec: number | null;
   canDelete: boolean;
 };
+
+/** Getrennte Spuren der Datei samt den persoenlichen Vorgaben. */
+export type PracticeStems = {
+  setId: string;
+  durationSec: number;
+  tracks: { id: string; role: string; name: string | null }[];
+  /** Instrumente, die die Person laut Besetzungsrollen selbst spielt. */
+  ownRoles: string[];
+  ownLevel: OwnStemLevel;
+  canDownload: boolean;
+};
+
+/** Einspur = die Audiodatei selbst, Mehrspur = ihre getrennten Spuren. */
+type Mode = "single" | "multi";
+
+/** Fertig entpackter Ton: alle Puffer laufen gleichzeitig und sind gleich lang. */
+type LoadedAudio = {
+  buffers: AudioBuffer[];
+  /** Stille am Anfang der Puffer (MP3 der Spuren), in Sekunden. */
+  lead: number;
+  duration: number;
+  peaks: Float32Array;
+  mono: boolean;
+};
+
+const OWN_STEM_VOLUME = 0.3;
+const NO_MIX: TrackMix[] = [{ volume: 1, mute: false, solo: false }];
+
+function initialMix(stems: PracticeStems | undefined): TrackMix[] {
+  return (stems?.tracks ?? []).map((track) => {
+    const own = stems!.ownRoles.includes(track.role);
+    return {
+      volume: own && stems!.ownLevel === "QUIETER" ? OWN_STEM_VOLUME : 1,
+      mute: own && stems!.ownLevel === "MUTED",
+      solo: false,
+    };
+  });
+}
+
+/**
+ * Merkt sich waehrend des Ladens, dass es laeuft: Beendet das Geraet die Seite
+ * dabei aus Speichermangel, wird beim naechsten Oeffnen nicht dasselbe versucht.
+ */
+const stemLoadMark = {
+  key: (setId: string) => `bandplaner:stemLoad:${setId}`,
+  isSet(setId: string) {
+    try {
+      return sessionStorage.getItem(this.key(setId)) !== null;
+    } catch {
+      return false;
+    }
+  },
+  set(setId: string, on: boolean) {
+    try {
+      if (on) sessionStorage.setItem(this.key(setId), "1");
+      else sessionStorage.removeItem(this.key(setId));
+    } catch {
+      // Ohne Speicher entfaellt nur diese Vorsicht.
+    }
+  },
+};
+
+async function fetchAudio(url: string, init?: RequestInit) {
+  const response = await fetch(url, init);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.arrayBuffer();
+}
+
+/** Alle Spuren als ein Mono-Signal: fuer Wellenform sowie Tempo- und Tonarterkennung. */
+function monoSum(context: BaseAudioContext, { buffers, lead, duration }: Omit<LoadedAudio, "peaks" | "mono">) {
+  const levels = buffers.map(() => 1);
+  return toAudioBuffer(context, mixTracks(buffers, levels, { lead, durationSec: duration, mono: true }));
+}
 
 /** Uebungsmodus fuer Audiodateien. */
 export function AudioPractice({
@@ -69,6 +167,7 @@ export function AudioPractice({
   saveSectionAction,
   deleteSectionAction,
   saveClickSettingsAction,
+  stems,
 }: {
   song: PracticeSong;
   fileId: string;
@@ -94,6 +193,8 @@ export function AudioPractice({
     countInBeats?: number | null;
     clickOffsetMs?: number | null;
   }) => Promise<{ error?: string } | undefined>;
+  /** Fehlt, wenn die Datei keine getrennten Spuren hat oder Mehrspur aus ist. */
+  stems?: PracticeStems;
 }) {
   const { bandId, songId, songKey, playedKey } = song;
   const router = useRouter();
@@ -124,6 +225,7 @@ export function AudioPractice({
   const [adoptBpmPending, startAdoptBpm] = useTransition();
   const t = useTranslations("practicePlayer");
   const tPractice = useTranslations("practice");
+  const tStems = useTranslations("stems");
 
   // Unterteilungen bleiben hier bewusst aussen vor: zur Aufnahme zählen nur die
   // Zählzeiten. Das Tempo kommt weiterhin zuerst aus der Aufnahme (clickBpm).
@@ -168,9 +270,25 @@ export function AudioPractice({
   const manualLoop = loopIsSet && (staircase.enabled || countInEnabled);
 
   const contextRef = useRef<AudioContext | null>(null);
-  const bufferRef = useRef<AudioBuffer | null>(null);
-  const soundTouchRef = useRef<AudioWorkletNode | null>(null);
-  const sourceRef = useRef<AudioBufferSourceNode | null>(null);
+  const audioRef = useRef<LoadedAudio | null>(null);
+  const soundTouchRef = useRef<SoundTouchNode | null>(null);
+  // Je Puffer eine Quelle und ein Lautstaerkeregler; alle Regler speisen denselben
+  // SoundTouch-Baustein, deshalb laufen die Spuren nie auseinander.
+  const sourcesRef = useRef<AudioBufferSourceNode[]>([]);
+  const gainsRef = useRef<GainNode[]>([]);
+
+  // Mit Spuren beginnt der Uebungsmodus immer mehrspurig.
+  const [mode, setMode] = useState<Mode>(stems ? "multi" : "single");
+  const [mix, setMix] = useState<TrackMix[]>(() => initialMix(stems));
+  const mixRef = useRef(mix);
+  const [stemNotice, setStemNotice] = useState<"memory" | "failed" | null>(null);
+  const [loadedTracks, setLoadedTracks] = useState(0);
+  const [stemSource, setStemSource] = useState<LoadedAudio | null>(null);
+  const loadedRef = useRef<Partial<Record<Mode, LoadedAudio>>>({});
+  /** Von Hand auf Mehrspur gestellt: trotz knappem Speicher versuchen. */
+  const forceStemsRef = useRef(false);
+  const resumeRef = useRef(false);
+  const bpmDoneRef = useRef(false);
   const [peaks, setPeaks] = useState<Float32Array | null>(null);
   // Bezugspunkte fuer die Positionsberechnung - AudioBufferSourceNode hat selbst
   // keine currentTime, die Position wird aus der verstrichenen Kontextzeit
@@ -179,50 +297,211 @@ export function AudioPractice({
   const tempoRef = useRef(1);
   const loopRef = useRef<{ start: number; end: number } | null>(null);
 
-  // Datei laden, dekodieren und den Worklet-Graphen aufbauen.
+  // Aufraeumen beim Verlassen des Uebungsmodus.
   useEffect(() => {
+    return () => {
+      if (countInTimerRef.current) window.clearTimeout(countInTimerRef.current);
+      for (const source of sourcesRef.current) {
+        source.onended = null;
+        source.disconnect();
+      }
+      sourcesRef.current = [];
+      soundTouchRef.current?.disconnect();
+      soundTouchRef.current = null;
+      void contextRef.current?.close();
+      contextRef.current = null;
+      loadedRef.current = {};
+    };
+  }, []);
+
+  useEffect(() => {
+    playingRef.current = playing;
+  }, [playing]);
+  useEffect(() => {
+    countingInRef.current = countingIn;
+  }, [countingIn]);
+  useEffect(() => {
+    manualLoopRef.current = manualLoop;
+  }, [manualLoop]);
+
+  const currentPosition = useCallback(() => {
+    const context = contextRef.current;
+    if (!context || !playing || countingIn) return anchorRef.current.offset;
+    // Der Start liegt einen Moment in der Zukunft (siehe startAt).
+    const elapsed = Math.max(0, context.currentTime - anchorRef.current.contextTime) * tempoRef.current;
+    let next = anchorRef.current.offset + elapsed;
+
+    const loop = loopRef.current;
+    if (loop && next > loop.end) {
+      const span = loop.end - loop.start;
+      next = span > 0 ? loop.start + ((next - loop.start) % span) : loop.start;
+    }
+    return Math.min(next, audioRef.current?.duration ?? 0);
+  }, [playing, countingIn]);
+
+  const stopSource = useCallback(() => {
+    for (const source of sourcesRef.current) {
+      source.onended = null;
+      try {
+        source.stop();
+      } catch {
+        // bereits beendet
+      }
+      source.disconnect();
+    }
+    sourcesRef.current = [];
+  }, []);
+
+  const startAt = useCallback(
+    (offset: number) => {
+      const context = contextRef.current;
+      const audio = audioRef.current;
+      if (!context || !audio) return;
+
+      stopSource();
+      const { buffers, lead } = audio;
+      const clamped = Math.max(0, Math.min(offset, audio.duration - 0.01));
+      // Gemeinsamer Startzeitpunkt knapp in der Zukunft: Mit "sofort" koennten
+      // einzelne Spuren einen Verarbeitungsblock spaeter beginnen.
+      const when = context.currentTime + (buffers.length > 1 ? 0.03 : 0);
+      const sources = buffers.map((buffer, i) => {
+        const source = context.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = tempoRef.current;
+        source.connect(gainsRef.current[i]);
+        return source;
+      });
+      // Bei aktiver Tempo-Treppe / Einzähler-pro-Durchlauf wird die Schleife
+      // manuell nachgetriggert (siehe Loop-Supervisor), sonst nativ und
+      // sample-genau lückenlos.
+      setNativeLoop(sources, manualLoopRef.current ? null : loopRef.current, lead);
+      sources[0].onended = () => {
+        if (sourcesRef.current === sources && !loopRef.current) {
+          setPlaying(false);
+          anchorRef.current = { contextTime: context.currentTime, offset: 0 };
+          setPosition(0);
+        }
+      };
+      for (const source of sources) source.start(when, clamped + lead);
+      sourcesRef.current = sources;
+      anchorRef.current = { contextTime: when, offset: clamped };
+      setPosition(clamped);
+    },
+    [stopSource]
+  );
+
+  /** Schliesst fertig geladenen Ton an den SoundTouch-Baustein an. */
+  const activate = useCallback((audio: LoadedAudio, forMode: Mode) => {
+    const context = contextRef.current;
+    const node = soundTouchRef.current;
+    if (!context || !node) return;
+    gainsRef.current.forEach((gain) => gain.disconnect());
+    const levels = audibleLevels(forMode === "multi" ? mixRef.current : NO_MIX);
+    gainsRef.current = audio.buffers.map((_, i) => {
+      const gain = context.createGain();
+      gain.gain.value = levels[i];
+      gain.connect(node);
+      return gain;
+    });
+    audioRef.current = audio;
+    setPeaks(audio.peaks);
+    setDuration(audio.duration);
+    setStemSource(forMode === "multi" ? audio : null);
+  }, []);
+
+  // Datei bzw. Spuren laden, dekodieren und den Worklet-Graphen aufbauen.
+  useEffect(() => {
+    if (loadedRef.current[mode]) return;
     let cancelled = false;
+    const setId = mode === "multi" ? stems?.setId : undefined;
+
+    async function loadFile(context: AudioContext): Promise<LoadedAudio> {
+      // cache: "no-store": Die Datei wurde meist schon vom normalen Audioplayer
+      // per Range-Request (206) angespielt und liegt als Teil-Eintrag im
+      // Browser-Cache. Chrome scheitert dann beim vollstaendigen Abruf
+      // gelegentlich mit ERR_CACHE_WRITE_FAILURE, was fetch() als
+      // "Failed to fetch" meldet. Am Cache vorbei geladen tritt das nicht auf.
+      const buffer = await context.decodeAudioData(await fetchAudio(src, { cache: "no-store" }));
+      return { buffers: [buffer], lead: 0, duration: buffer.duration, peaks: computePeaks(buffer, 900), mono: false };
+    }
+
+    /** null = passt nicht in den Arbeitsspeicher des Geraets. */
+    async function loadStems(context: AudioContext, { tracks, durationSec }: PracticeStems) {
+      let variant = stemVariantFor(tracks.length, durationSec, context.sampleRate);
+      if (forceStemsRef.current) variant ??= "mono";
+      else if (stemLoadMark.isSet(setId!)) return null;
+      if (!variant) return null;
+
+      stemLoadMark.set(setId!, true);
+      const lead = await measureMp3Lead(context);
+      // Alles gleichzeitig laden, aber nacheinander entpacken: Das haelt den Speicherbedarf klein.
+      const files = tracks.map((track) => fetchAudio(`/api/stems/${track.id}?variant=${variant}`));
+      files.forEach((file) => file.catch(() => {})); // Gemeldet wird der Fehler unten beim Warten.
+      const buffers: AudioBuffer[] = [];
+      for (const file of files) {
+        const data = await file;
+        if (cancelled) return null;
+        buffers.push(await context.decodeAudioData(data));
+        if (!cancelled) setLoadedTracks(buffers.length);
+      }
+      const audio = { buffers, lead, duration: durationSec };
+      return { ...audio, peaks: computePeaks(monoSum(context, audio), 900), mono: variant === "mono" };
+    }
 
     (async () => {
       try {
         // AudioWorklets gibt es nur ueber HTTPS (oder localhost).
         if (!window.isSecureContext) throw new Error(t("needsHttps"));
-        const context = new AudioContext();
-        const [{ SoundTouchNode }, { guess }, response] = await Promise.all([
+        const context = (contextRef.current ??= new AudioContext());
+        const [{ SoundTouchNode: Node }, { guess }] = await Promise.all([
           import("@soundtouchjs/audio-worklet"),
           import("web-audio-beat-detector"),
-          // cache: "no-store": Die Datei wurde meist schon vom normalen Audioplayer
-          // per Range-Request (206) angespielt und liegt als Teil-Eintrag im
-          // Browser-Cache. Chrome scheitert dann beim vollstaendigen Abruf
-          // gelegentlich mit ERR_CACHE_WRITE_FAILURE, was fetch() als
-          // "Failed to fetch" meldet. Am Cache vorbei geladen tritt das nicht auf.
-          fetch(src, { cache: "no-store" }),
         ]);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const arrayBuffer = await response.arrayBuffer();
-        const audioBuffer = await context.decodeAudioData(arrayBuffer);
-        await SoundTouchNode.register(context, WORKLET_URL);
-        if (cancelled) {
-          void context.close();
-          return;
+        if (!soundTouchRef.current) {
+          await Node.register(context, WORKLET_URL);
+          if (cancelled) return;
+          soundTouchRef.current = new Node({ context });
+          soundTouchRef.current.connect(context.destination);
         }
 
-        const node = new SoundTouchNode({ context });
-        node.connect(context.destination);
+        let audio: LoadedAudio | null;
+        if (mode === "multi" && stems) {
+          let failure: "memory" | "failed" = "memory";
+          audio = await loadStems(context, stems).catch(() => {
+            failure = "failed";
+            return null;
+          });
+          if (cancelled) return;
+          stemLoadMark.set(stems.setId, false);
+          if (!audio) {
+            // Dann eben die Datei selbst; der Grund steht ueber den Einstellungen.
+            setStemNotice(failure);
+            setMode("single");
+            return;
+          }
+        } else {
+          audio = await loadFile(context);
+          if (cancelled) return;
+        }
 
-        contextRef.current = context;
-        bufferRef.current = audioBuffer;
-        soundTouchRef.current = node;
-        setPeaks(computePeaks(audioBuffer, 900));
-        setDuration(audioBuffer.duration);
+        // Auf Geraeten mit wenig Speicher nur das behalten, was gerade zu hoeren ist.
+        if (audio.mono || loadedRef.current.multi?.mono) loadedRef.current = {};
+        loadedRef.current[mode] = audio;
+        activate(audio, mode);
         setStatus("ready");
+        if (resumeRef.current) {
+          resumeRef.current = false;
+          startAt(anchorRef.current.offset);
+          setPlaying(true);
+        }
 
         // Laeuft in einem Web Worker und blockiert den Player nicht - die
         // BPM-Anzeige erscheint einfach etwas spaeter, sobald fertig.
-        guess(audioBuffer, BPM_DETECTION_RANGE)
+        if (bpmDoneRef.current) return;
+        guess(mode === "multi" ? monoSum(context, audio) : audio.buffers[0], BPM_DETECTION_RANGE)
           .then(({ bpm, offset }) => {
             if (cancelled) return;
+            bpmDoneRef.current = true;
             setBaseBpm(bpm);
             // "offset" ist die erkannte Phase des ersten Beats - Vorgabe fuer die
             // Klick-Spur, sofern am Song nichts Eigenes hinterlegt ist.
@@ -243,99 +522,10 @@ export function AudioPractice({
 
     return () => {
       cancelled = true;
+      if (setId) stemLoadMark.set(setId, false);
     };
-  }, [src]);
-
-  // Aufraeumen beim Verlassen des Uebungsmodus.
-  useEffect(() => {
-    return () => {
-      if (countInTimerRef.current) window.clearTimeout(countInTimerRef.current);
-      try {
-        sourceRef.current?.stop();
-      } catch {
-        // bereits gestoppt
-      }
-      sourceRef.current?.disconnect();
-      soundTouchRef.current?.disconnect();
-      void contextRef.current?.close();
-    };
-  }, []);
-
-  useEffect(() => {
-    playingRef.current = playing;
-  }, [playing]);
-  useEffect(() => {
-    countingInRef.current = countingIn;
-  }, [countingIn]);
-  useEffect(() => {
-    manualLoopRef.current = manualLoop;
-  }, [manualLoop]);
-
-  const currentPosition = useCallback(() => {
-    const context = contextRef.current;
-    if (!context || !playing || countingIn) return anchorRef.current.offset;
-    const elapsed = (context.currentTime - anchorRef.current.contextTime) * tempoRef.current;
-    let next = anchorRef.current.offset + elapsed;
-
-    const loop = loopRef.current;
-    if (loop && next > loop.end) {
-      const span = loop.end - loop.start;
-      next = span > 0 ? loop.start + ((next - loop.start) % span) : loop.start;
-    }
-    return Math.min(next, bufferRef.current?.duration ?? 0);
-  }, [playing, countingIn]);
-
-  const stopSource = useCallback(() => {
-    const source = sourceRef.current;
-    if (!source) return;
-    source.onended = null;
-    try {
-      source.stop();
-    } catch {
-      // bereits beendet
-    }
-    source.disconnect();
-    sourceRef.current = null;
-  }, []);
-
-  const startAt = useCallback(
-    (offset: number) => {
-      const context = contextRef.current;
-      const buffer = bufferRef.current;
-      const node = soundTouchRef.current;
-      if (!context || !buffer || !node) return;
-
-      stopSource();
-      const source = context.createBufferSource();
-      source.buffer = buffer;
-      source.playbackRate.value = tempoRef.current;
-
-      const loop = loopRef.current;
-      // Bei aktiver Tempo-Treppe / Einzähler-pro-Durchlauf wird die Schleife
-      // manuell nachgetriggert (siehe Loop-Supervisor), sonst nativ und
-      // sample-genau lückenlos.
-      if (loop && !manualLoopRef.current) {
-        source.loop = true;
-        source.loopStart = loop.start;
-        source.loopEnd = loop.end;
-      }
-      source.connect(node);
-      source.onended = () => {
-        if (sourceRef.current === source && !loopRef.current) {
-          setPlaying(false);
-          anchorRef.current = { contextTime: context.currentTime, offset: 0 };
-          setPosition(0);
-        }
-      };
-
-      const clamped = Math.max(0, Math.min(offset, buffer.duration - 0.01));
-      source.start(0, clamped);
-      sourceRef.current = source;
-      anchorRef.current = { contextTime: context.currentTime, offset: clamped };
-      setPosition(clamped);
-    },
-    [stopSource]
-  );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- "stems" kommt bei jedem Server-Abgleich als neues Objekt, massgeblich ist der Satz
+  }, [src, mode, stems?.setId, activate, startAt]);
 
   const playClick = useCallback((when: number, accent: boolean) => {
     if (contextRef.current) scheduleClick(contextRef.current, when, accent);
@@ -391,7 +581,7 @@ export function AudioPractice({
    */
   const playRange = useCallback(() => {
     const loop = loopRef.current;
-    return loop ?? { start: 0, end: bufferRef.current?.duration ?? 0 };
+    return loop ?? { start: 0, end: audioRef.current?.duration ?? 0 };
   }, []);
 
   /** Stop: anhalten und an den Anfang (des Abschnitts) zurueck. */
@@ -473,8 +663,7 @@ export function AudioPractice({
   const setTempoValue = useCallback((value: number) => {
     tempoRef.current = value;
     setTempo(value);
-    const node = soundTouchRef.current as { playbackRate?: AudioParam } | null;
-    if (node?.playbackRate) node.playbackRate.value = value;
+    if (soundTouchRef.current) soundTouchRef.current.playbackRate.value = value;
   }, []);
 
   // Tempo wirkt sofort. Vorher wird die Position neu geeicht.
@@ -495,17 +684,19 @@ export function AudioPractice({
 
   const applySemitones = useCallback((value: number) => {
     setSemitones(value);
-    const node = soundTouchRef.current as { pitchSemitones?: AudioParam } | null;
-    if (node?.pitchSemitones) node.pitchSemitones.value = value;
+    if (soundTouchRef.current) soundTouchRef.current.pitchSemitones.value = value;
   }, []);
 
   // Beim Öffnen des Übungsmodus die hinterlegte Spieltonart (Song.playedKey)
   // automatisch als Tonhöhenversatz voreinstellen, statt sie manuell einstellen
   // zu müssen. Läuft bewusst nur einmal beim Bereitwerden des Players, nicht bei
   // jeder Änderung von songKey/playedKey (z. B. nach dem Übernehmen einer im
-  // Übungsmodus erkannten Tonart).
+  // Übungsmodus erkannten Tonart) und nicht beim Wechsel zwischen Ein- und Mehrspur.
+  const pitchPresetRef = useRef(false);
   useEffect(() => {
-    if (status !== "ready" || !songKey || !playedKey) return;
+    if (status !== "ready" || pitchPresetRef.current) return;
+    pitchPresetRef.current = true;
+    if (!songKey || !playedKey) return;
     const diff = keySemitoneDiff(songKey, playedKey);
     if (!diff) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- einmalige Voreinstellung beim Bereitwerden, keine laufende Synchronisierung
@@ -520,17 +711,8 @@ export function AudioPractice({
       setLoopEnd(end);
       loopRef.current = start !== null && end !== null && end > start ? { start, end } : null;
 
-      const source = sourceRef.current;
       const loop = loopRef.current;
-      if (source) {
-        if (loop && !manualLoopRef.current) {
-          source.loop = true;
-          source.loopStart = loop.start;
-          source.loopEnd = loop.end;
-        } else {
-          source.loop = false;
-        }
-      }
+      setNativeLoop(sourcesRef.current, manualLoopRef.current ? null : loop, audioRef.current?.lead ?? 0);
       // Neue Schleife: Tempo-Treppe von vorn beginnen.
       restartStaircase();
       repeatingRef.current = false;
@@ -646,13 +828,14 @@ export function AudioPractice({
   }, [currentPosition, status]);
 
   const handleDetectKey = useCallback(async () => {
-    const buffer = bufferRef.current;
-    if (!buffer) return;
+    const audio = audioRef.current;
+    const context = contextRef.current;
+    if (!audio || !context) return;
     setKeyDetection({ status: "detecting" });
     setKeyAdopted(false);
     setKeyBannerDismissed(false);
     try {
-      const result = await detectKey(buffer);
+      const result = await detectKey(audio.buffers.length > 1 ? monoSum(context, audio) : audio.buffers[0]);
       setKeyDetection(result ? { status: "done", result } : { status: "error" });
     } catch {
       setKeyDetection({ status: "error" });
@@ -704,6 +887,40 @@ export function AudioPractice({
       return Math.max(-2000, Math.min(2000, base + deltaMs));
     });
 
+  const labels = stemLabels(stems?.tracks ?? [], (role) => tStems(`roles.${role}`));
+  const ownLabels = labels.filter((_, i) => stems?.ownRoles.includes(stems.tracks[i].role));
+
+  function changeMix(index: number, change: Partial<TrackMix>) {
+    const next = mixRef.current.map((m, i) => (i === index ? { ...m, ...change } : m));
+    setMix(next);
+    mixRef.current = next;
+    const now = contextRef.current?.currentTime ?? 0;
+    // Kurz ueberblenden, ein Sprung waere als Knacken zu hoeren.
+    audibleLevels(next).forEach((level, i) => gainsRef.current[i]?.gain.setTargetAtTime(level, now, 0.015));
+  }
+
+  function changeMode(next: Mode) {
+    if (next === mode) return;
+    const here = currentPosition();
+    const wasPlaying = playing && !countingIn;
+    forceStemsRef.current = next === "multi";
+    setStemNotice(null);
+    setMode(next);
+    const loaded = loadedRef.current[next];
+    pauseAt(here);
+    if (loaded) {
+      activate(loaded, next);
+      if (wasPlaying) {
+        startAt(here);
+        setPlaying(true);
+      }
+    } else {
+      resumeRef.current = wasPlaying;
+      setLoadedTracks(0);
+      setStatus("loading");
+    }
+  }
+
   const loopActive = loopStart !== null && loopEnd !== null && loopEnd > loopStart;
   const detectedBaseBpm = baseBpm !== null ? Math.round(baseBpm) : null;
   const bpmDiffers = detectedBaseBpm !== null && detectedBaseBpm !== songBpm;
@@ -729,7 +946,9 @@ export function AudioPractice({
           </p>
         ) : (
           <p role="status" className="p-6 text-center text-sm text-muted">
-            {t("loading")}
+            {mode === "multi" && stems
+              ? tStems("loading", { current: Math.min(loadedTracks + 1, stems.tracks.length), total: stems.tracks.length })
+              : t("loading")}
           </p>
         )}
       </PracticeShell>
@@ -751,6 +970,46 @@ export function AudioPractice({
             className="h-32 sm:h-40"
           />
           <p className="text-xs text-muted">{t("hint")}</p>
+
+          {stemNotice && (
+            <p role="status" className="rounded-md border border-warning/40 bg-warning/10 p-2 text-sm text-foreground">
+              {tStems(stemNotice === "memory" ? "notEnoughMemory" : "loadFailed")}
+            </p>
+          )}
+
+          {stems && mode === "multi" && (
+            <section aria-labelledby="stem-mixer">
+              <h2 id="stem-mixer" className="text-sm font-semibold text-foreground">
+                {tStems("mixer")}
+              </h2>
+              {ownLabels.length > 0 && stems.ownLevel !== "NORMAL" && (
+                <p className="mt-0.5 text-xs text-muted">
+                  {tStems(stems.ownLevel === "MUTED" ? "ownMuted" : "ownQuieter", { names: ownLabels.join(", ") })}
+                </p>
+              )}
+              <ul className="mt-1 divide-y divide-border">
+                {stems.tracks.map((track, i) => (
+                  <TrackMixRow
+                    key={track.id}
+                    name={labels[i]}
+                    mix={mix[i]}
+                    maxVolume={1}
+                    onChange={(change) => changeMix(i, change)}
+                  />
+                ))}
+              </ul>
+              {stems.canDownload && stemSource && (
+                <div className="mt-2">
+                  <StemDownload
+                    title={song.title}
+                    stems={stems.tracks.map((track, i) => ({ id: track.id, label: labels[i] }))}
+                    mix={mix}
+                    source={{ ...stemSource, durationSec: stemSource.duration }}
+                  />
+                </div>
+              )}
+            </section>
+          )}
 
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-foreground">{t("section")}</span>
@@ -938,6 +1197,19 @@ export function AudioPractice({
           on: loopActive,
           onToggle: () => (loopActive ? applyLoop(null, null) : applyLoop(0, duration)),
         }}
+        source={
+          stems && (
+            <SegmentedSwitch
+              label={tStems("mode")}
+              options={[
+                { value: "single", label: tStems("single") },
+                { value: "multi", label: tStems("multi") },
+              ]}
+              value={mode}
+              onChange={changeMode}
+            />
+          )
+        }
         speed={tempo}
         onSpeed={applyTempo}
         bpm={baseBpm}

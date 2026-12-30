@@ -158,7 +158,9 @@
       "bravura": "Notenanzeig: Notenschrift",
       "sonivox": "Notenanzeig: Klangpaket „Äänfach“",
       "generalUser": "Notenanzeig: Klangpaket „Standard“",
-      "geist": "Die Schrift vun der App"
+      "geist": "Die Schrift vun der App",
+      "mp3Encoder": "Mehspur: Spure unn Mixe in MP3 umwannele",
+      "lame": "Mehspur: MP3-Encoder, steckt in wasm-media-encoders"
     },
     "othersTitle": "All die annere Pakete",
     "othersHint": "Automatisch aus de installierte Pakete gemacht.",
@@ -292,7 +294,9 @@
       "dataExportHint": "Lad dir alli personebezoene Date runner, die zu deim Konto gespeichert sinn (Profil, Mitgliedschafte, persönlichi Notize unn Hiweise, hochgeladeni Dateie als Liste, Finanzzuordnunge u. a.) als JSON-Datei.",
       "dataExportButton": "Date runnerlade",
       "deleteAccountTitle": "Konto fottmache",
-      "deleteAccountHint": "Mach dei Konto fer immer fott. Des gebbt kaa Zerick meh."
+      "deleteAccountHint": "Mach dei Konto fer immer fott. Des gebbt kaa Zerick meh.",
+      "ownStemTitle": "Mehspur-Ibbungsmodus",
+      "ownStemHint": "Was dei Spur is, ergebbt sich aus de Besetzungsrolle vun de jeweilige Band."
     },
     "changePasswordForm": {
       "current": "Aktuellet Passwort",
@@ -334,6 +338,15 @@
       "wrongPassword": "Falschet Passwort",
       "soleAdminBlocked": "S'Konto kann net fottgemacht werre: De bisch die einzich Administratorperson in dene Bands: {bands}. Mach dort erscht e anneri Person zum Admin.",
       "lastServerAdminBlocked": "Es Konto kann net gelöscht were: De bisch de eenzischt Server-Admin. Ernenn zuerscht im Admin-Bereich noch aaner."
+    },
+    "ownStem": {
+      "label": "Mei Spur im Mehspur-Modus",
+      "levels": {
+        "NORMAL": "Normal",
+        "QUIETER": "Leiser",
+        "MUTED": "Stumm"
+      },
+      "saved": "Gespeichert."
     }
   },
   "appSetup": {
@@ -461,7 +474,11 @@
       "rehearsalTracking": { "label": "Prow-Tracking", "description": "Je Prowtermin festhalle, welsche Songs geübt worre sinn – einzeln zugeordnet unn/oder aus verknüppte Setliste abgeleit. Uff de Song-Seit steht dann e Historie „Geübt am …“." },
       "metronome": { "label": "Metronom", "description": "E eigenes Metronom uff de Song-Seit, aach ohne Audiodatei: Tempo, Betonung unn Unnerteilung werre am Song gesichert unn gelte fer die ganz Band. Dezu e Bühneaanzeig iwwer de ganze Bildschirm fer Songs unn Setliste." },
       "chat": { "label": "Chat", "description": "Bandinterner Chat: ee gemeinsamer Gruppechat fer alli Mitglieder unn private Nochrichte zwische eizelne Mitglieder. Getrennt vun de Kommunikations-Funktion driwwer (E-Mail-Bscheid/WhatsApp-Deele)." },
-      "datePolls": { "label": "Terminumfroog", "description": "Meh Terminvorschläg zur Abstimmung stelle; de beschde Vorschlaach werd mit eme Klick zum Termin (die Antwodde werre als Verfügbarkeit iwwernumme). Kummt im Kalender vor." }
+      "datePolls": { "label": "Terminumfroog", "description": "Meh Terminvorschläg zur Abstimmung stelle; de beschde Vorschlaach werd mit eme Klick zum Termin (die Antwodde werre als Verfügbarkeit iwwernumme). Kummt im Kalender vor." },
+      "stems": {
+        "label": "Mehspur",
+        "description": "Getrennte Spure (Gesang, Schlagzeich, Bass …) zu ner Audiodatei hochlade unn im Ibbungsmodus einzeln lauter, leiser orrer stumm mache. Zählt zum Speicherplatz vun de Band."
+      }
     },
     "settlementModes": {
       "title": "Abrechnungsmodus",
@@ -499,7 +516,12 @@
       "addRole": "Rolle dezu",
       "noRoles": "Noch kaa Rolle aagelegt.",
       "saving": "Werd gsichert…",
-      "save": "Sichere"
+      "save": "Sichere",
+      "stem": "Spur im Mehspur-Modus",
+      "noStem": "Kä Spur",
+      "stemOption": "Spur: {name}",
+      "stemSuggestion": "Passendi Spur iwwernemme: {name}",
+      "stemHint": "Die Spur gilt fer die üblich Person: Im Mehspur-Ibbungsmodus is se fer die am Aanfang leiser orrer stumm, je nohdem was im Profil steht."
     },
     "backup": {
       "title": "Backup",
@@ -544,6 +566,14 @@
         "finance": {
           "label": "Finanze",
           "hint": "Die eigne Gaasche sehn Mitglieder immer. Verwalte bleibt bei de Finanzadmins."
+        },
+        "stemSeparation": {
+          "label": "Spure trenne",
+          "hint": "Getrennte Spure hochlade, ersetze unn fottmache. Aanheere kann se jeder."
+        },
+        "stemDownload": {
+          "label": "Spure runnerlade",
+          "hint": "Getrennte Spure unn eigne Mixe als Datei speichere."
         }
       },
       "levels": {
@@ -570,7 +600,8 @@
         "area": "Bereich",
         "member": "Mitglieder",
         "guest": "Gäscht"
-      }
+      },
+      "allowed": "Erlaabt"
     }
   },
   "auth": {
@@ -743,7 +774,8 @@
       "noValue": "—",
       "refreshInfo": "Fehlendi Aagabe ergänze",
       "refreshInfoPending": "Sucht grad…",
-      "refreshInfoNotFound": "Nix gfunn (net in re verknüppte Audiodatei unn net online)."
+      "refreshInfoNotFound": "Nix gfunn (net in re verknüppte Audiodatei unn net online).",
+      "deleteConfirmStems": "{count, plural, one {Die getrennt Spur vun dem Song werd} other {Die # getrennte Spure vun dem Song werre}} aach fottgemacht."
     },
     "vote": {
       "commentPlaceholder": "Kommentar (optional, fer alli sichtbar)",
@@ -2104,6 +2136,89 @@
         "migrations": "De Container startet neu, stellt die Datebank um unn is nooch ungefähr ener Minut widder se erreiche.",
         "rollback": "Zerick zur bisherich Version: {image}:{version} intraa, neu starte unn es Backup unner Backups inspiele."
       }
+    }
+  },
+  "stems": {
+    "badge": "{count, plural, one {# getrennti Spur} other {# getrennte Spure}}",
+    "badgeOpen": "{count, plural, one {# getrennti Spur} other {# getrennte Spure}} – im Ibbungsmodus uffmache",
+    "roles": {
+      "vocals": "Gesang",
+      "drums": "Schlagzeich",
+      "bass": "Bass",
+      "guitar": "Gitarr",
+      "piano": "Klavier",
+      "other": "Sonschtiges"
+    },
+    "mode": "Aansicht",
+    "single": "Ään Spur",
+    "multi": "Mehspur",
+    "loading": "Die Spure werre glade ({current} vun {total})…",
+    "notEnoughMemory": "De Arbeitsspeicher vun dem Gerät langt wahrscheinlich nit fer die getrennte Spure. Deshalb heerschde die Audiodatei selwer. Mit „Mehspur“ kannschdes trotzdem versuche.",
+    "loadFailed": "Die getrennte Spure hann nit glade werre kenne. Deshalb heerschde die Audiodatei selwer.",
+    "mixer": "Spure",
+    "ownQuieter": "Dei Spur is leiser gestellt: {names}. Das kannschde im Profil ännere.",
+    "ownMuted": "Dei Spur is stumm gestellt: {names}. Das kannschde im Profil ännere.",
+    "privateHint": "Zu dere Datei gehere getrennte Spure, deshalb kann se nit uff privat gestellt werre.",
+    "remove": "Spure fottmache",
+    "removeConfirm": "{count, plural, one {Die getrennt Spur} other {All # getrennte Spure}} wirklich fottmache? Die Audiodatei selwer bleibt do.",
+    "deletedWithFile": "{count, plural, one {Zu dere Datei geheert # getrennti Spur. Die werd} other {Zu dere Datei gehere # getrennte Spure. Die werre}} aach fottgemacht.",
+    "upload": {
+      "title": "Spure hochlade",
+      "hint": "Einzelspure vum selwe Song, die all an de selwe Stell aanfange. Se werre uff deim Gerät in MP3 umgewannelt unn dann hochglade.",
+      "replaces": "De Song hat schun {count, plural, one {# Spur} other {# Spure}} zu „{filename}“. Die werre dorch die neie ersetzt.",
+      "replaceConfirm": "De Song hat schun {count, plural, one {# Spur} other {# Spure}} zu „{filename}“. Dorch die neie Spure ersetze?",
+      "choose": "Audiodateie vun de Spure aussuche",
+      "mixHint": "E fertischi Uffnahm brauchschde dodefer nit: Aus de Spure werd e Mix gemacht, wo als Audiodatei beim Song gespeichert werd. Wann die Spure zu ner Audiodatei gehere, wo schun do is, nemm „Spure hochlade“ im Menü „⋯“ an dere Datei.",
+      "tooMany": "Heechstens {max} Spure pro Song.",
+      "unreadable": "Die Dateie kann de Browser nit lese: {names}",
+      "roleFor": "Instrument fer {filename}",
+      "nameFor": "Eigner Name fer {filename}",
+      "namePlaceholder": "Eigner Name (wenn de willscht)",
+      "removeRow": "{filename} rausnemme",
+      "durationDiffers": "Anneri Läng wie die Audiodatei ({duration}): {names}. Guck mol, ob die Spure zu dere Uffnahm gehere.",
+      "progress": {
+        "checking": "Datei {current} vun {total} werd gepriift…",
+        "mixing": "De Mix werd gemacht ({current} vun {total})…",
+        "converting": "Spur {current} vun {total} werd umgewannelt…",
+        "uploading": "Spur {current} vun {total} werd hochglade…"
+      },
+      "submit": "Hochlade",
+      "cancel": "Abbreche"
+    },
+    "errors": {
+      "noPermission": "Dodefer fehlt dir es Recht „Spure trenne“.",
+      "fileNotFound": "Die Audiodatei is nit gefunn worr.",
+      "privateFile": "E privati Datei kann kä getrennte Spure hann.",
+      "invalid": "Die Spure sinn ungiltisch.",
+      "incomplete": "Do fehle noch Spure. Lad se bitte nochmol hoch.",
+      "tooLarge": "Die Spur is zu groß.",
+      "uploadFailed": "Es Hochlade hat nit geklappt. Geännert is nix worr."
+    },
+    "download": {
+      "title": "Runnerlade",
+      "what": "Was",
+      "currentMix": "De Mix vun jetzt",
+      "allStems": "All Spure einzeln ({count})",
+      "format": "Format",
+      "target": "Wohin",
+      "targetFolder": "Ordner aussuche",
+      "targetDownloads": "Downloads vum Browser",
+      "channels": "Kanäl",
+      "name": "Name vum Mix",
+      "mixName": "Mix",
+      "mixWithout": "ohne {names}",
+      "mixOnly": "nur {names}",
+      "originalTempo": "Tempo unn Tonhöh vum Ibbungsmodus gelle fer de Mix nit.",
+      "monoOnly": "Uff dem Gerät sinn die Spure in Mono glade, deshalb is de Mix aach Mono.",
+      "wavQuality": "WAV klingt nit besser wie MP3, weil die Spure als MP3 gespeichert sinn. Zum Weiterschaffe is es awwer gudd.",
+      "folderHint": "Im Ordner, wo de aussuchscht, werd e Unnerordner „Stems“ aangeleet.",
+      "save": "Speichere",
+      "allMuted": "Do is kä Spur zu heere.",
+      "overwrite": "Die Dateie gebbts do schun. Iwwerschreibe?\n\n{names}",
+      "saving": "Datei {current} vun {total} werd gespeichert…",
+      "savedInFolder": "{count, plural, one {# Datei} other {# Dateie}} im Ordner „Stems“ gespeichert.",
+      "savedInDownloads": "{count, plural, one {# Datei} other {# Dateie}} an die Downloads vum Browser iwwergebb.",
+      "failed": "Es Speichere hat nit geklappt."
     }
   }
 }

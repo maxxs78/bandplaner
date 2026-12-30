@@ -9,10 +9,12 @@ import {
   DEFAULT_GUEST_PERMISSIONS,
   DEFAULT_MEMBER_PERMISSIONS,
   PERMISSION_AREAS,
+  PERMISSION_FLAGS,
   serializeMemberPermissions,
   type MemberPermissions,
   type PermissionLevel,
 } from "@/lib/band-permissions";
+import { toStemRole } from "@/lib/stem-roles";
 import { revalidatePath } from "next/cache";
 
 export type FormState = { error?: string } | undefined;
@@ -34,6 +36,7 @@ export async function updateBandFeaturesAction(
   const communicationEnabled = formData.get("communicationEnabled") === "on";
   const mediaPlayerEnabled = formData.get("mediaPlayerEnabled") === "on";
   const keyDetectionEnabled = formData.get("keyDetectionEnabled") === "on";
+  const stemsEnabled = formData.get("stemsEnabled") === "on";
   const locationsEnabled = formData.get("locationsEnabled") === "on";
   const rehearsalTrackingEnabled = formData.get("rehearsalTrackingEnabled") === "on";
   const metronomeEnabled = formData.get("metronomeEnabled") === "on";
@@ -62,6 +65,7 @@ export async function updateBandFeaturesAction(
       communicationEnabled,
       mediaPlayerEnabled,
       keyDetectionEnabled,
+      stemsEnabled,
       locationsEnabled,
       rehearsalTrackingEnabled,
       metronomeEnabled,
@@ -176,9 +180,11 @@ function readPermissionColumn(
     if (finance !== "OWN" && finance !== "ALL") return null;
     permissions.finance = finance;
   }
-  const ownEquipment = formData.get(prefix + "ownEquipment");
-  if (ownEquipment !== "true" && ownEquipment !== "false") return null;
-  permissions.ownEquipment = ownEquipment === "true";
+  for (const flag of PERMISSION_FLAGS) {
+    const value = formData.get(prefix + flag);
+    if (value !== "true" && value !== "false") return null;
+    permissions[flag] = value === "true";
+  }
   return permissions;
 }
 
@@ -235,8 +241,13 @@ export async function updateLineupRolesAction(
 
   const names = formData.getAll("roleName").map((v) => String(v).trim());
   const defaultAssigneeIds = formData.getAll("defaultAssigneeId").map(String);
+  const stemRoles = formData.getAll("stemRole");
   const roles = names
-    .map((name, i) => ({ name, defaultAssigneeId: defaultAssigneeIds[i] || null }))
+    .map((name, i) => ({
+      name,
+      defaultAssigneeId: defaultAssigneeIds[i] || null,
+      stemRole: toStemRole(stemRoles[i]),
+    }))
     .filter((role) => role.name.length > 0);
 
   await prisma.$transaction([

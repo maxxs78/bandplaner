@@ -17,6 +17,7 @@ export function FeatureTogglesForm({
   initialCommunicationEnabled,
   initialMediaPlayerEnabled,
   initialKeyDetectionEnabled,
+  initialStemsEnabled,
   initialLocationsEnabled,
   initialRehearsalTrackingEnabled,
   initialMetronomeEnabled,
@@ -31,6 +32,7 @@ export function FeatureTogglesForm({
   initialCommunicationEnabled: boolean;
   initialMediaPlayerEnabled: boolean;
   initialKeyDetectionEnabled: boolean;
+  initialStemsEnabled: boolean;
   initialLocationsEnabled: boolean;
   initialRehearsalTrackingEnabled: boolean;
   initialMetronomeEnabled: boolean;
@@ -45,6 +47,7 @@ export function FeatureTogglesForm({
   const [communicationEnabled, setCommunicationEnabled] = useState(initialCommunicationEnabled);
   const [mediaPlayerEnabled, setMediaPlayerEnabled] = useState(initialMediaPlayerEnabled);
   const [keyDetectionEnabled, setKeyDetectionEnabled] = useState(initialKeyDetectionEnabled);
+  const [stemsEnabled, setStemsEnabled] = useState(initialStemsEnabled);
   const [locationsEnabled, setLocationsEnabled] = useState(initialLocationsEnabled);
   const [rehearsalTrackingEnabled, setRehearsalTrackingEnabled] = useState(initialRehearsalTrackingEnabled);
   const [metronomeEnabled, setMetronomeEnabled] = useState(initialMetronomeEnabled);
@@ -143,6 +146,13 @@ export function FeatureTogglesForm({
             description={t("features.keyDetection.description")}
             checked={keyDetectionEnabled}
             onChange={setKeyDetectionEnabled}
+          />
+          <ToggleRow
+            name="stemsEnabled"
+            label={t("features.stems.label")}
+            description={t("features.stems.description")}
+            checked={stemsEnabled}
+            onChange={setStemsEnabled}
           />
         </div>
       )}

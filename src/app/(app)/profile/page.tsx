@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { hasNotificationChannel } from "@/lib/notification-channels";
 import { getAppSettings } from "@/lib/server-settings";
 import { getPushPublicKey } from "@/lib/push";
+import { OwnStemLevelForm } from "@/components/stems/own-stem-level-form";
+import { toOwnStemLevel } from "@/lib/stem-roles";
 import { AppSetup } from "@/components/app-setup";
 import { Card } from "@/components/ui/card";
 import { ImageUploadForm } from "@/components/image-upload-form";
@@ -16,6 +18,7 @@ import {
   removeAvatarAction,
   changePasswordAction,
   updateNotificationPreferencesAction,
+  updateOwnStemLevelAction,
 } from "./actions";
 
 export default async function ProfilePage({
@@ -34,7 +37,7 @@ export default async function ProfilePage({
     include: { band: { select: { id: true, name: true } } },
     orderBy: { createdAt: "asc" },
   });
-  const [canNotify, { pwaEnabled }, pushPublicKey, devices] = await Promise.all([
+  const [canNotify, { pwaEnabled }, pushPublicKey, devices, stemBands] = await Promise.all([
     hasNotificationChannel(),
     getAppSettings(),
     getPushPublicKey(),
@@ -42,6 +45,9 @@ export default async function ProfilePage({
       where: { userId: sessionUser.id },
       select: { id: true, deviceLabel: true, createdAt: true },
       orderBy: { createdAt: "desc" },
+    }),
+    prisma.membership.count({
+      where: { userId: sessionUser.id, band: { mediaPlayerEnabled: true, stemsEnabled: true } },
     }),
   ]);
   const format = await getFormatter();
@@ -91,6 +97,16 @@ export default async function ProfilePage({
                 addedAt: format.dateTime(d.createdAt, { dateStyle: "medium" }),
               }))}
             />
+          </Card>
+        </div>
+      )}
+
+      {stemBands > 0 && (
+        <div className="mt-6">
+          <h2 className="text-lg font-semibold text-foreground">{t("ownStemTitle")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("ownStemHint")}</p>
+          <Card className="mt-4">
+            <OwnStemLevelForm action={updateOwnStemLevelAction} initialLevel={toOwnStemLevel(user.ownStemLevel)} />
           </Card>
         </div>
       )}

@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { SongAudioPlayer } from "@/components/song-audio-player";
 import { ScoreAudioBadge } from "@/components/score-audio-badge";
 import { ScoreLink } from "@/components/score-link";
+import { StemBadge } from "@/components/stems/stem-badge";
 import { isPlayableAudio } from "@/lib/media";
 import { isScoreFile, practiceHref } from "@/lib/score/files";
 import { FileActionsMenu } from "@/components/file-actions-menu";
@@ -10,6 +11,7 @@ import {
   deleteSongFileAction,
   updateSongFileAction,
 } from "@/app/(app)/bands/[bandId]/songs/actions";
+import { deleteStemsAction } from "@/app/(app)/bands/[bandId]/songs/stem-actions";
 import { getSongFileVisibilityOptions } from "@/lib/band-file-categories";
 
 type SongFileItem = {
@@ -44,6 +46,9 @@ export function SongFileList({
   playerEnabled,
   audioFileIds,
   canManageSong = false,
+  stems = null,
+  stemsEnabled = false,
+  canManageStems = false,
 }: {
   bandId: string;
   songId: string;
@@ -55,9 +60,15 @@ export function SongFileList({
   /** Notendateien mit enthaltener Originalaufnahme. */
   audioFileIds?: Set<string>;
   canManageSong?: boolean;
+  /** Getrennte Spuren des Songs und die Datei, zu der sie gehoeren (auch bei abgeschalteter Mehrspur). */
+  stems?: { fileId: string; filename: string; count: number } | null;
+  stemsEnabled?: boolean;
+  /** Recht "Spuren trennen" bei eingeschalteter Mehrspur. */
+  canManageStems?: boolean;
 }) {
   const t = useTranslations("songs.fileList");
   const tUpload = useTranslations("songs.fileUpload");
+  const tStems = useTranslations("stems");
   if (files.length === 0) {
     return <p className="text-sm text-muted">{t("noFiles")}</p>;
   }
@@ -67,7 +78,9 @@ export function SongFileList({
       {files.map((file) => {
         const Icon = fileIcon(file.filename);
         const canDelete = isAdmin || file.uploadedById === currentUserId;
-        const showPlayer = playerEnabled && isPlayableAudio(file.filename, file.mimeType);
+        const ownStems = stems?.fileId === file.id ? stems : null;
+        const isAudio = isPlayableAudio(file.filename, file.mimeType);
+        const showPlayer = playerEnabled && isAudio;
         return (
           <div key={file.id} className="rounded-lg border border-border px-3 py-2">
           <div className="flex flex-wrap items-center gap-3">
@@ -83,6 +96,7 @@ export function SongFileList({
               {file.filename}
             </a>
             {audioFileIds?.has(file.id) && <ScoreAudioBadge />}
+            {stemsEnabled && ownStems && <StemBadge count={ownStems.count} />}
             <span className="shrink-0 text-xs text-muted">{formatSize(file.size)}</span>
             <span
               className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-xs text-muted"
@@ -107,21 +121,40 @@ export function SongFileList({
             {playerEnabled && isScoreFile(file.filename) && (
               <ScoreLink href={practiceHref(bandId, songId, file.id)} filename={file.filename} />
             )}
-            {canDelete && (
+            {(canDelete || (canManageStems && isAudio && file.visibility === "BAND")) && (
               <FileActionsMenu
                 filename={file.filename}
-                edit={{
+                edit={canDelete ? {
                   visibility: file.visibility,
                   visibilityOptions: getSongFileVisibilityOptions(tUpload).filter(
                     // Ohne "Songs bearbeiten" darf eine private Datei nicht fuer die Band freigegeben werden.
-                    (v) => canManageSong || file.visibility === "BAND" || v.value === "PRIVATE"
+                    (v) =>
+                      (canManageSong || file.visibility === "BAND" || v.value === "PRIVATE") &&
+                      !(ownStems && v.value === "PRIVATE")
                   ),
+                  visibilityHint: ownStems ? tStems("privateHint") : undefined,
                   action: updateSongFileAction.bind(null, bandId, songId, file.id),
-                }}
-                remove={{
+                } : undefined}
+                stems={
+                  canManageStems && isAudio && file.visibility === "BAND"
+                    ? {
+                        upload: { bandId, songId, fileId: file.id, existing: stems },
+                        remove: ownStems
+                          ? {
+                              label: tStems("remove"),
+                              confirmMessage: tStems("removeConfirm", { count: ownStems.count }),
+                              action: deleteStemsAction.bind(null, bandId, file.id),
+                            }
+                          : undefined,
+                      }
+                    : undefined
+                }
+                remove={canDelete ? {
                   action: deleteSongFileAction.bind(null, bandId, songId, file.id),
-                  confirmMessage: t("deleteConfirm"),
-                }}
+                  confirmMessage: ownStems
+                    ? `${tStems("deletedWithFile", { count: ownStems.count })}\n\n${t("deleteConfirm")}`
+                    : t("deleteConfirm"),
+                } : undefined}
               />
             )}
           </div>

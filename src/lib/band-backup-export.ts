@@ -24,8 +24,8 @@ function planPublicImage(url: string | null, subdir: "bands" | "songs") {
   };
 }
 
-/** Vergibt einen frischen Archiv-Dateinamen fuer eine private Datei (SongFile/BandFile.storageKey). */
-function planPrivateFile(storageKey: string, kind: "song-files" | "band-files") {
+/** Vergibt einen frischen Archiv-Dateinamen fuer eine private Datei (SongFile/BandFile.storageKey, Spuren). */
+function planPrivateFile(storageKey: string, kind: "song-files" | "band-files" | "stems") {
   const extension = path.extname(storageKey) || "";
   const archiveName = `${randomUUID()}${extension}`;
   return {
@@ -55,6 +55,7 @@ export async function buildBandBackupArchive(
     songs,
     songLinks,
     songFiles,
+    stemSets,
     songNotes,
     practiceLoops,
     songVotes,
@@ -93,6 +94,7 @@ export async function buildBandBackupArchive(
     prisma.song.findMany({ where: { bandId } }),
     prisma.songLink.findMany({ where: { song: { bandId } } }),
     prisma.songFile.findMany({ where: { song: { bandId } } }),
+    prisma.stemSet.findMany({ where: { song: { bandId } }, include: { stems: { orderBy: { order: "asc" } } } }),
     prisma.songNote.findMany({ where: { song: { bandId } } }),
     prisma.practiceLoop.findMany({ where: { song: { bandId } } }),
     prisma.songVote.findMany({ where: { song: { bandId } } }),
@@ -140,6 +142,13 @@ export async function buildBandBackupArchive(
   const songFilePlans = new Map(songFiles.map((f) => [f.id, planPrivateFile(f.storageKey, "song-files")]));
   const bandFilePlans = new Map(bandFiles.map((f) => [f.id, planPrivateFile(f.storageKey, "band-files")]));
 
+  const stemFilePlans = new Map(
+    stemSets
+      .flatMap((set) => set.stems.flatMap((s) => [s.stereoKey, s.monoKey]))
+      .filter((key): key is string => key !== null)
+      .map((key) => [key, planPrivateFile(key, "stems")])
+  );
+
   const manifest: BackupManifest = {
     backupFormatVersion: BACKUP_FORMAT_VERSION,
     appVersion: packageJson.version,
@@ -164,6 +173,7 @@ export async function buildBandBackupArchive(
       communicationEnabled: band.communicationEnabled,
       mediaPlayerEnabled: band.mediaPlayerEnabled,
       keyDetectionEnabled: band.keyDetectionEnabled,
+      stemsEnabled: band.stemsEnabled,
       financeSettlementMode: band.financeSettlementMode,
       defaultGuestAccessDays: band.defaultGuestAccessDays,
       publicFileLinksEnabled: band.publicFileLinksEnabled,
@@ -227,6 +237,7 @@ export async function buildBandBackupArchive(
       name: r.name,
       order: r.order,
       defaultAssigneeId: r.defaultAssigneeId,
+      stemRole: r.stemRole,
     })),
     songs: songs.map((s) => ({
       id: s.id,
@@ -271,6 +282,29 @@ export async function buildBandBackupArchive(
       visibility: f.visibility,
       createdAt: f.createdAt.toISOString(),
       uploadedById: f.uploadedById,
+    })),
+    stemSets: stemSets.map((set) => ({
+      songFileId: set.songFileId,
+      durationSec: set.durationSec,
+      origin: set.origin,
+      model: set.model,
+      createdAt: set.createdAt.toISOString(),
+      createdById: set.createdById,
+      stems: set.stems.flatMap((s) =>
+        s.stereoKey && s.monoKey
+          ? [
+              {
+                order: s.order,
+                role: s.role,
+                name: s.name,
+                stereoPath: stemFilePlans.get(s.stereoKey)!.archivePath,
+                stereoSize: s.stereoSize,
+                monoPath: stemFilePlans.get(s.monoKey)!.archivePath,
+                monoSize: s.monoSize,
+              },
+            ]
+          : []
+      ),
     })),
     songNotes: songNotes.map((n) => ({
       id: n.id,
@@ -539,6 +573,7 @@ export async function buildBandBackupArchive(
   }
   for (const plan of songFilePlans.values()) archive.file(plan.diskPath, { name: plan.archivePath });
   for (const plan of bandFilePlans.values()) archive.file(plan.diskPath, { name: plan.archivePath });
+  for (const plan of stemFilePlans.values()) archive.file(plan.diskPath, { name: plan.archivePath });
 
   void archive.finalize();
 

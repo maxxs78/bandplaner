@@ -158,7 +158,9 @@
       "bravura": "Notenanzeige: Notenschrift",
       "sonivox": "Notenanzeige: Klangpaket „Einfach“",
       "generalUser": "Notenanzeige: Klangpaket „Standard“",
-      "geist": "Schriftart der Anwendung"
+      "geist": "Schriftart der Anwendung",
+      "mp3Encoder": "Mehrspur: Spuren und Mixe in MP3 umwandeln",
+      "lame": "Mehrspur: MP3-Encoder, enthalten in wasm-media-encoders"
     },
     "othersTitle": "Alle weiteren Pakete",
     "othersHint": "Automatisch aus den installierten Paketen erzeugt.",
@@ -292,7 +294,9 @@
       "dataExportHint": "Lade alle personenbezogenen Daten herunter, die zu deinem Konto gespeichert sind (Profil, Mitgliedschaften, persönliche Notizen und Hinweise, hochgeladene Dateien als Liste, Finanzzuordnungen u. a.) als JSON-Datei.",
       "dataExportButton": "Daten herunterladen",
       "deleteAccountTitle": "Konto löschen",
-      "deleteAccountHint": "Lösche dein Konto unwiderruflich. Das kann nicht rückgängig gemacht werden."
+      "deleteAccountHint": "Lösche dein Konto unwiderruflich. Das kann nicht rückgängig gemacht werden.",
+      "ownStemTitle": "Mehrspur-Übungsmodus",
+      "ownStemHint": "Welche Spur deine ist, ergibt sich aus den Besetzungsrollen der jeweiligen Band."
     },
     "changePasswordForm": {
       "current": "Aktuelles Passwort",
@@ -334,6 +338,15 @@
       "wrongPassword": "Falsches Passwort",
       "soleAdminBlocked": "Konto kann nicht gelöscht werden: Du bist die einzige Administratorperson in folgenden Bands: {bands}. Ernenne dort zuerst eine weitere Administratorperson.",
       "lastServerAdminBlocked": "Konto kann nicht gelöscht werden: Du bist die einzige Server-Administratorperson. Ernenne zuerst im Admin-Bereich eine weitere."
+    },
+    "ownStem": {
+      "label": "Meine Spur im Mehrspur-Modus",
+      "levels": {
+        "NORMAL": "Normal",
+        "QUIETER": "Leiser",
+        "MUTED": "Stumm"
+      },
+      "saved": "Gespeichert."
     }
   },
   "appSetup": {
@@ -461,7 +474,11 @@
       "rehearsalTracking": { "label": "Proben-Tracking", "description": "Je Probentermin festhalten, welche Songs geübt wurden – einzeln zugeordnet und/oder aus verknüpften Setlisten abgeleitet. Die Song-Detailseite zeigt dann eine Historie „Geübt bei …“." },
       "metronome": { "label": "Metronom", "description": "Eigenständiges Metronom auf der Song-Seite, auch ohne Audiodatei: Tempo, Betonung und Unterteilung werden am Song gespeichert und gelten für die ganze Band. Dazu eine bildschirmfüllende Bühnenanzeige für Songs und Setlisten." },
       "chat": { "label": "Chat", "description": "Bandinterner Chat: ein gemeinsamer Gruppenchat für alle Mitglieder sowie private Nachrichten zwischen einzelnen Mitgliedern. Getrennt von der Kommunikations-Funktion oben (E-Mail-Benachrichtigungen/WhatsApp-Teilen)." },
-      "datePolls": { "label": "Terminumfragen", "description": "Mehrere Terminvorschläge zur Abstimmung stellen; der beste Vorschlag wird mit einem Klick zum Termin (Antworten werden als Verfügbarkeit übernommen). Erscheint im Kalender." }
+      "datePolls": { "label": "Terminumfragen", "description": "Mehrere Terminvorschläge zur Abstimmung stellen; der beste Vorschlag wird mit einem Klick zum Termin (Antworten werden als Verfügbarkeit übernommen). Erscheint im Kalender." },
+      "stems": {
+        "label": "Mehrspur",
+        "description": "Getrennte Spuren (Gesang, Schlagzeug, Bass …) zu einer Audiodatei hochladen und im Übungsmodus einzeln lauter, leiser oder stumm stellen. Zählt zum Speicherplatz der Band."
+      }
     },
     "settlementModes": {
       "title": "Abrechnungsmodus",
@@ -499,7 +516,12 @@
       "addRole": "Rolle hinzufügen",
       "noRoles": "Noch keine Rollen angelegt.",
       "saving": "Wird gespeichert…",
-      "save": "Speichern"
+      "save": "Speichern",
+      "stem": "Spur im Mehrspur-Modus",
+      "noStem": "Keine Spur",
+      "stemOption": "Spur: {name}",
+      "stemSuggestion": "Passende Spur übernehmen: {name}",
+      "stemHint": "Die Spur gilt für die übliche Person: Im Mehrspur-Übungsmodus ist sie für sie anfangs leiser oder stumm, je nach Einstellung im Profil."
     },
     "backup": {
       "title": "Backup",
@@ -544,6 +566,14 @@
         "finance": {
           "label": "Finanzen",
           "hint": "Die eigenen Gagen sehen Mitglieder immer. Verwalten bleibt bei den Finanzadmin:innen."
+        },
+        "stemSeparation": {
+          "label": "Spuren trennen",
+          "hint": "Getrennte Spuren hochladen, ersetzen und löschen. Anhören können sie alle."
+        },
+        "stemDownload": {
+          "label": "Spuren herunterladen",
+          "hint": "Getrennte Spuren und eigene Mixe als Datei speichern."
         }
       },
       "levels": {
@@ -570,7 +600,8 @@
         "area": "Bereich",
         "member": "Mitglieder",
         "guest": "Gäste"
-      }
+      },
+      "allowed": "Erlaubt"
     }
   },
   "auth": {
@@ -743,7 +774,8 @@
       "noValue": "—",
       "refreshInfo": "Fehlende Angaben ergänzen",
       "refreshInfoPending": "Suche läuft…",
-      "refreshInfoNotFound": "Nichts gefunden (weder in einer verknüpften Audiodatei noch online)."
+      "refreshInfoNotFound": "Nichts gefunden (weder in einer verknüpften Audiodatei noch online).",
+      "deleteConfirmStems": "{count, plural, one {Die getrennte Spur dieses Songs wird} other {Die # getrennten Spuren dieses Songs werden}} ebenfalls gelöscht."
     },
     "vote": {
       "commentPlaceholder": "Kommentar (optional, für alle sichtbar)",
@@ -2104,6 +2136,89 @@
         "migrations": "Der Container startet neu, stellt die Datenbank um und ist nach etwa einer Minute wieder erreichbar.",
         "rollback": "Zurück zur bisherigen Version: {image}:{version} eintragen, neu starten und das Backup unter Backups einspielen."
       }
+    }
+  },
+  "stems": {
+    "badge": "{count, plural, one {# getrennte Spur} other {# getrennte Spuren}}",
+    "badgeOpen": "{count, plural, one {# getrennte Spur} other {# getrennte Spuren}} – im Übungsmodus öffnen",
+    "roles": {
+      "vocals": "Gesang",
+      "drums": "Schlagzeug",
+      "bass": "Bass",
+      "guitar": "Gitarre",
+      "piano": "Klavier",
+      "other": "Sonstiges"
+    },
+    "mode": "Ansicht",
+    "single": "Einspur",
+    "multi": "Mehrspur",
+    "loading": "Spuren werden geladen ({current} von {total})…",
+    "notEnoughMemory": "Der Arbeitsspeicher dieses Geräts reicht für die getrennten Spuren voraussichtlich nicht. Zu hören ist deshalb die Audiodatei selbst. Mit „Mehrspur“ kannst du es trotzdem versuchen.",
+    "loadFailed": "Die getrennten Spuren konnten nicht geladen werden. Zu hören ist deshalb die Audiodatei selbst.",
+    "mixer": "Spuren",
+    "ownQuieter": "Deine Spur ist leiser gestellt: {names}. Das kannst du im Profil ändern.",
+    "ownMuted": "Deine Spur ist stumm geschaltet: {names}. Das kannst du im Profil ändern.",
+    "privateHint": "Zu dieser Datei gehören getrennte Spuren, deshalb kann sie nicht auf „Privat“ gestellt werden.",
+    "remove": "Spuren löschen",
+    "removeConfirm": "{count, plural, one {Die getrennte Spur} other {Alle # getrennten Spuren}} wirklich löschen? Die Audiodatei selbst bleibt erhalten.",
+    "deletedWithFile": "{count, plural, one {Zu dieser Datei gehört # getrennte Spur. Sie wird} other {Zu dieser Datei gehören # getrennte Spuren. Sie werden}} ebenfalls gelöscht.",
+    "upload": {
+      "title": "Spuren hochladen",
+      "hint": "Einzelspuren desselben Songs, die alle am selben Punkt beginnen. Sie werden auf deinem Gerät in MP3 umgewandelt und dann hochgeladen.",
+      "replaces": "Der Song hat bereits {count, plural, one {# Spur} other {# Spuren}} zu „{filename}“. Sie werden durch die neuen ersetzt.",
+      "replaceConfirm": "Der Song hat bereits {count, plural, one {# Spur} other {# Spuren}} zu „{filename}“. Durch die neuen Spuren ersetzen?",
+      "choose": "Audiodateien der Spuren auswählen",
+      "mixHint": "Eine fertige Aufnahme brauchst du dafür nicht: Aus den Spuren entsteht ein Mix, der als Audiodatei beim Song gespeichert wird. Gehören die Spuren zu einer vorhandenen Audiodatei, nimm „Spuren hochladen“ im Menü „⋯“ an dieser Datei.",
+      "tooMany": "Höchstens {max} Spuren je Song.",
+      "unreadable": "Diese Dateien kann der Browser nicht lesen: {names}",
+      "roleFor": "Instrument für {filename}",
+      "nameFor": "Eigener Name für {filename}",
+      "namePlaceholder": "Eigener Name (optional)",
+      "removeRow": "{filename} entfernen",
+      "durationDiffers": "Andere Länge als die Audiodatei ({duration}): {names}. Bitte prüfen, ob die Spuren zu dieser Aufnahme gehören.",
+      "progress": {
+        "checking": "Datei {current} von {total} wird geprüft…",
+        "mixing": "Mix wird erstellt ({current} von {total})…",
+        "converting": "Spur {current} von {total} wird umgewandelt…",
+        "uploading": "Spur {current} von {total} wird hochgeladen…"
+      },
+      "submit": "Hochladen",
+      "cancel": "Abbrechen"
+    },
+    "errors": {
+      "noPermission": "Dafür fehlt dir das Recht „Spuren trennen“.",
+      "fileNotFound": "Die Audiodatei wurde nicht gefunden.",
+      "privateFile": "Eine private Datei kann keine getrennten Spuren haben.",
+      "invalid": "Die Spuren sind ungültig.",
+      "incomplete": "Es fehlen noch Spuren. Bitte erneut hochladen.",
+      "tooLarge": "Die Spur ist zu groß.",
+      "uploadFailed": "Das Hochladen hat nicht geklappt. Es wurde nichts verändert."
+    },
+    "download": {
+      "title": "Herunterladen",
+      "what": "Was",
+      "currentMix": "Aktueller Mix",
+      "allStems": "Alle Spuren einzeln ({count})",
+      "format": "Format",
+      "target": "Ziel",
+      "targetFolder": "Ordner wählen",
+      "targetDownloads": "Downloads des Browsers",
+      "channels": "Kanäle",
+      "name": "Name des Mixes",
+      "mixName": "Mix",
+      "mixWithout": "ohne {names}",
+      "mixOnly": "nur {names}",
+      "originalTempo": "Tempo und Tonhöhe des Übungsmodus wirken sich nicht auf den Mix aus.",
+      "monoOnly": "Auf diesem Gerät sind die Spuren in Mono geladen, deshalb ist auch der Mix in Mono.",
+      "wavQuality": "WAV klingt nicht besser als MP3, weil die Spuren als MP3 gespeichert sind. Es eignet sich aber zum Weiterbearbeiten.",
+      "folderHint": "Im gewählten Ordner wird ein Unterordner „Stems“ angelegt.",
+      "save": "Speichern",
+      "allMuted": "Es ist keine Spur zu hören.",
+      "overwrite": "Diese Dateien gibt es dort schon. Überschreiben?\n\n{names}",
+      "saving": "Datei {current} von {total} wird gespeichert…",
+      "savedInFolder": "{count, plural, one {# Datei} other {# Dateien}} im Ordner „Stems“ gespeichert.",
+      "savedInDownloads": "{count, plural, one {# Datei} other {# Dateien}} an die Downloads des Browsers übergeben.",
+      "failed": "Das Speichern hat nicht geklappt."
     }
   }
 }

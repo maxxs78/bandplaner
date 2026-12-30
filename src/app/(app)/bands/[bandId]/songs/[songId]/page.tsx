@@ -31,6 +31,11 @@ import { SongFileList } from "@/components/song-file-list";
 import { SongVoteForm } from "@/components/song-vote-form";
 import { SongVoteList } from "@/components/song-vote-list";
 import { AdminProposalDecision } from "@/components/admin-proposal-decision";
+import { SongStemUpload } from "@/components/stems/song-stem-upload";
+import { StemBadge } from "@/components/stems/stem-badge";
+import { canManageStems } from "@/lib/band-permissions";
+import { practiceHref } from "@/lib/score/files";
+import { canSeeSongFile } from "@/lib/song-file-access";
 import { parseCues } from "@/lib/setlist-cues";
 import { getEnabledFeatures } from "@/lib/features";
 import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
@@ -45,7 +50,7 @@ export default async function SongDetailPage({
   params: Promise<{ bandId: string; songId: string }>;
 }) {
   const { bandId, songId } = await params;
-  const { user, membership, isFinanceAdmin, can } = await requireMembership(bandId);
+  const { user, membership, isFinanceAdmin, perms, can } = await requireMembership(bandId);
   const canManage = canManageContent(membership.role);
   const canEditSong = can("songs", "EDIT");
   // Bewusst strikt (nur echte Admins): steuert Sichtbarkeit fremder privater Dateien
@@ -69,6 +74,7 @@ export default async function SongDetailPage({
         include: { uploadedBy: { select: { name: true } } },
       },
       proposedBy: { select: { name: true } },
+      stemSet: { include: { songFile: true, _count: { select: { stems: true } } } },
       votes: {
         orderBy: { createdAt: "asc" },
         include: { user: { select: { name: true } } },
@@ -77,6 +83,13 @@ export default async function SongDetailPage({
   });
   if (!song) notFound();
   const audioFileIds = features.mediaPlayer ? await filesWithEmbeddedAudio(song.files) : undefined;
+
+  const stems = song.stemSet && {
+    fileId: song.stemSet.songFileId,
+    filename: song.stemSet.songFile.filename,
+    count: song.stemSet._count.stems,
+  };
+  const showStems = features.stems && song.stemSet && canSeeSongFile(membership, song.stemSet.songFile) ? stems : null;
 
   const canDeleteSong = isAdmin && (song.status === "PROPOSED" || song.status === "ARCHIVED");
   const setlistUsages = canDeleteSong
@@ -87,10 +100,14 @@ export default async function SongDetailPage({
       })
     : [];
   const setlistNames = setlistUsages.map((u) => u.setlist.name);
-  const deleteConfirmMessage =
+  const deleteConfirmMessage = [
+    stems && td("deleteConfirmStems", { count: stems.count }),
     setlistNames.length > 0
       ? td("deleteConfirmWithSetlists", { count: setlistNames.length, names: setlistNames.join(", ") })
-      : td("deleteConfirmSimple");
+      : td("deleteConfirmSimple"),
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 
   const myNote = song.notes[0];
   const myVote = song.votes.find((v) => v.userId === user.id);
@@ -142,6 +159,11 @@ export default async function SongDetailPage({
               </div>
             )}
             <h1 className="text-2xl font-semibold text-foreground">{song.title}</h1>
+            {showStems && (
+              <span className="mt-1.5">
+                <StemBadge count={showStems.count} href={practiceHref(bandId, songId, showStems.fileId)} />
+              </span>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {song.rejected && song.status === "ARCHIVED" && (
@@ -326,12 +348,20 @@ export default async function SongDetailPage({
             isAdmin={canManageSongs}
             playerEnabled={features.mediaPlayer}
             audioFileIds={audioFileIds}
+            stems={stems}
+            stemsEnabled={features.stems}
+            canManageStems={features.stems && canManageStems(perms)}
             canManageSong={canEditSong}
           />
         </div>
         {(canManage || canEditSong) && (
           <div className="mt-4 border-t border-border pt-4">
             <SongFileUpload action={uploadSongFileAction.bind(null, bandId, songId)} privateOnly={!canEditSong} />
+          </div>
+        )}
+        {features.stems && canManageStems(perms) && (
+          <div className="mt-4 border-t border-border pt-4">
+            <SongStemUpload bandId={bandId} songId={songId} existing={stems} />
           </div>
         )}
       </Card>

@@ -45,7 +45,15 @@ export type MemberPermissions = Record<PermissionArea, PermissionLevel> & {
    * "Ansehen" steht. Bestehendes eigenes Equipment bearbeiten geht immer.
    */
   ownEquipment: boolean;
+  /** Getrennte Spuren einer Audiodatei hochladen, ersetzen und loeschen. */
+  stemSeparation: boolean;
+  /** Getrennte Spuren und Mixe daraus als Datei speichern. Anhoeren geht immer. */
+  stemDownload: boolean;
 };
+
+/** Ja/Nein-Rechte neben den Bereichen. */
+export const PERMISSION_FLAGS = ["ownEquipment", "stemSeparation", "stemDownload"] as const;
+export type PermissionFlag = (typeof PERMISSION_FLAGS)[number];
 
 /**
  * Waehlbare Stufen je Bereich. "Mitwirken" (anlegen + Eigenes bearbeiten) gibt
@@ -73,6 +81,8 @@ export const DEFAULT_MEMBER_PERMISSIONS: MemberPermissions = {
   files: "CONTRIBUTE",
   finance: "OWN",
   ownEquipment: true,
+  stemSeparation: false,
+  stemDownload: false,
 };
 
 /** Vorlage "Eingeschraenkt" (Vorschlag aus Issue #4). */
@@ -86,6 +96,8 @@ export const RESTRICTED_MEMBER_PERMISSIONS: MemberPermissions = {
   files: "CONTRIBUTE",
   finance: "OWN",
   ownEquipment: true,
+  stemSeparation: false,
+  stemDownload: false,
 };
 
 /** Verhalten fuer Gaeste vor Einfuehrung der Matrix: ueberall nur ansehen. */
@@ -99,6 +111,8 @@ export const DEFAULT_GUEST_PERMISSIONS: MemberPermissions = {
   files: "VIEW",
   finance: "OWN",
   ownEquipment: false,
+  stemSeparation: false,
+  stemDownload: false,
 };
 
 const LEVEL_RANK: Record<PermissionLevel, number> = { VIEW: 0, CONTRIBUTE: 1, EDIT: 2 };
@@ -131,7 +145,10 @@ export function parseMemberPermissions(
     }
   }
   if (data.finance === "OWN" || data.finance === "ALL") result.finance = data.finance;
-  if (typeof data.ownEquipment === "boolean") result.ownEquipment = data.ownEquipment;
+  for (const flag of PERMISSION_FLAGS) {
+    const value = data[flag];
+    if (typeof value === "boolean") result[flag] = value;
+  }
   return result;
 }
 
@@ -140,21 +157,22 @@ export function serializeMemberPermissions(
   permissions: MemberPermissions,
   defaults: MemberPermissions = DEFAULT_MEMBER_PERMISSIONS
 ): string {
-  const diff: Record<string, string> = {};
+  const diff: Record<string, string | boolean> = {};
   for (const area of PERMISSION_AREAS) {
     if (permissions[area] !== defaults[area]) diff[area] = permissions[area];
   }
   if (permissions.finance !== defaults.finance) diff.finance = permissions.finance;
-  const out: Record<string, string | boolean> = diff;
-  if (permissions.ownEquipment !== defaults.ownEquipment) out.ownEquipment = permissions.ownEquipment;
-  return JSON.stringify(out);
+  for (const flag of PERMISSION_FLAGS) {
+    if (permissions[flag] !== defaults[flag]) diff[flag] = permissions[flag];
+  }
+  return JSON.stringify(diff);
 }
 
 export function samePermissions(a: MemberPermissions, b: MemberPermissions) {
   return (
     PERMISSION_AREAS.every((area) => a[area] === b[area]) &&
     a.finance === b.finance &&
-    a.ownEquipment === b.ownEquipment
+    PERMISSION_FLAGS.every((flag) => a[flag] === b[flag])
   );
 }
 
@@ -219,6 +237,16 @@ export function canEditOwned(
 export function canCreateOwnEquipment(ctx: PermissionContext) {
   if (hasPermission(ctx, "equipment", "EDIT")) return true;
   return ctx.permissions.ownEquipment;
+}
+
+/** Getrennte Spuren hochladen, ersetzen und loeschen. "Songs bearbeiten" schliesst das nicht ein. */
+export function canManageStems(ctx: PermissionContext) {
+  return bypassesMatrix(ctx) || ctx.permissions.stemSeparation;
+}
+
+/** Getrennte Spuren und Mixe daraus als Datei speichern. */
+export function canDownloadStems(ctx: PermissionContext) {
+  return bypassesMatrix(ctx) || ctx.permissions.stemDownload;
 }
 
 /** Vollstaendige Finanzuebersicht ansehen (nur lesend - Verwalten bleibt bei Finanzadmins). */

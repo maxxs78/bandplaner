@@ -95,6 +95,10 @@ model User {
   /// herangezogen - siehe src/i18n/request.ts.
   locale String @default("de")
 
+  /// Eigene Spur beim Oeffnen des Mehrspur-Uebungsmodus: "NORMAL", "QUIETER"
+  /// oder "MUTED". Welche Spur das ist, legt die Besetzungsrolle fest.
+  ownStemLevel String @default("QUIETER")
+
   /// Zaehler fehlgeschlagener Login-Versuche in Folge - wird bei jedem
   /// erfolgreichen Login zurueckgesetzt. Siehe lockedUntil.
   failedLoginAttempts Int       @default(0)
@@ -132,6 +136,7 @@ model User {
   defaultLineupRoles                BandLineupRole[]
   rehearsalSongsAdded               RehearsalSong[]              @relation("RehearsalSongAddedBy")
   practiceLoopsCreated              PracticeLoop[]               @relation("PracticeLoopCreatedBy")
+  stemSetsCreated                   StemSet[]
 
   passwordResetTokens PasswordResetToken[]
   pushSubscriptions   PushSubscription[]
@@ -220,6 +225,10 @@ model Band {
   /// an: rein informativ (nur eine Naeherung), aendert nie automatisch Songdaten -
   /// dafuer muss die Person das Ergebnis aktiv uebernehmen.
   keyDetectionEnabled   Boolean               @default(true)
+  /// Mehrspur: getrennte Spuren (Stems) hochladen und im Uebungsmodus einzeln
+  /// regeln - Unterfunktion des Medienplayers. Gespeicherte Spuren bleiben beim
+  /// Abschalten erhalten.
+  stemsEnabled          Boolean               @default(false)
   /// Abrechnungsmodus fuer das Finanzmodul: NO_BALANCE = kein Bandkonto, Zu-/Abfluesse
   /// muessen immer zu 100% auf Mitglieder verteilt werden (durchgesetzt in
   /// finance/actions.ts). BAND_BALANCE = die Band darf ein eigenes Kapital halten,
@@ -539,6 +548,10 @@ model BandLineupRole {
   /// dort aber wie jeder andere Eintrag frei aenderbar.
   defaultAssignee   User?   @relation(fields: [defaultAssigneeId], references: [id], onDelete: SetNull)
   defaultAssigneeId String?
+
+  /// Spur, die diese Rolle im Mehrspur-Uebungsmodus selbst spielt (Werte siehe
+  /// src/lib/stem-roles.ts). null = keine.
+  stemRole String?
 }
 
 /// Besetzung eines Auftritts. Der Rollenname wird beim Anlegen des Gigs (oder
@@ -588,45 +601,45 @@ model Absence {
 }
 
 model Song {
-  id            String     @id @default(cuid())
-  title         String
-  key           String?
+  id               String     @id @default(cuid())
+  title            String
+  key              String?
   /// Abweichende Tonart, in der die Band den Song tatsächlich spielt (z. B.
   /// capo/transponiert) - weicht optional von der Originaltonart (key) ab.
   /// Wird im Übungsmodus-Player beim Öffnen automatisch als Tonhöhenversatz angewendet.
-  playedKey     String?
-  bpm           Int?
-  timeSignature String?
-  durationSec   Int?
-  genre         String?
+  playedKey        String?
+  bpm              Int?
+  timeSignature    String?
+  durationSec      Int?
+  genre            String?
   /// Original-Interpret bei Coversongs
-  artist        String?
+  artist           String?
   /// Album, aus ID3-Tags oder Online-Recherche übernehmbar (siehe song-metadata-lookup.ts)
-  album         String?
+  album            String?
   /// Erscheinungsjahr, aus ID3-Tags oder Online-Recherche übernehmbar
-  releaseYear   Int?
+  releaseYear      Int?
   /// Lead-Gesang / Besetzung als Freitext, z. B. "Lead: Anna, BGV: Ben" (Spez. 3.3)
-  cast          String?
+  cast             String?
   /// Coverbild des Songs, wird u. a. bei reiner Audiowiedergabe im Player angezeigt.
-  coverUrl      String?
-  status        SongStatus @default(NEW)
+  coverUrl         String?
+  status           SongStatus @default(NEW)
   /// Bei automatischer Ablehnung durch einstimmiges Downvoting gesetzt (Status ARCHIVED)
-  rejected      Boolean    @default(false)
-  lyrics        String?
+  rejected         Boolean    @default(false)
+  lyrics           String?
   /// Für alle Bandmitglieder sichtbare Anmerkung, z. B. "Live-Version", Sonderarrangements
-  remarks       String?
+  remarks          String?
   /// Geteilte technische Hinweise fuer FOH/Licht/Technik (z. B. "Nebel bei Bridge"),
   /// unabhaengig von der Setlist - erscheint im technischen Ablaufplan-Ausdruck
   /// jeder Setlist, die diesen Song enthaelt (SetlistItem.techNotes ergaenzt dies
   /// nur fuer eine konkrete Setlist).
-  techNotes     String?
+  techNotes        String?
   /// Vorzähler-Schläge im Übungsmodus (Klick vor Wiedergabe-/Loop-Start), z. B. 3
   /// oder 4. null/0 = kein Einzähler. Grundwert kommt sonst aus der Taktart.
-  countInBeats  Int?
+  countInBeats     Int?
   /// Feinversatz der Klick-Spur zum Song-Anfang in Millisekunden (Downbeat-Phase).
   /// Wird beim Analysieren automatisch aus der Beat-Erkennung vorbelegt, im
   /// Übungsmodus manuell nachjustierbar und übernehmbar.
-  clickOffsetMs Int?
+  clickOffsetMs    Int?
   /// Betonungsmuster des Metronoms, eine Ziffer je Zählzeit: 2 = betont,
   /// 1 = normal, 0 = stumm, z. B. "0101". null = nur die Eins betont.
   /// Passt die Länge nicht (mehr) zur Taktart, gilt ebenfalls der Standard
@@ -637,7 +650,7 @@ model Song {
   /// Worauf sich bpm bei 6/8, 9/8 und 12/8 bezieht: null = Achtel (Nenner der
   /// Taktart), "DOTTED" = punktierte Viertel. Bei anderen Taktarten wirkungslos.
   clickBeatUnit    String?
-  createdAt     DateTime   @default(now())
+  createdAt        DateTime   @default(now())
 
   band   Band   @relation(fields: [bandId], references: [id], onDelete: Cascade)
   bandId String
@@ -653,6 +666,8 @@ model Song {
   bandFiles      BandFile[]
   rehearsalSongs RehearsalSong[]
   practiceLoops  PracticeLoop[]
+  /// Der fertige Spurensatz des Songs (unfertige haben keine songId).
+  stemSet        StemSet?
 }
 
 /// Gespeicherter Übungsabschnitt eines Songs (z. B. "Solo", "Bridge") für den
@@ -728,6 +743,60 @@ model SongFile {
   /// Siehe deleteAccountAction in src/app/(app)/profile/actions.ts.
   uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
   uploadedById String?
+
+  stemSets StemSet[]
+}
+
+/// Getrennte Spuren (Stems) einer Audiodatei. Die Datei selbst liegt getrennt
+/// davon und bleibt unveraendert.
+model StemSet {
+  id          String   @id @default(cuid())
+  /// Laenge der Spuren in Sekunden, bei allen gleich (ohne den Vorlauf der MP3-Dateien)
+  durationSec Float
+  /// "UPLOAD" = anderswo getrennt und hochgeladen, "SEPARATION" = im Browser getrennt
+  origin      String   @default("UPLOAD")
+  /// Modell, mit dem getrennt wurde (nur SEPARATION)
+  model       String?
+  createdAt   DateTime @default(now())
+
+  songFile      SongFile @relation(fields: [songFileId], references: [id], onDelete: Cascade)
+  songFileId    String
+  /// Die Audiodatei ist der Mix genau dieser Spuren und entsteht mit ihnen: Bis zum
+  /// Abschluss ist sie privat, bei einem Abbruch verschwindet sie wieder.
+  publishesFile Boolean  @default(false)
+
+  /// Erst gesetzt, wenn alle Spuren auf dem Server liegen: Bis dahin ist der Satz
+  /// unsichtbar und ein vorhandener bleibt in Gebrauch. Eindeutig, damit ein Song
+  /// (und damit auch jede seiner Dateien) hoechstens einen fertigen Satz hat.
+  song   Song?   @relation(fields: [songId], references: [id], onDelete: Cascade)
+  songId String? @unique
+
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdById String?
+
+  stems Stem[]
+
+  @@index([songFileId])
+}
+
+/// Eine Spur, gespeichert als MP3 in Stereo und in Mono (fuer Geraete mit wenig
+/// Arbeitsspeicher). Die Schluessel sind leer, bis die jeweilige Datei da ist.
+model Stem {
+  id         String  @id @default(cuid())
+  order      Int
+  /// Instrument (Werte siehe src/lib/stem-roles.ts)
+  role       String
+  /// Eigene Bezeichnung statt des Instruments, z. B. "Rhythmusgitarre"
+  name       String?
+  stereoKey  String?
+  stereoSize Int     @default(0)
+  monoKey    String?
+  monoSize   Int     @default(0)
+
+  stemSet   StemSet @relation(fields: [stemSetId], references: [id], onDelete: Cascade)
+  stemSetId String
+
+  @@index([stemSetId])
 }
 
 /// Zentraler, bandweiter Dateispeicher (Noten, Verträge, Fotos, Aufnahmen, Sonstiges) -

@@ -42,7 +42,7 @@ export default async function BandSettingsPage({
     prisma.bandLineupRole.findMany({
       where: { bandId },
       orderBy: { order: "asc" },
-      select: { name: true, defaultAssigneeId: true },
+      select: { name: true, defaultAssigneeId: true, stemRole: true },
     }),
   ]);
 
@@ -62,7 +62,7 @@ export default async function BandSettingsPage({
         <p className="mt-1 text-sm text-muted">{t("hint")}</p>
         <Card className="mt-4">
           <FeatureTogglesForm
-            key={`${membership.band.equipmentEnabled}-${membership.band.packlistsEnabled}-${membership.band.financeEnabled}-${membership.band.financeSettlementMode}-${membership.band.communicationEnabled}-${membership.band.mediaPlayerEnabled}-${membership.band.keyDetectionEnabled}-${membership.band.locationsEnabled}-${membership.band.rehearsalTrackingEnabled}-${membership.band.metronomeEnabled}-${membership.band.chatEnabled}-${membership.band.datePollsEnabled}`}
+            key={`${membership.band.equipmentEnabled}-${membership.band.packlistsEnabled}-${membership.band.financeEnabled}-${membership.band.financeSettlementMode}-${membership.band.communicationEnabled}-${membership.band.mediaPlayerEnabled}-${membership.band.keyDetectionEnabled}-${membership.band.stemsEnabled}-${membership.band.locationsEnabled}-${membership.band.rehearsalTrackingEnabled}-${membership.band.metronomeEnabled}-${membership.band.chatEnabled}-${membership.band.datePollsEnabled}`}
             action={updateBandFeaturesAction.bind(null, bandId)}
             initialEquipmentEnabled={membership.band.equipmentEnabled}
             initialPacklistsEnabled={membership.band.packlistsEnabled}
@@ -71,6 +71,7 @@ export default async function BandSettingsPage({
             initialCommunicationEnabled={membership.band.communicationEnabled}
             initialMediaPlayerEnabled={membership.band.mediaPlayerEnabled}
             initialKeyDetectionEnabled={membership.band.keyDetectionEnabled}
+            initialStemsEnabled={membership.band.stemsEnabled}
             initialLocationsEnabled={membership.band.locationsEnabled}
             initialRehearsalTrackingEnabled={membership.band.rehearsalTrackingEnabled}
             initialMetronomeEnabled={membership.band.metronomeEnabled}
@@ -93,6 +94,7 @@ export default async function BandSettingsPage({
             )}
             hiddenAreas={hiddenPermissionAreas}
             showFinance={features.finance}
+            showStems={features.stems}
           />
         </Card>
       </div>
@@ -129,9 +131,10 @@ export default async function BandSettingsPage({
         <p className="mt-1 text-sm text-muted">{t("lineupRoles.hint")}</p>
         <Card className="mt-4">
           <LineupRolesForm
-            key={lineupRoles.map((r) => `${r.name}-${r.defaultAssigneeId}`).join(",")}
+            key={lineupRoles.map((r) => `${r.name}-${r.defaultAssigneeId}-${r.stemRole}`).join(",")}
             action={updateLineupRolesAction.bind(null, bandId)}
-            initialRoles={lineupRoles.map((r) => ({ name: r.name, defaultAssigneeId: r.defaultAssigneeId }))}
+            initialRoles={lineupRoles}
+            showStems={features.stems}
             members={members}
           />
         </Card>

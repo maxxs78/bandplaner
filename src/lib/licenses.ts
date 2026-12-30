@@ -19,10 +19,11 @@ const FEATURED_PACKAGES = {
   soundtouch: "@soundtouchjs/audio-worklet",
   beatDetector: "web-audio-beat-detector",
   chordRecognition: "chord-recognition",
+  mp3Encoder: "wasm-media-encoders",
   leaflet: "leaflet",
 } as const;
 
-export type FeaturedKey = keyof typeof FEATURED_PACKAGES | "geist";
+export type FeaturedKey = keyof typeof FEATURED_PACKAGES | "lame" | "geist";
 
 const ALPHATAB = "@coderline/alphatab";
 
@@ -69,6 +70,17 @@ const SCORE_ASSETS = {
 
 export type ScoreLicenseKey = "alphatab" | keyof typeof SCORE_ASSETS;
 
+/** Steckt in wasm-media-encoders, das LAME in seiner Lizenzangabe nicht nennt. */
+const LAME: LicensedPackage = {
+  name: "LAME",
+  version: "3.100",
+  license: "LGPL-2.0-or-later",
+  author: "The LAME Project",
+  // Genau der Stand, aus dem die ausgelieferte mp3.wasm gebaut ist.
+  url: "https://github.com/arseneyr/lame/tree/98db548e8e851defbba3184125ce10725355c332",
+  textFile: "/vendor/wasm-media-encoders/LAME-LICENSE.txt",
+};
+
 /** Schriften kommen ueber next/font und stehen deshalb nicht in der Paketliste. */
 const GEIST: LicensedPackage = {
   name: "Geist, Geist Mono",
@@ -91,7 +103,9 @@ export async function getLicenses() {
   const featured: { key: FeaturedKey; pkg: LicensedPackage }[] = [];
   for (const [key, name] of Object.entries(FEATURED_PACKAGES)) {
     const pkg = packages.find((p) => p.name === name);
-    if (pkg) featured.push({ key: key as FeaturedKey, pkg });
+    if (!pkg) continue;
+    featured.push({ key: key as FeaturedKey, pkg });
+    if (key === "mp3Encoder") featured.push({ key: "lame", pkg: LAME });
   }
   featured.push({ key: "geist", pkg: GEIST });
 

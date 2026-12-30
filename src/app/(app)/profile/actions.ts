@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/access";
 import { signOut } from "@/lib/auth";
 import { logServerEvent } from "@/lib/server-log";
 import { saveUploadedImage, deleteUploadedFile } from "@/lib/uploads";
+import { toOwnStemLevel } from "@/lib/stem-roles";
 import { getChangePasswordSchema, getDeleteAccountSchema } from "@/lib/validation";
 import { notificationEvents, type NotificationEvent } from "@/lib/notification-events";
 import { revalidatePath } from "next/cache";
@@ -86,6 +87,13 @@ export async function changePasswordAction(
 
   revalidatePath("/", "layout");
   return { success: t("success") };
+}
+
+/** Eigene Spur beim Oeffnen des Mehrspur-Uebungsmodus, gilt fuer alle Baender. */
+export async function updateOwnStemLevelAction(level: string) {
+  const user = await requireUser();
+  await prisma.user.update({ where: { id: user.id }, data: { ownStemLevel: toOwnStemLevel(level) } });
+  revalidatePath("/profile");
 }
 
 export async function updateAvatarAction(

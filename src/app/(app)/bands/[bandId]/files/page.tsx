@@ -66,6 +66,7 @@ export default async function FilesPage({
       include: {
         uploadedBy: { select: { name: true } },
         song: { select: { id: true, title: true, bandId: true } },
+        stemSets: { where: { songId: { not: null } }, select: { _count: { select: { stems: true } } } },
       },
     }),
     prisma.event.findMany({
@@ -129,6 +130,10 @@ export default async function FilesPage({
       scoreHref:
         features.mediaPlayer && isScoreFile(f.filename) ? practiceHref(bandId, f.song.id, f.id, "files") : undefined,
       hasAudio: audioFileIds?.has(f.id),
+      stems: f.stemSets[0] && {
+        count: f.stemSets[0]._count.stems,
+        href: features.stems ? practiceHref(bandId, f.song.id, f.id, "files") : undefined,
+      },
       deleteAction: deleteSongFileAction.bind(null, bandId, f.song.id, f.id),
       updateAction: updateSongFileAction.bind(null, bandId, f.song.id, f.id),
     }));

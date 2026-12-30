@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
+import { getEnabledFeatures } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
 import { Button } from "@/components/ui/button";
 import { SongList } from "@/components/song-list";
@@ -28,6 +29,7 @@ export default async function SongsPage({
   const { membership, isFinanceAdmin } = await requireMembership(bandId);
   const canCreate = canManageContent(membership.role);
   const isAdmin = canManageBandContent(membership.role, isFinanceAdmin);
+  const stemsEnabled = getEnabledFeatures(membership.band).stems;
   const { status } = await searchParams;
   const t = await getTranslations("songs");
 
@@ -38,6 +40,7 @@ export default async function SongsPage({
       ...(status ? { status: status as SongStatus } : { status: { not: "ARCHIVED" } }),
     },
     orderBy: { title: "asc" },
+    include: { stemSet: { select: { _count: { select: { stems: true } } } } },
   });
 
   const filters = [
@@ -106,6 +109,7 @@ export default async function SongsPage({
           keyValue: song.key,
           bpmValue: song.bpm,
           createdAt: song.createdAt.toISOString(),
+          stemCount: stemsEnabled ? (song.stemSet?._count.stems ?? 0) : 0,
         }))}
         noSongsFoundText={t("noSongsFound")}
         noSearchResultsText={t("noSearchResults")}

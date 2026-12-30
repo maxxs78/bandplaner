@@ -158,7 +158,9 @@
       "bravura": "Notvisning: nottypsnitt",
       "sonivox": "Notvisning: ljudpaketet ”Enkelt”",
       "generalUser": "Notvisning: ljudpaketet ”Standard”",
-      "geist": "Appens typsnitt"
+      "geist": "Appens typsnitt",
+      "mp3Encoder": "Flerspår: omvandla spår och mixar till MP3",
+      "lame": "Flerspår: MP3-kodare, ingår i wasm-media-encoders"
     },
     "othersTitle": "Alla övriga paket",
     "othersHint": "Skapas automatiskt från de installerade paketen.",
@@ -292,7 +294,9 @@
       "dataExportHint": "Ladda ner alla personuppgifter som sparats för ditt konto (profil, medlemskap, personliga anteckningar och markeringar, en lista över dina uppladdade filer, ekonomifördelningar med mera) som en JSON-fil.",
       "dataExportButton": "Ladda ner uppgifter",
       "deleteAccountTitle": "Radera konto",
-      "deleteAccountHint": "Radera ditt konto permanent. Det går inte att ångra."
+      "deleteAccountHint": "Radera ditt konto permanent. Det går inte att ångra.",
+      "ownStemTitle": "Övningsläge med flera spår",
+      "ownStemHint": "Vilket spår som är ditt framgår av respektive bands roller i sättningen."
     },
     "changePasswordForm": {
       "current": "Nuvarande lösenord",
@@ -334,6 +338,15 @@
       "wrongPassword": "Fel lösenord",
       "soleAdminBlocked": "Kontot kan inte raderas: du är den enda administratören i följande band: {bands}. Utse en annan administratör där först.",
       "lastServerAdminBlocked": "Kontot kan inte tas bort: du är den enda serveradministratören. Utse först en till i administrationsområdet."
+    },
+    "ownStem": {
+      "label": "Mitt spår i flerspårsläget",
+      "levels": {
+        "NORMAL": "Normalt",
+        "QUIETER": "Lägre",
+        "MUTED": "Tystat"
+      },
+      "saved": "Sparat."
     }
   },
   "appSetup": {
@@ -461,7 +474,11 @@
       "rehearsalTracking": { "label": "Repetitionsspårning", "description": "Registrera vilka låtar som övades vid varje repetition – tilldelade individuellt och/eller härledda från länkade låtlistor. Låtsidan visar då en historik \"Övad den …\"." },
       "metronome": { "label": "Metronom", "description": "Fristående metronom på låtsidan, även utan ljudfil: tempo, betoning och underdelning sparas på låten och gäller för hela bandet. Med en scenvy i helskärm för låtar och låtlistor." },
       "chat": { "label": "Chatt", "description": "Bandintern chatt: en gemensam gruppchatt för alla medlemmar samt privata meddelanden mellan enskilda medlemmar. Skild från kommunikationsfunktionen ovan (e-postaviseringar/WhatsApp-delning)." },
-      "datePolls": { "label": "Datumomröstningar", "description": "Lägg flera datumförslag på omröstning; det bästa blir en händelse med ett klick (svaren förs över som tillgänglighet). Visas i kalendern." }
+      "datePolls": { "label": "Datumomröstningar", "description": "Lägg flera datumförslag på omröstning; det bästa blir en händelse med ett klick (svaren förs över som tillgänglighet). Visas i kalendern." },
+      "stems": {
+        "label": "Flerspår",
+        "description": "Ladda upp separata spår (sång, trummor, bas …) till en ljudfil och höj, sänk eller tysta dem var för sig i övningsläget. Räknas in i bandets lagringsutrymme."
+      }
     },
     "settlementModes": {
       "title": "Avräkningsläge",
@@ -499,7 +516,12 @@
       "addRole": "Lägg till roll",
       "noRoles": "Inga roller skapade än.",
       "saving": "Sparar…",
-      "save": "Spara"
+      "save": "Spara",
+      "stem": "Spår i flerspårsläget",
+      "noStem": "Inget spår",
+      "stemOption": "Spår: {name}",
+      "stemSuggestion": "Använd passande spår: {name}",
+      "stemHint": "Spåret gäller den vanliga personen: i övningslägets flerspårsläge är det från början sänkt eller tystat för den personen, beroende på profilinställningen."
     },
     "backup": {
       "title": "Säkerhetskopia",
@@ -544,6 +566,14 @@
         "finance": {
           "label": "Ekonomi",
           "hint": "Medlemmar ser alltid sina egna gage. Hanteringen ligger kvar hos ekonomiadministratörerna."
+        },
+        "stemSeparation": {
+          "label": "Separera spår",
+          "hint": "Ladda upp, ersätta och ta bort separata spår. Alla kan lyssna på dem."
+        },
+        "stemDownload": {
+          "label": "Ladda ner spår",
+          "hint": "Spara separata spår och egna mixar som filer."
         }
       },
       "levels": {
@@ -570,7 +600,8 @@
         "area": "Område",
         "member": "Medlemmar",
         "guest": "Gäster"
-      }
+      },
+      "allowed": "Tillåtet"
     }
   },
   "auth": {
@@ -743,7 +774,8 @@
       "noValue": "—",
       "refreshInfo": "Fyll i saknad information",
       "refreshInfoPending": "Söker…",
-      "refreshInfoNotFound": "Inget hittades (varken i en länkad ljudfil eller online)."
+      "refreshInfoNotFound": "Inget hittades (varken i en länkad ljudfil eller online).",
+      "deleteConfirmStems": "{count, plural, one {Låtens separata spår} other {Låtens # separata spår}} tas också bort."
     },
     "vote": {
       "commentPlaceholder": "Kommentar (valfritt, synlig för alla)",
@@ -2104,6 +2136,89 @@
         "migrations": "Containern startar om, migrerar databasen och går att nå igen efter ungefär en minut.",
         "rollback": "Gå tillbaka: ange {image}:{version}, starta om och återställ säkerhetskopian under Säkerhetskopior."
       }
+    }
+  },
+  "stems": {
+    "badge": "{count, plural, one {# separat spår} other {# separata spår}}",
+    "badgeOpen": "{count, plural, one {# separat spår} other {# separata spår}} – öppna i övningsläget",
+    "roles": {
+      "vocals": "Sång",
+      "drums": "Trummor",
+      "bass": "Bas",
+      "guitar": "Gitarr",
+      "piano": "Piano",
+      "other": "Övrigt"
+    },
+    "mode": "Läge",
+    "single": "Ett spår",
+    "multi": "Flerspår",
+    "loading": "Laddar spår ({current} av {total})…",
+    "notEnoughMemory": "Enhetens minne räcker troligen inte för de separata spåren. Därför hörs själva ljudfilen. Välj ”Flerspår” om du vill försöka ändå.",
+    "loadFailed": "De separata spåren kunde inte laddas. Därför hörs själva ljudfilen.",
+    "mixer": "Spår",
+    "ownQuieter": "Ditt spår är sänkt: {names}. Det kan du ändra i din profil.",
+    "ownMuted": "Ditt spår är tystat: {names}. Det kan du ändra i din profil.",
+    "privateHint": "Filen har separata spår och kan därför inte göras privat.",
+    "remove": "Ta bort spåren",
+    "removeConfirm": "Vill du verkligen ta bort {count, plural, one {det separata spåret} other {alla # separata spår}}? Själva ljudfilen finns kvar.",
+    "deletedWithFile": "Filen har {count, plural, one {# separat spår. Det} other {# separata spår. De}} tas också bort.",
+    "upload": {
+      "title": "Ladda upp spår",
+      "hint": "Enskilda spår från samma låt som alla börjar på samma ställe. De omvandlas till MP3 på din enhet och laddas sedan upp.",
+      "replaces": "Låten har redan {count, plural, one {# spår} other {# spår}} till ”{filename}”. De ersätts av de nya.",
+      "replaceConfirm": "Låten har redan {count, plural, one {# spår} other {# spår}} till ”{filename}”. Ersätta med de nya spåren?",
+      "choose": "Välj spårens ljudfiler",
+      "mixHint": "Du behöver ingen färdig inspelning: spåren mixas och mixen sparas som en ljudfil till låten. Hör spåren till en ljudfil som redan finns använder du ”Ladda upp spår” i filens ”⋯”-meny.",
+      "tooMany": "Högst {max} spår per låt.",
+      "unreadable": "Webbläsaren kan inte läsa de här filerna: {names}",
+      "roleFor": "Instrument för {filename}",
+      "nameFor": "Eget namn för {filename}",
+      "namePlaceholder": "Eget namn (valfritt)",
+      "removeRow": "Ta bort {filename}",
+      "durationDiffers": "Annan längd än ljudfilen ({duration}): {names}. Kontrollera att spåren hör till den här inspelningen.",
+      "progress": {
+        "checking": "Kontrollerar fil {current} av {total}…",
+        "mixing": "Skapar mixen ({current} av {total})…",
+        "converting": "Omvandlar spår {current} av {total}…",
+        "uploading": "Laddar upp spår {current} av {total}…"
+      },
+      "submit": "Ladda upp",
+      "cancel": "Avbryt"
+    },
+    "errors": {
+      "noPermission": "Du behöver behörigheten ”Separera spår” för detta.",
+      "fileNotFound": "Ljudfilen hittades inte.",
+      "privateFile": "En privat fil kan inte ha separata spår.",
+      "invalid": "Spåren är ogiltiga.",
+      "incomplete": "Några spår saknas. Ladda upp dem igen.",
+      "tooLarge": "Spåret är för stort.",
+      "uploadFailed": "Uppladdningen misslyckades. Inget har ändrats."
+    },
+    "download": {
+      "title": "Ladda ner",
+      "what": "Vad",
+      "currentMix": "Aktuell mix",
+      "allStems": "Alla spår var för sig ({count})",
+      "format": "Format",
+      "target": "Mål",
+      "targetFolder": "Välj mapp",
+      "targetDownloads": "Webbläsarens nedladdningar",
+      "channels": "Kanaler",
+      "name": "Mixens namn",
+      "mixName": "Mix",
+      "mixWithout": "utan {names}",
+      "mixOnly": "endast {names}",
+      "originalTempo": "Övningslägets tempo och tonhöjd påverkar inte mixen.",
+      "monoOnly": "På den här enheten är spåren laddade i mono, därför blir även mixen mono.",
+      "wavQuality": "WAV låter inte bättre än MP3 eftersom spåren sparas som MP3, men passar bra för vidare redigering.",
+      "folderHint": "En undermapp ”Stems” skapas i den valda mappen.",
+      "save": "Spara",
+      "allMuted": "Inget spår hörs.",
+      "overwrite": "De här filerna finns redan där. Skriva över?\n\n{names}",
+      "saving": "Sparar fil {current} av {total}…",
+      "savedInFolder": "{count, plural, one {# fil sparad} other {# filer sparade}} i mappen ”Stems”.",
+      "savedInDownloads": "{count, plural, one {# fil skickad} other {# filer skickade}} till webbläsarens nedladdningar.",
+      "failed": "Det gick inte att spara."
     }
   }
 }

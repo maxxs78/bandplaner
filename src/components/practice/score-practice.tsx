@@ -8,7 +8,9 @@ import clsx from "clsx";
 import {
   ControlBar,
   SavedSections,
+  SegmentedSwitch,
   StaircaseSettings,
+  TrackMixRow,
   toggleClass,
   useSpaceKey,
   useStaircase,
@@ -32,6 +34,7 @@ import type {
   ScoreTrack,
   ScoreView as View,
 } from "@/lib/score/engine";
+import type { TrackMix } from "@/lib/stem-audio";
 import { computePeaks } from "@/lib/waveform";
 
 const ZOOMS = [0.7, 0.85, 1, 1.25, 1.5];
@@ -107,8 +110,7 @@ function ScoreHeader({ lines, zoom }: { lines: ScoreHeaderLine[]; zoom: number }
   );
 }
 
-type Mix = { volume: number; mute: boolean; solo: boolean };
-const DEFAULT_MIX: Mix = { volume: 1, mute: false, solo: false };
+const DEFAULT_MIX: TrackMix = { volume: 1, mute: false, solo: false };
 
 type Section = {
   id: string;
@@ -158,7 +160,7 @@ export function ScorePractice({
   const [loop, setLoop] = useState(false);
   const [range, setRange] = useState<ScoreBarRange | null>(null);
   const [audioVolume, setAudioVolume] = useState(1);
-  const [mix, setMix] = useState<Record<number, Mix>>({});
+  const [mix, setMix] = useState<Record<number, TrackMix>>({});
   const [panelOpen, setPanelOpen] = useState(false);
   const [wave, setWave] = useState<{ peaks: Float32Array; duration: number } | null>(null);
   const staircase = useStaircase();
@@ -289,7 +291,7 @@ export function ScorePractice({
     if (change.soundPack) setSoundState("loading");
   }
 
-  function changeMix(index: number, change: Partial<Mix>) {
+  function changeMix(index: number, change: Partial<TrackMix>) {
     setMix((prev) => ({ ...prev, [index]: { ...(prev[index] ?? DEFAULT_MIX), ...change } }));
     if (change.volume !== undefined) engine?.setTrackVolume(index, change.volume);
     if (change.mute !== undefined) engine?.setTrackMute(index, change.mute);
@@ -538,51 +540,16 @@ export function ScorePractice({
               <ul className="mt-1 divide-y divide-border">
                 {info.tracks.map((item) => {
                   const values = mix[item.index] ?? DEFAULT_MIX;
-                  const name = trackName(item);
                   return (
-                    <li key={item.index} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                      <div className="min-w-0 flex-1 basis-40">
-                        <p className="truncate text-sm font-medium text-foreground">{name}</p>
-                        <p className="truncate text-xs text-muted">{describe(item)}</p>
-                      </div>
-                      <input
-                        type="range"
-                        min={0}
-                        max={1.5}
-                        step={0.05}
-                        value={values.volume}
-                        disabled={!synthAudible}
-                        aria-label={t("volumeOf", { name })}
-                        onChange={(e) => changeMix(item.index, { volume: Number(e.target.value) })}
-                        className="h-9 min-w-24 flex-1 accent-primary disabled:opacity-50"
-                      />
-                      <div className="flex gap-2">
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          disabled={!synthAudible}
-                          aria-pressed={values.mute}
-                          aria-label={t("muteOf", { name })}
-                          className={toggleClass(values.mute)}
-                          onClick={() => changeMix(item.index, { mute: !values.mute })}
-                        >
-                          {t("mute")}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          disabled={!synthAudible}
-                          aria-pressed={values.solo}
-                          aria-label={t("soloOf", { name })}
-                          className={toggleClass(values.solo)}
-                          onClick={() => changeMix(item.index, { solo: !values.solo })}
-                        >
-                          {t("solo")}
-                        </Button>
-                      </div>
-                    </li>
+                    <TrackMixRow
+                      key={item.index}
+                      name={trackName(item)}
+                      detail={describe(item)}
+                      mix={values}
+                      maxVolume={1.5}
+                      disabled={!synthAudible}
+                      onChange={(change) => changeMix(item.index, change)}
+                    />
                   );
                 })}
               </ul>
@@ -672,22 +639,12 @@ export function ScorePractice({
           }
           source={
             info.hasAudio && (
-              <div role="group" aria-label={t("source")} className="flex rounded-lg border border-border p-0.5">
-                {SOURCES.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={source === s}
-                    onClick={() => changeSource(s)}
-                    className={clsx(
-                      "cursor-pointer rounded-md px-3 py-1 text-sm font-medium transition",
-                      source === s ? "bg-primary text-primary-foreground" : "text-muted hover:text-foreground"
-                    )}
-                  >
-                    {t(`sources.${s}`)}
-                  </button>
-                ))}
-              </div>
+              <SegmentedSwitch
+                label={t("source")}
+                options={SOURCES.map((s) => ({ value: s, label: t(`sources.${s}`) }))}
+                value={source}
+                onChange={changeSource}
+              />
             )
           }
           speed={speed}

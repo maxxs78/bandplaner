@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { List, LayoutGrid, Search, ArrowDownAZ, ArrowUpAZ } from "lucide-react";
+import { StemBadge } from "@/components/stems/stem-badge";
 import { Card, Badge } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
 import clsx from "clsx";
@@ -15,6 +16,8 @@ export type SongListItem = {
   statusLabel: string;
   statusVariant: "warning" | "accent" | "success" | "default" | "danger";
   rejected: boolean;
+  /** Anzahl getrennter Spuren, 0 = keine. */
+  stemCount: number;
   /** Nur fuer Suche/Sortierung, nicht angezeigt. */
   artist: string | null;
   genre: string | null;
@@ -238,6 +241,7 @@ export function SongList({
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
+                  {song.stemCount > 0 && <StemBadge count={song.stemCount} />}
                   {song.rejected && <Badge variant="danger">{rejectedBadgeText}</Badge>}
                   <Badge variant={song.statusVariant}>{song.statusLabel}</Badge>
                 </div>
@@ -265,6 +269,7 @@ export function SongList({
                   <p className="truncate text-xs text-muted">{song.subtitle}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {song.stemCount > 0 && <StemBadge count={song.stemCount} />}
                   {song.rejected && <Badge variant="danger">{rejectedBadgeText}</Badge>}
                   <Badge variant={song.statusVariant}>{song.statusLabel}</Badge>
                 </div>

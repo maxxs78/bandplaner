@@ -158,7 +158,9 @@
       "bravura": "Sheet music viewer: music font",
       "sonivox": "Sheet music viewer: “Simple” sound pack",
       "generalUser": "Sheet music viewer: “Standard” sound pack",
-      "geist": "The app's typeface"
+      "geist": "The app's typeface",
+      "mp3Encoder": "Multitrack: convert stems and mixes to MP3",
+      "lame": "Multitrack: MP3 encoder, contained in wasm-media-encoders"
     },
     "othersTitle": "All other packages",
     "othersHint": "Generated automatically from the installed packages.",
@@ -292,7 +294,9 @@
       "dataExportHint": "Download all personal data stored for your account (profile, memberships, personal notes and cues, a list of your uploaded files, finance allocations, and more) as a JSON file.",
       "dataExportButton": "Download data",
       "deleteAccountTitle": "Delete account",
-      "deleteAccountHint": "Permanently delete your account. This cannot be undone."
+      "deleteAccountHint": "Permanently delete your account. This cannot be undone.",
+      "ownStemTitle": "Multitrack practice mode",
+      "ownStemHint": "Which stem is yours follows from each band's lineup roles."
     },
     "changePasswordForm": {
       "current": "Current password",
@@ -334,6 +338,15 @@
       "wrongPassword": "Wrong password",
       "soleAdminBlocked": "Account cannot be deleted: you're the only administrator in the following bands: {bands}. Appoint another administrator there first.",
       "lastServerAdminBlocked": "Your account cannot be deleted: you are the only server administrator. Appoint another one in the admin area first."
+    },
+    "ownStem": {
+      "label": "My stem in multitrack mode",
+      "levels": {
+        "NORMAL": "Normal",
+        "QUIETER": "Quieter",
+        "MUTED": "Muted"
+      },
+      "saved": "Saved."
     }
   },
   "appSetup": {
@@ -461,7 +474,11 @@
       "rehearsalTracking": { "label": "Rehearsal tracking", "description": "Record which songs were worked on at each rehearsal – assigned individually and/or derived from linked setlists. The song detail page then shows a \"Practiced at …\" history." },
       "metronome": { "label": "Metronome", "description": "A standalone metronome on the song page, even without an audio file: tempo, accents and subdivision are stored with the song and apply to the whole band. Includes a full-screen stage display for songs and setlists." },
       "chat": { "label": "Chat", "description": "Band-internal chat: one shared group chat for all members plus private messages between individual members. Separate from the Communication feature above (email notifications/WhatsApp sharing)." },
-      "datePolls": { "label": "Date polls", "description": "Put several date proposals to a vote; the best one becomes an event with one click (answers carry over as availability). Shows up in the calendar." }
+      "datePolls": { "label": "Date polls", "description": "Put several date proposals to a vote; the best one becomes an event with one click (answers carry over as availability). Shows up in the calendar." },
+      "stems": {
+        "label": "Multitrack",
+        "description": "Upload separate stems (vocals, drums, bass …) for an audio file and turn each one up, down or off in practice mode. Counts towards the band's storage."
+      }
     },
     "settlementModes": {
       "title": "Settlement mode",
@@ -499,7 +516,12 @@
       "addRole": "Add role",
       "noRoles": "No roles yet.",
       "saving": "Saving…",
-      "save": "Save"
+      "save": "Save",
+      "stem": "Stem in multitrack mode",
+      "noStem": "No stem",
+      "stemOption": "Stem: {name}",
+      "stemSuggestion": "Use matching stem: {name}",
+      "stemHint": "The stem applies to the usual person: in multitrack practice mode it starts quieter or muted for them, depending on their profile setting."
     },
     "backup": {
       "title": "Backup",
@@ -544,6 +566,14 @@
         "finance": {
           "label": "Finances",
           "hint": "Members always see their own pay. Managing finances stays with the finance admins."
+        },
+        "stemSeparation": {
+          "label": "Separate stems",
+          "hint": "Upload, replace and delete separate stems. Everyone can listen to them."
+        },
+        "stemDownload": {
+          "label": "Download stems",
+          "hint": "Save separate stems and custom mixes as files."
         }
       },
       "levels": {
@@ -570,7 +600,8 @@
         "area": "Area",
         "member": "Members",
         "guest": "Guests"
-      }
+      },
+      "allowed": "Allowed"
     }
   },
   "auth": {
@@ -743,7 +774,8 @@
       "noValue": "—",
       "refreshInfo": "Fill in missing info",
       "refreshInfoPending": "Searching…",
-      "refreshInfoNotFound": "Nothing found (neither in a linked audio file nor online)."
+      "refreshInfoNotFound": "Nothing found (neither in a linked audio file nor online).",
+      "deleteConfirmStems": "{count, plural, one {This song's separate stem} other {This song's # separate stems}} will also be deleted."
     },
     "vote": {
       "commentPlaceholder": "Comment (optional, visible to everyone)",
@@ -2104,6 +2136,89 @@
         "migrations": "The container restarts, migrates the database and is reachable again after about a minute.",
         "rollback": "To go back: set {image}:{version}, restart and restore the backup under Backups."
       }
+    }
+  },
+  "stems": {
+    "badge": "{count, plural, one {# separate stem} other {# separate stems}}",
+    "badgeOpen": "{count, plural, one {# separate stem} other {# separate stems}} – open in practice mode",
+    "roles": {
+      "vocals": "Vocals",
+      "drums": "Drums",
+      "bass": "Bass",
+      "guitar": "Guitar",
+      "piano": "Piano",
+      "other": "Other"
+    },
+    "mode": "Mode",
+    "single": "Single track",
+    "multi": "Multitrack",
+    "loading": "Loading stems ({current} of {total})…",
+    "notEnoughMemory": "This device probably doesn't have enough memory for the separate stems, so you are hearing the audio file itself. Choose “Multitrack” to try anyway.",
+    "loadFailed": "The separate stems could not be loaded, so you are hearing the audio file itself.",
+    "mixer": "Stems",
+    "ownQuieter": "Your own stem starts quieter: {names}. You can change this in your profile.",
+    "ownMuted": "Your own stem starts muted: {names}. You can change this in your profile.",
+    "privateHint": "This file has separate stems, so it can't be made private.",
+    "remove": "Delete stems",
+    "removeConfirm": "Really delete {count, plural, one {the separate stem} other {all # separate stems}}? The audio file itself is kept.",
+    "deletedWithFile": "This file has {count, plural, one {# separate stem. It} other {# separate stems. They}} will also be deleted.",
+    "upload": {
+      "title": "Upload stems",
+      "hint": "Individual stems of the same song that all start at the same point. They are converted to MP3 on your device and then uploaded.",
+      "replaces": "The song already has {count, plural, one {# stem} other {# stems}} for “{filename}”. The new ones will replace them.",
+      "replaceConfirm": "The song already has {count, plural, one {# stem} other {# stems}} for “{filename}”. Replace with the new stems?",
+      "choose": "Choose the stems' audio files",
+      "mixHint": "You don't need a finished recording: the stems are mixed and the mix is saved as an audio file of the song. If the stems belong to an existing audio file, use “Upload stems” in that file's “⋯” menu.",
+      "tooMany": "At most {max} stems per song.",
+      "unreadable": "The browser can't read these files: {names}",
+      "roleFor": "Instrument for {filename}",
+      "nameFor": "Custom name for {filename}",
+      "namePlaceholder": "Custom name (optional)",
+      "removeRow": "Remove {filename}",
+      "durationDiffers": "Different length from the audio file ({duration}): {names}. Please check that the stems belong to this recording.",
+      "progress": {
+        "checking": "Checking file {current} of {total}…",
+        "mixing": "Creating the mix ({current} of {total})…",
+        "converting": "Converting stem {current} of {total}…",
+        "uploading": "Uploading stem {current} of {total}…"
+      },
+      "submit": "Upload",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "noPermission": "You need the “Separate stems” permission for this.",
+      "fileNotFound": "The audio file was not found.",
+      "privateFile": "A private file can't have separate stems.",
+      "invalid": "The stems are invalid.",
+      "incomplete": "Some stems are missing. Please upload them again.",
+      "tooLarge": "The stem is too large.",
+      "uploadFailed": "The upload failed. Nothing was changed."
+    },
+    "download": {
+      "title": "Download",
+      "what": "What",
+      "currentMix": "Current mix",
+      "allStems": "All stems individually ({count})",
+      "format": "Format",
+      "target": "Destination",
+      "targetFolder": "Choose a folder",
+      "targetDownloads": "Browser downloads",
+      "channels": "Channels",
+      "name": "Mix name",
+      "mixName": "Mix",
+      "mixWithout": "without {names}",
+      "mixOnly": "{names} only",
+      "originalTempo": "The practice mode's tempo and pitch are not applied to the mix.",
+      "monoOnly": "The stems are loaded in mono on this device, so the mix is mono too.",
+      "wavQuality": "WAV won't sound better than MP3 because the stems are stored as MP3, but it is handy for further editing.",
+      "folderHint": "A “Stems” subfolder is created in the chosen folder.",
+      "save": "Save",
+      "allMuted": "No stem is audible.",
+      "overwrite": "These files already exist there. Overwrite?\n\n{names}",
+      "saving": "Saving file {current} of {total}…",
+      "savedInFolder": "{count, plural, one {# file} other {# files}} saved in the “Stems” folder.",
+      "savedInDownloads": "{count, plural, one {# file} other {# files}} handed to the browser's downloads.",
+      "failed": "Saving failed."
     }
   }
 }

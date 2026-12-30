@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { MoreHorizontal, Pencil, Trash2, Unlink, X } from "lucide-react";
+import { Layers, MoreHorizontal, Pencil, Trash2, Unlink, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select } from "@/components/ui/input";
+import { StemUploadForm, type StemUploadProps } from "@/components/stems/stem-upload-form";
 
 export type FileEditData = { filename: string; category?: string; visibility: string };
 
@@ -20,17 +21,22 @@ export function FileActionsMenu({
   filename,
   edit,
   unlink,
+  stems,
   remove,
 }: {
   filename: string;
   edit?: Omit<React.ComponentProps<typeof FileEditForm>, "filename" | "onClose">;
   unlink?: ConfirmedAction;
-  remove: Omit<ConfirmedAction, "label">;
+  /** Getrennte Spuren zu einer Audiodatei; nur mit dem passenden Recht. */
+  stems?: { upload: StemUploadProps; remove?: ConfirmedAction };
+  remove?: Omit<ConfirmedAction, "label">;
 }) {
   const t = useTranslations("fileEdit");
   const tCommon = useTranslations("common");
+  const tStems = useTranslations("stems");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [uploadingStems, setUploadingStems] = useState(false);
   const [pending, startTransition] = useTransition();
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -55,6 +61,10 @@ export function FileActionsMenu({
 
   if (editing && edit) {
     return <FileEditForm {...edit} filename={filename} onClose={() => setEditing(false)} />;
+  }
+
+  if (uploadingStems && stems) {
+    return <StemUploadForm {...stems.upload} onClose={() => setUploadingStems(false)} />;
   }
 
   function run({ confirmMessage, action }: Omit<ConfirmedAction, "label">) {
@@ -99,11 +109,32 @@ export function FileActionsMenu({
               {unlink.label}
             </button>
           )}
-          {(edit || unlink) && <div className="my-1 border-t border-border" />}
-          <button type="button" className={`${itemClass} text-danger`} onClick={() => run(remove)}>
-            <Trash2 className="h-4 w-4" aria-hidden />
-            {tCommon("delete")}
-          </button>
+          {stems && (
+            <button
+              type="button"
+              className={`${itemClass} text-foreground`}
+              onClick={() => {
+                setOpen(false);
+                setUploadingStems(true);
+              }}
+            >
+              <Layers className="h-4 w-4 text-muted" aria-hidden />
+              {tStems("upload.title")}
+            </button>
+          )}
+          {(edit || unlink || stems) && (remove || stems?.remove) && <div className="my-1 border-t border-border" />}
+          {stems?.remove && (
+            <button type="button" className={`${itemClass} text-danger`} onClick={() => run(stems.remove!)}>
+              <Layers className="h-4 w-4" aria-hidden />
+              {stems.remove.label}
+            </button>
+          )}
+          {remove && (
+            <button type="button" className={`${itemClass} text-danger`} onClick={() => run(remove)}>
+              <Trash2 className="h-4 w-4" aria-hidden />
+              {tCommon("delete")}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -116,6 +147,7 @@ function FileEditForm({
   categoryOptions,
   visibility,
   visibilityOptions,
+  visibilityHint,
   action,
   onClose,
 }: {
@@ -124,6 +156,8 @@ function FileEditForm({
   categoryOptions?: { value: string; label: string }[];
   visibility: string;
   visibilityOptions: { value: string; label: string }[];
+  /** Erklaert, warum eine Auswahl fehlt. */
+  visibilityHint?: string;
   action: (data: FileEditData) => Promise<void>;
   onClose: () => void;
 }) {
@@ -178,6 +212,7 @@ function FileEditForm({
           </Select>
         </div>
       </div>
+      {visibilityHint && <p className="mt-2 text-xs text-muted">{visibilityHint}</p>}
       <div className="mt-3 flex gap-2">
         <Button type="submit" size="sm" disabled={pending}>
           {pending ? t("saving") : t("save")}

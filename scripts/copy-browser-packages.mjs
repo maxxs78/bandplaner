@@ -39,12 +39,20 @@ const PACKAGES = [
     base: "dist",
     target: "vendor/alphatab",
   },
+  {
+    // mp3.wasm enthaelt LAME (LGPL-2.0 oder neuer): unveraendert und als eigene,
+    // austauschbare Datei ausliefern. Das Paket legt dessen Lizenztext nicht bei.
+    name: "wasm-media-encoders",
+    files: ["dist/umd/WasmMediaEncoder.min.js", "wasm/mp3.wasm"],
+    target: "vendor/wasm-media-encoders",
+    ownFiles: ["scripts/licenses/LAME-LICENSE.txt"],
+  },
 ];
 
 const root = path.dirname(fileURLToPath(new URL("../package.json", import.meta.url)));
 
 // Mit "base" bleiben die Unterordner darunter erhalten, sonst landet alles direkt im Ziel.
-for (const { name, files, target, base } of PACKAGES) {
+for (const { name, files, target, base, ownFiles = [] } of PACKAGES) {
   const sourceDir = path.join(root, "node_modules", name);
   const targetDir = path.join(root, "public", target);
   try {
@@ -55,6 +63,7 @@ for (const { name, files, target, base } of PACKAGES) {
       await mkdir(path.dirname(path.join(targetDir, relative)), { recursive: true });
       await copyFile(path.join(sourceDir, file), path.join(targetDir, relative));
     }
+    for (const file of ownFiles) await copyFile(path.join(root, file), path.join(targetDir, path.basename(file)));
     console.log(`[copy-browser-packages] ${name} nach public/${target}/ kopiert`);
   } catch (error) {
     // Nicht fatal: Installation und Build sollen deswegen nicht scheitern.

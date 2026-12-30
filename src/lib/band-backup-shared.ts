@@ -55,6 +55,8 @@ export interface BackupBand {
   communicationEnabled: boolean;
   mediaPlayerEnabled: boolean;
   keyDetectionEnabled: boolean;
+  /** Fehlt in aelteren Backups. */
+  stemsEnabled?: boolean;
   financeSettlementMode: string;
   defaultGuestAccessDays: number | null;
   publicFileLinksEnabled: boolean;
@@ -128,6 +130,8 @@ export interface BackupBandLineupRole {
   name: string;
   order: number;
   defaultAssigneeId: string | null;
+  /** Fehlt in aelteren Backups. */
+  stemRole?: string | null;
 }
 
 export interface BackupSong {
@@ -176,6 +180,25 @@ export interface BackupSongFile {
   visibility: string;
   createdAt: string;
   uploadedById: string | null;
+}
+
+/** Fertiger Spurensatz einer Audiodatei; unfertige Uploads sind nicht enthalten. */
+export interface BackupStemSet {
+  songFileId: string;
+  durationSec: number;
+  origin: string;
+  model: string | null;
+  createdAt: string;
+  createdById: string | null;
+  stems: {
+    order: number;
+    role: string;
+    name: string | null;
+    stereoPath: string; // files/stems/<uuid>.mp3
+    stereoSize: number;
+    monoPath: string;
+    monoSize: number;
+  }[];
 }
 
 export interface BackupSongNote {
@@ -479,6 +502,8 @@ export interface BackupManifest {
   songs: BackupSong[];
   songLinks: BackupSongLink[];
   songFiles: BackupSongFile[];
+  /** Fehlt in aelteren Backups. */
+  stemSets?: BackupStemSet[];
   songNotes: BackupSongNote[];
   practiceLoops: BackupPracticeLoop[];
   songVotes: BackupSongVote[];
@@ -526,6 +551,7 @@ export type BandBackupImportResult = {
 export const BACKUP_FILE_PREFIXES = [
   "files/song-files/",
   "files/band-files/",
+  "files/stems/",
   "files/uploads/bands/",
   "files/uploads/songs/",
 ] as const;
