@@ -81,6 +81,21 @@
       "stripFailed": "Les notes n'ont pas pu être affichées.",
       "otherCounting": "La partition compte à {file} au lieu de {song} BPM. Elle suit le tempo du morceau, le décompte est celui du fichier.",
       "trackHint": "Mémorisée pour ce morceau dans ton compte.",
+      "lyrics": "Afficher les paroles de la partition",
+      "noLyrics": "La partition de ce morceau ne contient pas de paroles.",
+      "lyricsBack": "Lignes précédentes",
+      "lyricsAhead": "Lignes suivantes",
+      "lyricsOff": "Désactivé",
+      "lyricsLines": "{count, plural, one {# ligne} other {# lignes}}",
+      "lyricsSize": "Taille du texte",
+      "lyricsEntry": "Chant dans {bars, plural, one {# mesure} other {# mesures}}",
+      "lyricsHighlight": "Mise en évidence",
+      "lyricsHighlights": {
+        "line": "Ligne actuelle seulement",
+        "progress": "Souligner la partie déjà chantée",
+        "syllable": "Partie chantée en couleur, syllabe actuelle soulignée"
+      },
+      "lyricsNoRoom": "En format paysage, la hauteur ne suffit pas ici pour les notes et les paroles. Seules les notes sont affichées.",
       "credit": "Partition : alphaTab"
     },
     "announce": {

@@ -329,6 +329,13 @@ Beide Funktionen sind als unterstützende Zusatzfunktionen zu verstehen, die bes
 - **Setlisten:** Alle Notendateien werden beim Öffnen vorab geladen, danach läuft die Anzeige ohne Verbindung. Songs ohne Notendatei behalten die bisherige Anzeige.
 - **Offen:** „Eigene Spur mithören“ (Standard aus, zum Üben zuschaltbar) sowie der Test von Laufruhe und Akkuverbrauch auf echten Tablets und Handys.
 
+**Liedtext in der Bühnenanzeige** (umgesetzt; gleiche Voraussetzungen). Enthält die Notendatei einen Liedtext, läuft er in der Bühnenanzeige mit.
+
+- **Darstellung:** aus (Standard) oder an. Die aktuelle Zeile ist fett hervorgehoben; wahlweise wird der gesungene Teil zusätzlich Silbe für Silbe unterstrichen (Standard) oder farbig, dann mit Strich nur unter der aktuellen Silbe. Vor einem Einsatz nach längerer Pause steht die Zahl der Takte. Rückblick (0 bis 2 Zeilen), Vorschau (0 bis 3 Zeilen) und Textgröße sind je Gerät einstellbar.
+- **Quelle:** nur der Text in der Notendatei, aus der Spur mit den meisten Silben. Bei Wiederholungen gilt je Durchgang die nächste Strophe. Zeilen bildet der Bandplaner aus Pausen, Songteilen und Wortzahl, weil Notendateien keine Zeilenumbrüche kennen.
+- **Platz:** Mit eigener Spur stehen Text und Noten untereinander. Auf dem Handy im Querformat werden dann nur die Noten gezeigt.
+- **Offen:** eigene Texte und das Feld „Songtext“ mit den Noten synchronisieren (bisher nur Testseite).
+
 **Ansage des nächsten Songteils** (umgesetzt; gleiche Voraussetzungen, nur Bühnenanzeige). Eine Stimme kündigt den nächsten Songteil an und zählt die Takte herunter.
 
 - **Ablauf:** Zuerst der Name des nächsten Teils („Refrain in“), vollständig gesprochen vor dem Countdown. Danach „3“, „2“, „1“, jeweils auf der Eins der letzten drei Takte. Ist der laufende Teil dafür zu kurz oder ein Takt kürzer als die gesprochene Zahl, beginnt der Countdown später oder es wird nur der Name angesagt. Wiederholungen werden in der gespielten Reihenfolge berücksichtigt.

@@ -24,15 +24,20 @@ import { AnnounceSettings, AnnounceStatus } from "@/components/announce-settings
 import { DrumSettings } from "@/components/drum-settings";
 import { ScorePosition } from "@/components/score-position";
 import { ScoreStatus } from "@/components/score-status";
+import { StageLyrics } from "@/components/stage-lyrics";
 import { StageStrip } from "@/components/stage-strip";
 import { useAnnouncements } from "@/components/use-announcements";
 import { useStageScores } from "@/components/use-stage-scores";
 import {
+  LYRICS_AHEAD,
+  LYRICS_BACK,
+  LYRICS_HIGHLIGHTS,
   PEDAL_MODES,
   STRIP_VIEWS,
   STRIP_ZOOMS,
   useMetronome,
   useMetronomePrefs,
+  type LyricsHighlight,
   type MetronomePrefs,
   type PedalMode,
   type StripView,
@@ -123,7 +128,8 @@ export function StageView({ packet }: { packet: StagePacket }) {
   const drumsWanted = scoreUrls.length > 0 && prefs.drumMode !== "click";
   const stripOn = scoreUrls.length > 0 && prefs.stripView !== "off";
   const voice = scoreUrls.length > 0 && prefs.announce !== "off" ? prefs.announceVoices[prefs.announce] : null;
-  const scoresWanted = drumsWanted || stripOn || voice !== null;
+  const lyricsOn = scoreUrls.length > 0 && prefs.lyrics;
+  const scoresWanted = drumsWanted || stripOn || lyricsOn || voice !== null;
   const loader = useStageScores(scoreUrls, { enabled: scoresWanted, drums: drumsWanted });
   // Fuer die ganze Setlist vorab, damit die Ansagen auch ohne Verbindung klingen.
   const { scores } = loader;
@@ -133,10 +139,11 @@ export function StageView({ packet }: { packet: StagePacket }) {
   );
   const announcer = useAnnouncements(sections, voice, loader.done < loader.total);
   const score = song.scoreUrl ? loader.scores[song.scoreUrl] : null;
-  // Ohne Notenband bringt die Datei nur etwas, wenn sie Schlagzeug oder Songteile enthaelt.
+  // Ohne Notenband bringt die Datei nur etwas, wenn sie Schlagzeug, Liedtext oder Songteile enthaelt.
   const useful =
     score &&
     (stripOn ||
+      (lyricsOn && score.lyrics.length > 0) ||
       (drumsWanted && score.timeline.drums.length > 0) ||
       (voice !== null && score.timeline.bars.some((bar) => bar.section !== null)));
   const timeline = useful ? score.timeline : null;
@@ -169,7 +176,9 @@ export function StageView({ packet }: { packet: StagePacket }) {
     announcements: announcer.clips,
   });
 
-  const withNotes = stripOn && Boolean(score);
+  const lyrics = lyricsOn && timeline && score ? score.lyrics : [];
+  /** Noten oder Liedtext brauchen den Platz der grossen Zahl. */
+  const compact = (stripOn && Boolean(score)) || lyrics.length > 0;
 
   function chooseTrack(next: StageTrack) {
     const songId = station?.song?.id;
@@ -349,8 +358,8 @@ export function StageView({ packet }: { packet: StagePacket }) {
         <div
           className={clsx(
             "relative flex flex-1 flex-col short:grid short:grid-cols-2 short:grid-rows-[minmax(0,1fr)_auto_auto]",
-            // Mit Notenband ist die Hoehe knapp: im Querformat steht die Zahl neben dem Titel.
-            withNotes
+            // Mit Notenband oder Liedtext ist die Hoehe knapp: im Querformat steht die Zahl neben dem Titel.
+            compact
               ? "min-h-40 short:min-h-20 landscape:grid landscape:grid-cols-2 landscape:grid-rows-[minmax(0,1fr)_auto_auto]"
               : "min-h-0"
           )}
@@ -358,12 +367,12 @@ export function StageView({ packet }: { packet: StagePacket }) {
           <div
             className={clsx(
               "relative shrink-0 px-4 text-center short:min-w-0 short:self-center",
-              withNotes && "landscape:min-w-0 landscape:self-center"
+              compact && "landscape:min-w-0 landscape:self-center"
             )}
           >
             <h1
               className="truncate leading-tight font-bold"
-              style={{ fontSize: `clamp(1.5rem, min(${withNotes ? "5vw" : "9vw"}, 9dvh), 4.5rem)` }}
+              style={{ fontSize: `clamp(1.5rem, min(${compact ? "5vw" : "9vw"}, 9dvh), 4.5rem)` }}
             >
               {station.title}
             </h1>
@@ -393,7 +402,7 @@ export function StageView({ packet }: { packet: StagePacket }) {
           <div
             className={clsx(
               "relative min-h-0 flex-1 short:col-start-2 short:row-span-3 short:row-start-1",
-              withNotes && "landscape:col-start-2 landscape:row-span-3 landscape:row-start-1"
+              compact && "landscape:col-start-2 landscape:row-span-3 landscape:row-start-1"
             )}
             style={{ containerType: "size" }}
           >
@@ -427,8 +436,8 @@ export function StageView({ packet }: { packet: StagePacket }) {
           {station.song && (
             <div className={clsx(
                 "relative flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 py-2 short:col-start-1",
-                // Handy quer: der Platz gehoert den Noten.
-                withNotes && "landscape:col-start-1 short:hidden"
+                // Handy quer: der Platz gehoert Noten und Text.
+                compact && "landscape:col-start-1 short:hidden"
               )} aria-hidden>
               {pattern.map((l, i) => (
                 <span
@@ -448,7 +457,7 @@ export function StageView({ packet }: { packet: StagePacket }) {
             <p
               className={clsx(
                 "relative shrink-0 truncate px-4 pb-1 text-center text-sm text-muted sm:text-base short:col-start-1",
-                withNotes && "landscape:col-start-1"
+                compact && "landscape:col-start-1"
               )}
             >
               {t(station.segueToNext ? "nextSegue" : "next", { title: stationLabel(next) })}
@@ -476,6 +485,20 @@ export function StageView({ packet }: { packet: StagePacket }) {
         <div role="status" className="relative shrink-0 px-4 py-1 text-center text-xs text-muted">
           <AnnounceStatus state={announcer.state} />
         </div>
+      )}
+      {lyrics.length > 0 && timeline && (
+        <StageLyrics
+          key={song.scoreUrl}
+          lines={lyrics}
+          timeline={timeline}
+          back={prefs.lyricsBack}
+          ahead={prefs.lyricsAhead}
+          zoom={prefs.lyricsZoom}
+          highlight={prefs.lyricsHighlight}
+          withNotes={stripOn}
+          running={running}
+          songPosition={songPosition}
+        />
       )}
       {stripOn && prefs.stripView !== "off" && (
         <StageStrip
@@ -583,6 +606,7 @@ export function StageView({ packet }: { packet: StagePacket }) {
                       songTitle={station?.title ?? ""}
                       hasScore={Boolean(song.scoreUrl)}
                     />
+                    <LyricsSettings prefs={prefs} onChange={updatePrefs} missing={score?.lyrics.length === 0} />
                     <AnnounceSettings prefs={prefs} onChange={updatePrefs} announcer={announcer} />
                     {scoresWanted && (
                       <ScoreStatus loader={loader} score={score} song={song} meter={meter} drumsWanted={drumsWanted} />
@@ -730,6 +754,100 @@ function StripSettings({
             </Select>
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+/** Liedtext aus der Notendatei (je Geraet). missing: Die Datei des Songs enthaelt keinen. */
+function LyricsSettings({
+  prefs,
+  onChange,
+  missing,
+}: {
+  prefs: MetronomePrefs;
+  onChange: UpdateMetronomePrefs;
+  missing: boolean;
+}) {
+  const t = useTranslations("stage.score");
+  const id = useId();
+  const lineCount = (n: number) => (n === 0 ? t("lyricsOff") : t("lyricsLines", { count: n }));
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={prefs.lyrics}
+            onChange={(e) => onChange({ lyrics: e.target.checked })}
+            className="h-4 w-4 accent-primary"
+          />
+          {t("lyrics")}
+        </label>
+        {prefs.lyrics && !missing && prefs.stripView !== "off" && (
+          <p className="mt-1 hidden text-xs text-warning short:block">{t("lyricsNoRoom")}</p>
+        )}
+        {prefs.lyrics && missing && <p className="mt-1 text-xs text-muted">{t("noLyrics")}</p>}
+      </div>
+      {prefs.lyrics && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor={`${id}-highlight`}>{t("lyricsHighlight")}</Label>
+            <Select
+              id={`${id}-highlight`}
+              value={prefs.lyricsHighlight}
+              onChange={(e) => onChange({ lyricsHighlight: e.target.value as LyricsHighlight })}
+            >
+              {LYRICS_HIGHLIGHTS.map((mode) => (
+                <option key={mode} value={mode}>
+                  {t(`lyricsHighlights.${mode}`)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor={`${id}-back`}>{t("lyricsBack")}</Label>
+            <Select
+              id={`${id}-back`}
+              value={prefs.lyricsBack}
+              onChange={(e) => onChange({ lyricsBack: Number(e.target.value) })}
+            >
+              {LYRICS_BACK.map((n) => (
+                <option key={n} value={n}>
+                  {lineCount(n)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor={`${id}-ahead`}>{t("lyricsAhead")}</Label>
+            <Select
+              id={`${id}-ahead`}
+              value={prefs.lyricsAhead}
+              onChange={(e) => onChange({ lyricsAhead: Number(e.target.value) })}
+            >
+              {LYRICS_AHEAD.map((n) => (
+                <option key={n} value={n}>
+                  {lineCount(n)}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor={`${id}-size`}>{t("lyricsSize")}</Label>
+            <Select
+              id={`${id}-size`}
+              value={prefs.lyricsZoom}
+              onChange={(e) => onChange({ lyricsZoom: Number(e.target.value) })}
+            >
+              {STRIP_ZOOMS.map((zoom) => (
+                <option key={zoom} value={zoom}>
+                  {Math.round(zoom * 100)} %
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
       )}
     </div>
   );

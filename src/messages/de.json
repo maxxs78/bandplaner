@@ -81,6 +81,21 @@
       "stripFailed": "Die Noten konnten nicht dargestellt werden.",
       "otherCounting": "Die Notendatei zählt mit {file} statt {song} BPM. Sie läuft im Tempo des Songs, gezählt wird wie in der Datei.",
       "trackHint": "Wird für diesen Song in deinem Konto gemerkt.",
+      "lyrics": "Liedtext aus der Notendatei anzeigen",
+      "noLyrics": "Die Notendatei dieses Songs enthält keinen Liedtext.",
+      "lyricsBack": "Rückblick",
+      "lyricsAhead": "Vorschau",
+      "lyricsOff": "Aus",
+      "lyricsLines": "{count, plural, one {# Zeile} other {# Zeilen}}",
+      "lyricsSize": "Größe des Textes",
+      "lyricsEntry": "Einsatz in {bars, plural, one {# Takt} other {# Takten}}",
+      "lyricsHighlight": "Hervorhebung",
+      "lyricsHighlights": {
+        "line": "Nur die aktuelle Zeile",
+        "progress": "Gesungenen Teil unterstreichen",
+        "syllable": "Gesungenes farbig, aktuelle Silbe unterstrichen"
+      },
+      "lyricsNoRoom": "Im Querformat reicht die Höhe hier nicht für Noten und Liedtext. Gezeigt werden die Noten.",
       "credit": "Noten: alphaTab"
     },
     "announce": {

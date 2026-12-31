@@ -26,6 +26,12 @@ export type PedalMode = (typeof PEDAL_MODES)[number];
 export const STRIP_VIEWS = ["off", "tabs", "notes", "both"] as const;
 export type StripView = (typeof STRIP_VIEWS)[number];
 export const STRIP_ZOOMS = [0.8, 1, 1.3, 1.6, 2] as const;
+/** Liedtext auf der Buehne: Zeilen vor und nach der aktuellen, 0 = aus. */
+export const LYRICS_BACK = [0, 1, 2] as const;
+export const LYRICS_AHEAD = [0, 1, 2, 3] as const;
+/** Aktuelle Zeile allein, mit Strich unter dem gesungenen Teil oder mit farbigen Silben. */
+export const LYRICS_HIGHLIGHTS = ["line", "progress", "syllable"] as const;
+export type LyricsHighlight = (typeof LYRICS_HIGHLIGHTS)[number];
 export const COUNT_IN_BARS = [0, 1, 2] as const;
 export type CountInBars = (typeof COUNT_IN_BARS)[number];
 export const MIN_DISPLAY_OFFSET_MS = -100;
@@ -51,6 +57,12 @@ export type MetronomePrefs = {
   stripZoom: number;
   /** Takte im Notenband nach ihrer Dauer gleich breit statt nach Notendichte. */
   stripEvenBars: boolean;
+  /** Liedtext aus der Notendatei. */
+  lyrics: boolean;
+  lyricsBack: number;
+  lyricsAhead: number;
+  lyricsZoom: number;
+  lyricsHighlight: LyricsHighlight;
   /** Sprache, in der der naechste Songteil angesagt wird. */
   announce: VoiceLanguage | "off";
   /** Gewaehlte Stimme je Sprache. */
@@ -75,6 +87,11 @@ const DEFAULT_PREFS: MetronomePrefs = {
   stripView: "off",
   stripZoom: 1.3,
   stripEvenBars: false,
+  lyrics: false,
+  lyricsBack: 1,
+  lyricsAhead: 2,
+  lyricsZoom: 1,
+  lyricsHighlight: "progress",
   announce: "off",
   announceVoices: { de: "thorsten", en: "ljspeech" },
   announceVolume: 0.8,
@@ -109,6 +126,11 @@ function parsePrefs(raw: string | null): MetronomePrefs {
     stripView: STRIP_VIEWS.find((v) => v === data.stripView) ?? DEFAULT_PREFS.stripView,
     stripZoom: STRIP_ZOOMS.find((z) => z === data.stripZoom) ?? DEFAULT_PREFS.stripZoom,
     stripEvenBars: data.stripEvenBars === true,
+    lyrics: data.lyrics === true,
+    lyricsBack: LYRICS_BACK.find((n) => n === data.lyricsBack) ?? DEFAULT_PREFS.lyricsBack,
+    lyricsAhead: LYRICS_AHEAD.find((n) => n === data.lyricsAhead) ?? DEFAULT_PREFS.lyricsAhead,
+    lyricsZoom: STRIP_ZOOMS.find((z) => z === data.lyricsZoom) ?? DEFAULT_PREFS.lyricsZoom,
+    lyricsHighlight: LYRICS_HIGHLIGHTS.find((h) => h === data.lyricsHighlight) ?? DEFAULT_PREFS.lyricsHighlight,
     announce: VOICE_LANGUAGES.find((l) => l === data.announce) ?? "off",
     announceVoices: {
       de: voicesOf("de").find((id) => id === voices?.de) ?? DEFAULT_PREFS.announceVoices.de,

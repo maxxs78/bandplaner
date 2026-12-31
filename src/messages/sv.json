@@ -81,6 +81,21 @@
       "stripFailed": "Noterna kunde inte visas.",
       "otherCounting": "Notfilen räknar i {file} i stället för {song} BPM. Den spelas i låtens tempo och räknas som i filen.",
       "trackHint": "Sparas för den här låten i ditt konto.",
+      "lyrics": "Visa sångtexten från notfilen",
+      "noLyrics": "Låtens notfil innehåller ingen sångtext.",
+      "lyricsBack": "Föregående rader",
+      "lyricsAhead": "Kommande rader",
+      "lyricsOff": "Av",
+      "lyricsLines": "{count, plural, one {# rad} other {# rader}}",
+      "lyricsSize": "Textstorlek",
+      "lyricsEntry": "Sången börjar om {bars, plural, one {# takt} other {# takter}}",
+      "lyricsHighlight": "Markering",
+      "lyricsHighlights": {
+        "line": "Bara aktuell rad",
+        "progress": "Stryk under det som sjungits",
+        "syllable": "Sjunget i färg, aktuell stavelse understruken"
+      },
+      "lyricsNoRoom": "I liggande format räcker höjden här inte till både noter och sångtext. Bara noterna visas.",
       "credit": "Noter: alphaTab"
     },
     "announce": {

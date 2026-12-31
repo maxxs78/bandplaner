@@ -81,6 +81,21 @@
       "stripFailed": "The notation could not be displayed.",
       "otherCounting": "The notation file counts at {file} instead of {song} BPM. It plays at the song's tempo and counts like the file.",
       "trackHint": "Remembered for this song in your account.",
+      "lyrics": "Show the lyrics from the notation file",
+      "noLyrics": "This song's notation file contains no lyrics.",
+      "lyricsBack": "Previous lines",
+      "lyricsAhead": "Upcoming lines",
+      "lyricsOff": "Off",
+      "lyricsLines": "{count, plural, one {# line} other {# lines}}",
+      "lyricsSize": "Text size",
+      "lyricsEntry": "Vocals in {bars, plural, one {# bar} other {# bars}}",
+      "lyricsHighlight": "Highlighting",
+      "lyricsHighlights": {
+        "line": "Current line only",
+        "progress": "Underline the part already sung",
+        "syllable": "Color what was sung, underline current syllable"
+      },
+      "lyricsNoRoom": "In landscape there is not enough height here for notation and lyrics. Only the notation is shown.",
       "credit": "Notation: alphaTab"
     },
     "announce": {

@@ -12,6 +12,7 @@ import {
 } from "@/lib/score/alphatab-library";
 import { guessStemRole, type StemRole } from "@/lib/stem-roles";
 import type { ScoreView } from "@/lib/score/engine";
+import { buildLyrics, type LyricBeat, type LyricLine } from "@/lib/score/lyrics";
 import type { DrumNote, ScoreTimeline, TimelineBar } from "@/lib/score/timeline";
 
 /**
@@ -26,6 +27,8 @@ export type StageTrack = { index: number; name: string; tabs: boolean; role: Ste
 export type StageScore = {
   timeline: ScoreTimeline;
   tracks: StageTrack[];
+  /** Liedtext der Datei, leer = keiner enthalten. */
+  lyrics: LyricLine[];
   /** Nur fuer das Notenband. */
   handle: Score;
 };
@@ -104,6 +107,28 @@ function buildTimeline(alphaTab: AlphaTab, score: Score): ScoreTimeline {
   };
 }
 
+/** Liedtext der Spur, die am meisten davon enthaelt. */
+function readLyrics(score: Score, { bars, toTime }: ScoreTimeline): LyricLine[] {
+  const beatsOf = (track: Track, index: number): LyricBeat[] =>
+    track.staves
+      .flatMap((staff) => staff.bars[index]?.voices ?? [])
+      .flatMap((voice) => voice.beats)
+      .filter((beat) => beat.lyrics?.some((text) => text?.trim()))
+      .map((beat) => ({
+        tick: beat.playbackStart,
+        duration: beat.playbackDuration,
+        texts: Array.from(beat.lyrics!, (text) => text ?? ""),
+      }))
+      .sort((a, b) => a.tick - b.tick);
+  const best = score.tracks
+    .map((track) => {
+      const byBar = score.masterBars.map((_, i) => beatsOf(track, i));
+      return { byBar, count: byBar.reduce((sum, beats) => sum + beats.length, 0) };
+    })
+    .reduce((a, b) => (b.count > a.count ? b : a));
+  return best.count > 0 ? buildLyrics(bars, (index) => best.byBar[index], toTime) : [];
+}
+
 /** Liest eine Notendatei. Wirft, wenn sie nicht lesbar ist. */
 export async function readStageScore(bytes: Uint8Array): Promise<StageScore> {
   const alphaTab = await loadLibrary();
@@ -114,8 +139,10 @@ export async function readStageScore(bytes: Uint8Array): Promise<StageScore> {
   // Zusammengefasste Pausentakte haetten im Notenband keine eigene Stelle.
   score.stylesheet.multiTrackMultiBarRest = false;
   score.stylesheet.perTrackMultiBarRest = null;
+  const timeline = buildTimeline(alphaTab, score);
   return {
-    timeline: buildTimeline(alphaTab, score),
+    timeline,
+    lyrics: readLyrics(score, timeline),
     tracks: score.tracks.map((track) => ({
       index: track.index,
       name: track.name.trim(),

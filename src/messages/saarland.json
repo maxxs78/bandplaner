@@ -81,6 +81,21 @@
       "stripFailed": "Die Note hann nit aangezeigt werre kenne.",
       "otherCounting": "Die Notedatei zählt mit {file} statt {song} BPM. Se laaft im Tempo vum Song, gezählt werd wie in de Datei.",
       "trackHint": "Werd fer den Song in deim Konto gemerkt.",
+      "lyrics": "Liedtext aus de Notedatei aanzeige",
+      "noLyrics": "In de Notedatei vun dem Song is kä Liedtext drin.",
+      "lyricsBack": "Rickblick",
+      "lyricsAhead": "Vorschau",
+      "lyricsOff": "Aus",
+      "lyricsLines": "{count, plural, one {# Zeil} other {# Zeile}}",
+      "lyricsSize": "Greeß vum Text",
+      "lyricsEntry": "Einsatz in {bars, plural, one {# Takt} other {# Takte}}",
+      "lyricsHighlight": "Hervorhewe",
+      "lyricsHighlights": {
+        "line": "Nur die aktuell Zeil",
+        "progress": "Gesungenes unnerstreiche",
+        "syllable": "Gesungenes farwich, aktuell Silb unnerstrich"
+      },
+      "lyricsNoRoom": "Im Querformat langt die Heeh do nit fer Note unn Liedtext. Gezeigt werre die Note.",
       "credit": "Note: alphaTab"
     },
     "announce": {
