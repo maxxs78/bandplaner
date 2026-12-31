@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Upload, CheckCircle2, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input, Label, FieldError } from "@/components/ui/input";
+import { FileDropZone } from "@/components/file-drop-zone";
+import { Label, FieldError } from "@/components/ui/input";
 
 type ImportResult = {
   bandId: string;
@@ -76,7 +77,7 @@ export function RestoreBandForm() {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <Label htmlFor="file">{t("fileLabel")}</Label>
-        <Input id="file" name="file" type="file" accept=".zip,application/zip" required disabled={status === "uploading"} />
+        <FileDropZone id="file" name="file" accept=".zip,application/zip" required disabled={status === "uploading"} />
       </div>
       <FieldError>{error}</FieldError>
       <Button type="submit" className="w-full" disabled={status === "uploading"}>

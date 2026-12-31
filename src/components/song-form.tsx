@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { Save, Upload, Search, Music } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { FileDropZone } from "@/components/file-drop-zone";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Select, Textarea, FieldError } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -234,13 +235,11 @@ export function SongForm({
             <div className="min-w-0 flex-1 space-y-2">
               <div>
                 <Label htmlFor="assistant-file">{ta("uploadLabel")}</Label>
-                <input
+                <FileDropZone
                   id="assistant-file"
-                  type="file"
                   name="file"
                   accept=".mp3,.wav,.ogg,.m4a,audio/*"
                   onChange={handleFileChange}
-                  className="block w-full text-sm text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:text-sm file:font-medium file:text-foreground hover:file:bg-border"
                 />
                 {analyzing && <p className="mt-1 text-xs text-muted">{ta("analyzing")}</p>}
               </div>

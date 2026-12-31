@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { Check, Link as LinkIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import clsx from "clsx";
 
 export function CopyLinkButton({ path, className }: { path: string; className?: string }) {
+  const t = useTranslations("bandFiles.list");
   const [copied, setCopied] = useState(false);
 
   return (
@@ -22,7 +24,7 @@ export function CopyLinkButton({ path, className }: { path: string; className?: 
       )}
     >
       {copied ? <Check className="h-3.5 w-3.5" /> : <LinkIcon className="h-3.5 w-3.5" />}
-      {copied ? "Kopiert" : "Link kopieren"}
+      {copied ? t("linkCopied") : t("copyLink")}
     </button>
   );
 }

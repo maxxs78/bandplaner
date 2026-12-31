@@ -1,15 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { File, FileArchive, FileAudio, FileImage, FileText, FileVideo, Globe, Lock, Users } from "lucide-react";
+import { File, FileArchive, FileAudio, FileImage, FileMusic, FileText, FileVideo, Globe, Lock, Users } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { CopyLinkButton } from "@/components/copy-link-button";
 import { FileActionsMenu } from "@/components/file-actions-menu";
 import { ScoreAudioBadge } from "@/components/score-audio-badge";
 import { ScoreLink } from "@/components/score-link";
 import { StemBadge } from "@/components/stems/stem-badge";
+import { SyncBadge, type SyncBadgeInfo } from "@/components/sync-badge";
 import { Input, Label, Select } from "@/components/ui/input";
-import { SCORE_EXTENSIONS } from "@/lib/score/files";
+import { isScoreFile } from "@/lib/score/files";
 import {
   getBandFileCategoryLabels,
   getBandFileCategoryOptions,
@@ -42,6 +43,8 @@ export type FileListItem = {
   hasAudio?: boolean;
   /** Getrennte Spuren zu dieser Audiodatei; "href" fehlt bei abgeschalteter Mehrspur. */
   stems?: { count: number; href?: string };
+  /** Kennzeichen "Sync." an Aufnahmen und Notendateien. */
+  syncBadge?: SyncBadgeInfo;
   /** Mit dieser Notendatei synchronisierte Aufnahmen. */
   syncedRecordings?: string[];
   deleteAction: () => Promise<void>;
@@ -66,8 +69,8 @@ function fileIcon(filename: string) {
   if (ext === "mp4" || ext === "webm") return FileVideo;
   if (["jpg", "jpeg", "png", "webp", "gif"].includes(ext ?? "")) return FileImage;
   if (ext === "zip") return FileArchive;
-  if (["pdf", "doc", "docx", "xls", "xlsx", "txt", ...SCORE_EXTENSIONS].includes(ext ?? ""))
-    return FileText;
+  if (isScoreFile(filename)) return FileMusic;
+  if (["pdf", "doc", "docx", "xls", "xlsx", "txt"].includes(ext ?? "")) return FileText;
   return File;
 }
 
@@ -204,6 +207,7 @@ export function FileList({
           <CopyLinkButton path={`/api/band-files/public/${file.shareToken}`} />
         )}
         {file.hasAudio && <ScoreAudioBadge />}
+        {file.syncBadge && <SyncBadge {...file.syncBadge} />}
         {file.stems?.href && <StemBadge count={file.stems.count} href={file.stems.href} />}
         {file.scoreHref && <ScoreLink href={file.scoreHref} filename={file.filename} />}
         {canDelete && (

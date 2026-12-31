@@ -4,7 +4,7 @@ import { requireMembership, canManageBandContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
-import { updateEquipmentAction, uploadEquipmentFileAction } from "../../actions";
+import { updateEquipmentAction } from "../../actions";
 import {
   deleteBandFileAction,
   updateBandFileAction,
@@ -12,7 +12,7 @@ import {
   unlinkBandFileFromEquipmentAction,
 } from "../../../files/actions";
 import { EquipmentForm } from "@/components/equipment-form";
-import { MinimalFileUpload } from "@/components/band-file-upload";
+import { BandFileUpload } from "@/components/band-file-upload";
 import { FileList, type FileListItem } from "@/components/file-list";
 import { Card } from "@/components/ui/card";
 
@@ -117,8 +117,9 @@ export default async function EditEquipmentPage({
         <h2 className="font-semibold text-foreground">{t("files")}</h2>
         <p className="mt-1 text-xs text-muted">{t("filesDescription")}</p>
         <div className="mt-3">
-          <MinimalFileUpload
-            action={uploadEquipmentFileAction.bind(null, bandId, equipmentId)}
+          <BandFileUpload
+            bandId={bandId}
+            link={{ equipmentId }}
             publicLinksEnabled={membership.band.publicFileLinksEnabled}
           />
         </div>

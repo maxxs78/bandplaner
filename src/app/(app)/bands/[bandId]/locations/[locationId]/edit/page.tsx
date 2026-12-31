@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { requireMembership, canManageBandContent } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
-import { updateLocationAction, uploadLocationFileAction, geocodeAddressAction, reverseGeocodeAction } from "../../actions";
+import { updateLocationAction, geocodeAddressAction, reverseGeocodeAction } from "../../actions";
 import {
   deleteBandFileAction,
   updateBandFileAction,
@@ -11,7 +11,7 @@ import {
   unlinkBandFileFromLocationAction,
 } from "../../../files/actions";
 import { LocationForm } from "@/components/location-form";
-import { MinimalFileUpload } from "@/components/band-file-upload";
+import { BandFileUpload } from "@/components/band-file-upload";
 import { FileList, type FileListItem } from "@/components/file-list";
 import { Card } from "@/components/ui/card";
 
@@ -105,8 +105,9 @@ export default async function EditLocationPage({
         <h2 className="font-semibold text-foreground">{t("files")}</h2>
         <p className="mt-1 text-xs text-muted">{t("filesDescription")}</p>
         <div className="mt-3">
-          <MinimalFileUpload
-            action={uploadLocationFileAction.bind(null, bandId, locationId)}
+          <BandFileUpload
+            bandId={bandId}
+            link={{ locationId }}
             publicLinksEnabled={membership.band.publicFileLinksEnabled}
           />
         </div>

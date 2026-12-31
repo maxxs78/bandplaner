@@ -16,7 +16,7 @@ import { getLocale, getTranslations, getFormatter } from "next-intl/server";
 import { requireMembership } from "@/lib/access";
 import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
-import { hasAnsweredAll } from "@/lib/date-polls";
+import { absenceOverlapsOption, hasAnsweredAll } from "@/lib/date-polls";
 import { Card, Badge } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -102,7 +102,7 @@ export default async function CalendarPage({
     for (const day of days) {
       const key = format(day, "yyyy-MM-dd");
       const absentUserIds = new Set(
-        absences.filter((a) => a.startDate <= day && a.endDate >= day).map((a) => a.userId)
+        absences.filter((a) => absenceOverlapsOption(a, { startsAt: day, endsAt: day })).map((a) => a.userId)
       );
       absentCountByDay.set(key, absentUserIds.size);
     }

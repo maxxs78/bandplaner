@@ -6,7 +6,6 @@ import { requireMembership } from "@/lib/access";
 import { getEnabledFeatures } from "@/lib/features";
 import { getLocationSchema } from "@/lib/validation";
 import { searchAddress, reverseGeocode, type GeocodeCandidate } from "@/lib/geocoding";
-import { uploadBandFileAction } from "../files/actions";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -125,27 +124,6 @@ export async function deleteLocationAction(bandId: string, locationId: string) {
   await prisma.location.delete({ where: { id: locationId, bandId } });
   revalidatePath(`/bands/${bandId}/locations`);
   redirect(`/bands/${bandId}/locations`);
-}
-
-export async function uploadLocationFileAction(
-  bandId: string,
-  locationId: string,
-  prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const { membership, can } = await requireMembership(bandId);
-  const ta = await getTranslations("locations.actions");
-  if (!getEnabledFeatures(membership.band).locations) {
-    return { error: ta("disabledForBand") };
-  }
-  if (!can("locations", "EDIT")) {
-    return { error: ta("noPermissionToUpload") };
-  }
-
-  formData.set("locationId", locationId);
-  const result = await uploadBandFileAction(bandId, prevState, formData);
-  revalidatePath(`/bands/${bandId}/locations/${locationId}/edit`);
-  return result;
 }
 
 /** Adresse -> Kandidatenliste zur Auswahl, für den Adress-Karten-Abgleich im Ort-Formular. */

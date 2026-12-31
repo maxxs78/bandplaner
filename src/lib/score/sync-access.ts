@@ -26,6 +26,21 @@ export function visibleSync<T extends { scoreFile: Pick<SongFile, "visibility" |
     : null;
 }
 
+/** Womit diese Datei synchronisiert ist, soweit fuer die Person sichtbar: eine Aufnahme mit ihren Noten, Noten mit ihren Aufnahmen. */
+export function syncPartners(
+  membership: Pick<Membership, "role" | "userId">,
+  file: Pick<SongFile, "id" | "visibility" | "uploadedById"> & {
+    sync: { scoreFile: Pick<SongFile, "id" | "filename" | "visibility" | "uploadedById"> } | null;
+    syncedRecordings: { recording: Pick<SongFile, "id" | "filename" | "visibility" | "uploadedById"> }[];
+  }
+): { names: string[]; scoreFileId: string; recordingId: string } | null {
+  const score = visibleSync(membership, file)?.scoreFile;
+  if (score) return { names: [score.filename], scoreFileId: score.id, recordingId: file.id };
+  const recordings = file.syncedRecordings.map((s) => s.recording).filter((r) => canSeeSongFile(membership, r));
+  if (recordings.length === 0) return null;
+  return { names: recordings.map((r) => r.filename), scoreFileId: file.id, recordingId: recordings[0].id };
+}
+
 /** Namen der Aufnahmen, die beim Loeschen dieser Notendatei ihre Sync-Punkte verlieren. */
 export function syncedRecordingNames(
   membership: Pick<Membership, "role" | "userId">,

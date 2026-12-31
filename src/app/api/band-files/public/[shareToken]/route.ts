@@ -1,12 +1,10 @@
-import { readFile } from "fs/promises";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { uploadedFileHeaders } from "@/lib/file-headers";
-import { resolveStoredFilePath } from "@/lib/uploads";
+import { storedFileResponse } from "@/lib/file-response";
 
 /** Öffentlicher, nicht authentifizierter Download - nur für Dateien mit visibility=PUBLIC. */
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ shareToken: string }> }
 ) {
   const { shareToken } = await params;
@@ -19,18 +17,5 @@ export async function GET(
     return new NextResponse("Not found", { status: 404 });
   }
 
-  let buffer: Buffer;
-  try {
-    buffer = await readFile(resolveStoredFilePath(bandFile.storageKey));
-  } catch {
-    return new NextResponse("Not found", { status: 404 });
-  }
-
-  return new NextResponse(new Uint8Array(buffer), {
-    headers: {
-      ...uploadedFileHeaders(bandFile.storageKey, bandFile.filename),
-      "Content-Length": String(bandFile.size),
-      "Cache-Control": "public, max-age=3600",
-    },
-  });
+  return storedFileResponse(request, bandFile, "public, max-age=3600");
 }

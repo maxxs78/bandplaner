@@ -13,7 +13,6 @@ import {
   respondAvailabilityAction,
   sendReminderAction,
   deleteEventAction,
-  uploadEventFileAction,
   saveLineupAction,
   addRehearsalSongAction,
   removeRehearsalSongAction,
@@ -37,7 +36,7 @@ import { hasNotificationChannel } from "@/lib/notification-channels";
 import { absenceOverlapsOption } from "@/lib/date-polls";
 import { DeleteButton } from "@/components/delete-button";
 import { WhatsAppShareButton } from "@/components/whatsapp-share-button";
-import { MinimalFileUpload } from "@/components/band-file-upload";
+import { BandFileUpload } from "@/components/band-file-upload";
 import { FileList, type FileListItem } from "@/components/file-list";
 import { AddressMap } from "@/components/address-map";
 import { LineupEditor } from "@/components/lineup-editor";
@@ -559,8 +558,9 @@ export default async function EventDetailPage({
         <h2 className="font-semibold text-foreground">{t("files")}</h2>
         {canAddFiles && (
           <div className="mt-3">
-            <MinimalFileUpload
-              action={uploadEventFileAction.bind(null, bandId, eventId)}
+            <BandFileUpload
+              bandId={bandId}
+              link={{ eventId }}
               publicLinksEnabled={membership.band.publicFileLinksEnabled}
             />
           </div>

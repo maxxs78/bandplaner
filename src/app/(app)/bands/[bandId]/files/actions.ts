@@ -1,103 +1,13 @@
 "use server";
 
-import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/prisma";
 import { requireMembership, canManageBandContent } from "@/lib/access";
-import { saveBandFile, deleteStoredFile } from "@/lib/uploads";
-import { checkStorageQuota } from "@/lib/band-storage";
+import { deleteStoredFile } from "@/lib/uploads";
 import { BAND_FILE_CATEGORIES } from "@/lib/band-file-categories";
-import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
-import { notifyBand } from "@/lib/notifications";
 import { revalidatePath } from "next/cache";
 import type { BandFileCategory, BandFileVisibility } from "@/generated/prisma/client";
 
-export type FormState = { error?: string } | undefined;
-
 const CATEGORIES: readonly string[] = BAND_FILE_CATEGORIES;
-
-export async function uploadBandFileAction(
-  bandId: string,
-  _prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const { user, membership, can } = await requireMembership(bandId);
-  const t = await getTranslations("bandFiles.actions");
-  if (!can("files", "CONTRIBUTE")) {
-    return { error: t("noPermission") };
-  }
-
-  const file = formData.get("file") as File | null;
-  if (!file || file.size === 0) {
-    return { error: t("fileRequired") };
-  }
-
-  const exceeded = await checkStorageQuota(bandId, file.size);
-  if (exceeded) return { error: t("quotaExceeded", exceeded) };
-
-  const categoryRaw = formData.get("category");
-  const category = (CATEGORIES.includes(categoryRaw as string) ? categoryRaw : "OTHER") as BandFileCategory;
-  const wantsPublic = formData.get("visibility") === "PUBLIC";
-  const visibility = wantsPublic && membership.band.publicFileLinksEnabled ? "PUBLIC" : "INTERNAL";
-
-  const eventId = (formData.get("eventId") as string) || null;
-  const songId = (formData.get("songId") as string) || null;
-  const equipmentId = (formData.get("equipmentId") as string) || null;
-  const locationId = (formData.get("locationId") as string) || null;
-  if (eventId) {
-    const event = await prisma.event.findUnique({ where: { id: eventId, bandId }, select: { id: true } });
-    if (!event) return { error: t("invalidEvent") };
-  }
-  if (songId) {
-    const song = await prisma.song.findUnique({ where: { id: songId, bandId }, select: { id: true } });
-    if (!song) return { error: t("invalidSong") };
-  }
-  if (equipmentId) {
-    const equipment = await prisma.equipment.findFirst({
-      where: { id: equipmentId, ...equipmentVisibleInBand(bandId) },
-      select: { id: true },
-    });
-    if (!equipment) return { error: t("invalidEquipment") };
-  }
-  if (locationId) {
-    const location = await prisma.location.findUnique({ where: { id: locationId, bandId }, select: { id: true } });
-    if (!location) return { error: t("invalidLocation") };
-  }
-
-  const result = await saveBandFile(file);
-  if ("error" in result) return { error: result.error };
-
-  await prisma.bandFile.create({
-    data: {
-      bandId,
-      uploadedById: user.id,
-      filename: result.filename,
-      storageKey: result.storageKey,
-      mimeType: result.mimeType,
-      size: result.size,
-      category,
-      visibility,
-      events: eventId ? { connect: { id: eventId } } : undefined,
-      songs: songId ? { connect: { id: songId } } : undefined,
-      equipment: equipmentId ? { connect: { id: equipmentId } } : undefined,
-      locations: locationId ? { connect: { id: locationId } } : undefined,
-    },
-  });
-
-  await notifyBand({
-    bandId,
-    event: "NEW_FILE",
-    excludeUserId: user.id,
-    namespace: "bandFiles.actions",
-    buildMessage: (t) => ({
-      subject: t("newFileSubject", { filename: result.filename }),
-      body: t("newFileBody", { name: user.name ?? "", filename: result.filename }),
-    }),
-    path: `/bands/${bandId}/files`,
-  });
-
-  revalidatePath(`/bands/${bandId}/files`);
-  return undefined;
-}
 
 export async function updateBandFileAction(
   bandId: string,

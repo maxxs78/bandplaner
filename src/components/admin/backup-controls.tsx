@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ArchiveRestore, DatabaseBackup, Download, RotateCcw, Trash2, Upload } from "lucide-react";
 import { Button, buttonClassName } from "@/components/ui/button";
+import { FileDropZone } from "@/components/file-drop-zone";
 import { Badge } from "@/components/ui/card";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import {
@@ -86,10 +87,9 @@ export function UploadBackupForm({ kind }: { kind: "server" | "band" }) {
     <form onSubmit={handleSubmit} className="space-y-3">
       <div>
         <Label htmlFor={`upload-${kind}`}>{t("fileLabel")}</Label>
-        <Input
+        <FileDropZone
           id={`upload-${kind}`}
           name="file"
-          type="file"
           accept=".zip,application/zip"
           required
           disabled={status === "uploading"}

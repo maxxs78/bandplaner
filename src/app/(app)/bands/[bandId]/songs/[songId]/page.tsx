@@ -32,18 +32,18 @@ import { SongVoteForm } from "@/components/song-vote-form";
 import { SongVoteList } from "@/components/song-vote-list";
 import { AdminProposalDecision } from "@/components/admin-proposal-decision";
 import { SongStemUpload } from "@/components/stems/song-stem-upload";
-import { StemBadge } from "@/components/stems/stem-badge";
+import { SongFileBadges } from "@/components/song-file-badges";
 import { canManageStems } from "@/lib/band-permissions";
-import { practiceHref } from "@/lib/score/files";
+import { isScoreFile, practiceHref, recordingHref } from "@/lib/score/files";
 import { pickStageFile, stageCandidates } from "@/lib/score/stage-file";
-import { syncedRecordingNames, visibleSync } from "@/lib/score/sync-access";
+import { syncedRecordingNames, syncPartners, visibleSync } from "@/lib/score/sync-access";
 import { canSeeSongFile } from "@/lib/song-file-access";
 import { parseCues } from "@/lib/setlist-cues";
 import { getEnabledFeatures } from "@/lib/features";
 import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
 import { getSongRehearsalHistory } from "@/lib/rehearsal-songs";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
-import { detectStreamingEmbed } from "@/lib/media";
+import { detectStreamingEmbed, isPlayableAudio, isPlayableVideo } from "@/lib/media";
 import { SongEmbed } from "@/components/song-embed";
 
 export default async function SongDetailPage({
@@ -90,6 +90,13 @@ export default async function SongDetailPage({
   });
   if (!song) notFound();
   const audioFileIds = features.mediaPlayer ? await filesWithEmbeddedAudio(song.files) : undefined;
+
+  const syncBadgeOf = (file: (typeof song.files)[number]) => {
+    const partners = syncPartners(membership, file);
+    return partners
+      ? { names: partners.names, href: recordingHref(bandId, songId, partners.scoreFileId, partners.recordingId) }
+      : undefined;
+  };
 
   const stageFile = pickStageFile(song.files);
   // Auszuwaehlen gibt es nur etwas, wenn mehrere Notendateien in Frage kommen.
@@ -170,13 +177,16 @@ export default async function SongDetailPage({
               </div>
             )}
             <h1 className="text-2xl font-semibold text-foreground">{song.title}</h1>
-            {showStems && (
-              <span className="mt-1.5">
-                <StemBadge count={showStems.count} href={practiceHref(bandId, songId, showStems.fileId)} />
-              </span>
-            )}
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="mt-1 flex max-w-[45%] shrink-0 flex-wrap items-center justify-end gap-1.5 sm:max-w-none sm:gap-2">
+            <SongFileBadges
+              audioCount={song.files.filter((f) => isPlayableAudio(f.filename, f.mimeType)).length}
+              embeddedAudio={song.files.some((f) => audioFileIds?.has(f.id))}
+              videoCount={song.files.filter((f) => isPlayableVideo(f.filename)).length}
+              scoreCount={song.files.filter((f) => isScoreFile(f.filename)).length}
+              stemCount={showStems?.count ?? 0}
+              stemHref={showStems ? practiceHref(bandId, songId, showStems.fileId) : undefined}
+            />
             {song.rejected && song.status === "ARCHIVED" && (
               <Badge variant="danger">{t("rejectedBadge")}</Badge>
             )}
@@ -357,6 +367,7 @@ export default async function SongDetailPage({
             songId={songId}
             files={song.files.map((file) => ({
               ...file,
+              syncBadge: syncBadgeOf(file),
               syncedScore: visibleSync(membership, file)?.scoreFile,
               syncedRecordings: syncedRecordingNames(membership, file.syncedRecordings, tSync("hiddenRecordings")),
             }))}

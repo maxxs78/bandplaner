@@ -13,6 +13,19 @@ export const SONG_VIDEO_EXTENSIONS = ["mp4", "webm"];
 /** Wie bei den Banddateien. */
 export const MAX_SONG_VIDEO_BYTES = 200 * 1024 * 1024;
 
+export const MAX_BAND_FILE_BYTES = 200 * 1024 * 1024;
+
+const BAND_FILE_EXTENSIONS = [
+  ...["pdf", "doc", "docx", "xls", "xlsx", "txt", "jpg", "jpeg", "png", "webp", "gif"],
+  ...["mp3", "wav", "ogg", "m4a", "mp4", "webm", "zip"],
+];
+
+/** Endung einer fuer den Dateibereich erlaubten Datei, sonst null. */
+export function bandFileExtension(filename: string) {
+  const extension = filename.slice(filename.lastIndexOf(".") + 1).toLowerCase();
+  return filename.includes(".") && BAND_FILE_EXTENSIONS.includes(extension) ? extension : null;
+}
+
 export function isPlayableVideo(filename: string) {
   return SONG_VIDEO_EXTENSIONS.includes(filename.split(".").pop()?.toLowerCase() ?? "");
 }

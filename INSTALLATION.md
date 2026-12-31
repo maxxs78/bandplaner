@@ -289,7 +289,7 @@ The headers `X-Forwarded-For`, `X-Forwarded-Proto`, and the original `Host` head
 
 Set `NEXT_PUBLIC_APP_URL` in the `.env` to the new `https://…` address and restart the project, so that e.g. links in the ICS calendar feed, in WhatsApp share buttons, and in notification emails are correct.
 
-**Upload size for band backups:** restoring a band from a backup file (*Create new band → Restore from backup*) can mean uploading a multi-gigabyte `.zip` (a band's files are capped at the storage per band set in the server administration, 2 GB by default, plus the database export). Bandplaner itself has no fixed limit for this upload, but many reverse proxies do by default – e.g. nginx's `client_max_body_size` (default 1 MB) or Nginx Proxy Manager's equivalent setting. If restoring a large backup fails immediately with a connection or gateway error, raise that limit on whatever reverse proxy sits in front of the app (DSM's reverse proxy has no such cap out of the box).
+**Upload size for band backups:** restoring a band from a backup file (*Create new band → Restore from backup*) can mean uploading a multi-gigabyte `.zip` (a band's files are capped at the storage per band set in the server administration, 2 GB by default, plus the database export). Bandplaner itself has no fixed limit for this upload, but many reverse proxies do by default – e.g. nginx's `client_max_body_size` (default 1 MB) or Nginx Proxy Manager's equivalent setting. If restoring a large backup fails immediately with a connection or gateway error, raise that limit on whatever reverse proxy sits in front of the app (DSM's reverse proxy has no such cap out of the box). The same applies to single files, which can be up to 200 MB.
 
 **5. Verify**
 

@@ -4,7 +4,7 @@ import { SongAudioPlayer } from "@/components/song-audio-player";
 import { ScoreAudioBadge } from "@/components/score-audio-badge";
 import { ScoreLink } from "@/components/score-link";
 import { StemBadge } from "@/components/stems/stem-badge";
-import { SyncBadge } from "@/components/sync-badge";
+import { SyncBadge, type SyncBadgeInfo } from "@/components/sync-badge";
 import { isPlayableAudio, isPlayableVideo } from "@/lib/media";
 import { canSyncRecording } from "@/lib/score/sync-access";
 import { isScoreFile, practiceHref, syncHref } from "@/lib/score/files";
@@ -28,6 +28,8 @@ type SongFileItem = {
   uploadedById: string | null;
   /** Notendatei, mit der diese Aufnahme synchronisiert ist. */
   syncedScore?: { id: string; filename: string } | null;
+  /** Kennzeichen "Sync." an Aufnahmen und Notendateien. */
+  syncBadge?: SyncBadgeInfo;
   /** Aufnahmen, die mit dieser Notendatei synchronisiert sind. */
   syncedRecordings?: string[];
 };
@@ -136,12 +138,7 @@ export function SongFileList({
                 {t("stageFile")}
               </span>
             )}
-            {playerEnabled && file.syncedScore && (
-              <SyncBadge
-                scoreFilename={file.syncedScore.filename}
-                href={`${practiceHref(bandId, songId, file.syncedScore.id)}?recording=${file.id}`}
-              />
-            )}
+            {playerEnabled && file.syncBadge && <SyncBadge {...file.syncBadge} />}
             {stemsEnabled && ownStems && <StemBadge count={ownStems.count} />}
             <span className="shrink-0 text-xs text-muted">{formatSize(file.size)}</span>
             <span

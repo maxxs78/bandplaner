@@ -114,62 +114,6 @@ export async function saveSongFile(
   };
 }
 
-const ALLOWED_BAND_FILE_EXTENSIONS = new Set([
-  ".pdf",
-  ".doc",
-  ".docx",
-  ".xls",
-  ".xlsx",
-  ".txt",
-  ".jpg",
-  ".jpeg",
-  ".png",
-  ".webp",
-  ".gif",
-  ".mp3",
-  ".wav",
-  ".ogg",
-  ".m4a",
-  ".mp4",
-  ".zip",
-]);
-
-// 200 MB statt 25 MB, da mit MP4-Unterstützung auch kurze Video-Mitschnitte hierüber laufen -
-// bei 25 MB wäre die Video-Kategorie in der Praxis kaum nutzbar gewesen.
-const MAX_BAND_FILE_SIZE_BYTES = 200 * 1024 * 1024;
-
-export async function saveBandFile(
-  file: File
-): Promise<
-  | { storageKey: string; filename: string; mimeType: string; size: number }
-  | { error: string }
-> {
-  const extension = path.extname(file.name).toLowerCase();
-  if (!ALLOWED_BAND_FILE_EXTENSIONS.has(extension)) {
-    return {
-      error:
-        "Dateityp nicht erlaubt. Erlaubt: PDF, Word, Excel, Text, Bilder (JPG/PNG/WEBP/GIF), Audio (MP3/WAV/OGG/M4A), Video (MP4), ZIP",
-    };
-  }
-  if (file.size > MAX_BAND_FILE_SIZE_BYTES) {
-    return { error: "Datei darf maximal 200 MB groß sein" };
-  }
-
-  const storedFilename = `${randomUUID()}${extension}`;
-  const dir = path.join(PRIVATE_STORAGE_ROOT, "band-files");
-  await mkdir(dir, { recursive: true });
-
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(path.join(dir, storedFilename), buffer);
-
-  return {
-    storageKey: `band-files/${storedFilename}`,
-    filename: file.name,
-    mimeType: file.type || "application/octet-stream",
-    size: file.size,
-  };
-}
-
 /**
  * Liest ein eingebettetes Coverbild aus den Metadaten einer Audiodatei (ID3v2
  * APIC bei MP3, entsprechende Felder bei M4A/OGG/FLAC) und legt es als Bild ab.

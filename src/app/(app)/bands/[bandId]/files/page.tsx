@@ -5,13 +5,13 @@ import { prisma } from "@/lib/prisma";
 import { getEnabledFeatures } from "@/lib/features";
 import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
 import { isPlayableVideo } from "@/lib/media";
-import { syncedRecordingNames } from "@/lib/score/sync-access";
-import { isScoreFile, practiceHref } from "@/lib/score/files";
+import { syncedRecordingNames, syncPartners } from "@/lib/score/sync-access";
+import { isScoreFile, practiceHref, recordingHref } from "@/lib/score/files";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { Card } from "@/components/ui/card";
-import { BandFileUpload } from "@/components/band-file-upload";
+import { BandFileLinkFields, BandFileUpload } from "@/components/band-file-upload";
 import { FileList, type FileListItem } from "@/components/file-list";
-import { uploadBandFileAction, deleteBandFileAction, updateBandFileAction } from "./actions";
+import { deleteBandFileAction, updateBandFileAction } from "./actions";
 import { bandFileStorageUsage, bandStorageQuotaBytes } from "@/lib/band-storage";
 import { deleteSongFileAction, updateSongFileAction } from "../songs/actions";
 import { BAND_FILE_CATEGORIES, getBandFileCategoryLabels } from "@/lib/band-file-categories";
@@ -69,6 +69,7 @@ export default async function FilesPage({
       include: {
         uploadedBy: { select: { name: true } },
         song: { select: { id: true, title: true, bandId: true } },
+        sync: { include: { scoreFile: true } },
         syncedRecordings: { include: { recording: true } },
         stemSets: { where: { songId: { not: null } }, select: { _count: { select: { stems: true } } } },
       },
@@ -118,6 +119,15 @@ export default async function FilesPage({
 
   const tSync = await getTranslations("score.sync");
   const audioFileIds = features.mediaPlayer ? await filesWithEmbeddedAudio(songFiles) : null;
+  const syncBadgeOf = (f: (typeof songFiles)[number]) => {
+    const partners = features.mediaPlayer ? syncPartners(membership, f) : null;
+    return partners
+      ? {
+          names: partners.names,
+          href: recordingHref(bandId, f.song.id, partners.scoreFileId, partners.recordingId, "files"),
+        }
+      : undefined;
+  };
   const fromSongFiles: FileListItem[] = songFiles
     .filter((f) => !category || categoryForSongFile(f.filename) === category)
     .map((f) => ({
@@ -135,6 +145,7 @@ export default async function FilesPage({
       scoreHref:
         features.mediaPlayer && isScoreFile(f.filename) ? practiceHref(bandId, f.song.id, f.id, "files") : undefined,
       hasAudio: audioFileIds?.has(f.id),
+      syncBadge: syncBadgeOf(f),
       syncedRecordings: syncedRecordingNames(membership, f.syncedRecordings, tSync("hiddenRecordings")),
       stems: f.stemSets[0] && {
         count: f.stemSets[0]._count.stems,
@@ -177,14 +188,14 @@ export default async function FilesPage({
           <h2 className="font-semibold text-foreground">{t("uploadTitle")}</h2>
           <p className="mt-1 text-xs text-muted">{t("uploadHint")}</p>
           <div className="mt-3">
-            <BandFileUpload
-              action={uploadBandFileAction.bind(null, bandId)}
-              events={events}
-              songs={songs}
-              equipment={features.equipment ? equipment : undefined}
-              locations={features.locations ? locations : undefined}
-              publicLinksEnabled={membership.band.publicFileLinksEnabled}
-            />
+            <BandFileUpload bandId={bandId} publicLinksEnabled={membership.band.publicFileLinksEnabled}>
+              <BandFileLinkFields
+                events={events}
+                songs={songs}
+                equipment={features.equipment ? equipment : undefined}
+                locations={features.locations ? locations : undefined}
+              />
+            </BandFileUpload>
           </div>
         </Card>
       )}

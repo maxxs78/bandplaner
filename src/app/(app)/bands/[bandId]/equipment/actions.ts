@@ -8,7 +8,6 @@ import { getEnabledFeatures } from "@/lib/features";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
 import { getEquipmentSchema, getPacklistSchema } from "@/lib/validation";
 import { isEquipmentIconKey } from "@/lib/equipment-icons";
-import { uploadBandFileAction } from "../files/actions";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
@@ -416,25 +415,4 @@ export async function assignPacklistItemAction(
     });
   }
   revalidatePath(`/bands/${bandId}/equipment/packlists/${packlistId}`);
-}
-
-export async function uploadEquipmentFileAction(
-  bandId: string,
-  equipmentId: string,
-  prevState: FormState,
-  formData: FormData
-): Promise<FormState> {
-  const { user, membership, perms } = await requireMembership(bandId);
-  const ta = await getTranslations("equipment.actions");
-  if (!getEnabledFeatures(membership.band).equipment) {
-    return { error: ta("disabledForBand") };
-  }
-  if (!(await canEditEquipment(bandId, equipmentId, user.id, perms))) {
-    return { error: ta("noPermissionToUpload") };
-  }
-
-  formData.set("equipmentId", equipmentId);
-  const result = await uploadBandFileAction(bandId, prevState, formData);
-  revalidatePath(`/bands/${bandId}/equipment/${equipmentId}/edit`);
-  return result;
 }

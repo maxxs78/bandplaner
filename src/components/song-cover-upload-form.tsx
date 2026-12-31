@@ -3,8 +3,12 @@
 import { useActionState, useRef, useState, useTransition } from "react";
 import { Camera, Music, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { dropZoneClassName, useFileDrop } from "@/components/file-drop-zone";
 import { Button } from "@/components/ui/button";
+import clsx from "clsx";
 import type { ImageFormState } from "@/components/image-upload-form";
+
+const ACCEPT = "image/png,image/jpeg,image/webp,image/gif";
 
 /**
  * Wie ImageUploadForm (Avatare/Band-Bild), aber mit quadratischem statt
@@ -25,6 +29,11 @@ export function SongCoverUploadForm({
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const t = useTranslations("imageUpload");
+  const tDrop = useTranslations("fileDrop");
+  const { dropProps, dragging, over, error: dropError } = useFileDrop(inputRef, {
+    accept: ACCEPT,
+    disabled: pending || removing,
+  });
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -38,7 +47,12 @@ export function SongCoverUploadForm({
   const displaySrc = preview ?? currentSrc;
 
   return (
-    <form ref={formRef} action={formAction} className="flex items-center gap-4">
+    <form
+      ref={formRef}
+      action={formAction}
+      {...dropProps}
+      className={clsx("flex items-center gap-4 p-3", dropZoneClassName({ dragging, over }))}
+    >
       {displaySrc ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -56,7 +70,7 @@ export function SongCoverUploadForm({
           ref={inputRef}
           type="file"
           name="image"
-          accept="image/png,image/jpeg,image/webp,image/gif"
+          accept={ACCEPT}
           className="hidden"
           onChange={handleFileChange}
         />
@@ -87,7 +101,10 @@ export function SongCoverUploadForm({
             </Button>
           )}
         </div>
-        {state?.error && <p className="mt-1 text-sm text-danger">{state.error}</p>}
+        <p className={clsx("mt-1 text-xs pointer-coarse:hidden", over ? "font-medium text-primary" : "text-muted")}>
+          {over ? tDrop("release") : tDrop("image")}
+        </p>
+        {(dropError ?? state?.error) && <p className="mt-1 text-sm text-danger">{dropError ?? state?.error}</p>}
       </div>
     </form>
   );

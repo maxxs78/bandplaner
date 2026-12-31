@@ -1,13 +1,11 @@
-import { readFile } from "fs/promises";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isGuestAccessExpired } from "@/lib/access";
-import { uploadedFileHeaders } from "@/lib/file-headers";
-import { resolveStoredFilePath } from "@/lib/uploads";
+import { storedFileResponse } from "@/lib/file-response";
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ fileId: string }> }
 ) {
   const { fileId } = await params;
@@ -28,18 +26,5 @@ export async function GET(
     return new NextResponse("Forbidden", { status: 403 });
   }
 
-  let buffer: Buffer;
-  try {
-    buffer = await readFile(resolveStoredFilePath(bandFile.storageKey));
-  } catch {
-    return new NextResponse("Not found", { status: 404 });
-  }
-
-  return new NextResponse(new Uint8Array(buffer), {
-    headers: {
-      ...uploadedFileHeaders(bandFile.storageKey, bandFile.filename),
-      "Content-Length": String(bandFile.size),
-      "Cache-Control": "private, no-store",
-    },
-  });
+  return storedFileResponse(request, bandFile, "private, no-store");
 }

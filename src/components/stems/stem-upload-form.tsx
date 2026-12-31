@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Trash2, Upload, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { discardStemMixAction } from "@/app/(app)/bands/[bandId]/songs/stem-actions";
+import { FileDropZone } from "@/components/file-drop-zone";
 import { Button } from "@/components/ui/button";
 import { FieldError, Input, Select } from "@/components/ui/input";
 import { createMp3Encoder } from "@/lib/mp3-encoder";
@@ -183,8 +184,7 @@ export function StemUploadForm({
         {!fileId && <p className="mt-0.5 text-xs text-muted">{t("upload.mixHint")}</p>}
         {existing && <p className="mt-1 text-xs text-foreground">{t("upload.replaces", existing)}</p>}
       </div>
-      <input
-        type="file"
+      <FileDropZone
         multiple
         accept=".mp3,.wav,.flac,.ogg,.m4a,audio/*"
         aria-label={t("upload.choose")}
@@ -194,7 +194,6 @@ export function StemUploadForm({
           e.target.value = "";
           if (files.length > 0) void addFiles(files);
         }}
-        className="block w-full text-sm text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-2 file:text-sm file:font-medium file:text-foreground hover:file:bg-border"
       />
       {rows.length > 0 && (
         <ul className="divide-y divide-border">

@@ -46,7 +46,7 @@ function gateStream({ maxBytes, headBytes, isValidStart }: Gate, onDone: (size: 
 export async function receiveUpload(
   request: Request,
   { subdir, extension, messages, ...gate }: Gate & {
-    subdir: "stems" | "song-files";
+    subdir: "stems" | "song-files" | "band-files";
     extension: string;
     messages: { invalid: string; tooLarge: string; failed: string };
   },

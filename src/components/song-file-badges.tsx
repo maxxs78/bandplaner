@@ -1,4 +1,4 @@
-import { AudioLines, Music } from "lucide-react";
+import { AudioLines, Music, Video } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { StemBadge } from "@/components/stems/stem-badge";
 
@@ -6,13 +6,23 @@ export type SongFileCounts = {
   audioCount: number;
   /** Eine Notendatei enthaelt die Originalaufnahme. */
   embeddedAudio: boolean;
+  videoCount: number;
   scoreCount: number;
   /** Anzahl getrennter Spuren, 0 = keine. */
   stemCount: number;
+  /** Adresse des Uebungsmodus mit den Spuren; ohne sie ist das Kennzeichen kein Link. */
+  stemHref?: string;
 };
 
-/** Zeigt in der Songuebersicht, was am Song hinterlegt ist: Audio, Noten, Spuren. */
-export function SongFileBadges({ audioCount, embeddedAudio, scoreCount, stemCount }: SongFileCounts) {
+/** Zeigt in der Songuebersicht und im Kopf der Songseite, was am Song hinterlegt ist: Audio, Video, Noten, Spuren. */
+export function SongFileBadges({
+  audioCount,
+  embeddedAudio,
+  videoCount,
+  scoreCount,
+  stemCount,
+  stemHref,
+}: SongFileCounts) {
   const t = useTranslations("songs.fileBadges");
   const audio = [audioCount > 0 && t("audio", { count: audioCount }), embeddedAudio && t("embeddedAudio")]
     .filter(Boolean)
@@ -20,8 +30,9 @@ export function SongFileBadges({ audioCount, embeddedAudio, scoreCount, stemCoun
   return (
     <>
       {audio && <FileBadge icon={AudioLines} label={audio} />}
+      {videoCount > 0 && <FileBadge icon={Video} label={t("video", { count: videoCount })} />}
       {scoreCount > 0 && <FileBadge icon={Music} label={t("score", { count: scoreCount })} />}
-      {stemCount > 0 && <StemBadge count={stemCount} />}
+      {stemCount > 0 && <StemBadge count={stemCount} href={stemHref} />}
     </>
   );
 }

@@ -3,7 +3,7 @@ import { Plus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { requireMembership, canManageBandContent, canManageContent } from "@/lib/access";
 import { getEnabledFeatures } from "@/lib/features";
-import { isPlayableAudio } from "@/lib/media";
+import { isPlayableAudio, isPlayableVideo } from "@/lib/media";
 import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
 import { isScoreFile } from "@/lib/score/files";
 import { prisma } from "@/lib/prisma";
@@ -124,6 +124,7 @@ export default async function SongsPage({
           createdAt: song.createdAt.toISOString(),
           audioCount: song.files.filter((f) => isPlayableAudio(f.filename, f.mimeType)).length,
           embeddedAudio: song.files.some((f) => embeddedAudio?.has(f.id)),
+          videoCount: song.files.filter((f) => isPlayableVideo(f.filename)).length,
           scoreCount: song.files.filter((f) => isScoreFile(f.filename)).length,
           stemCount: stemsEnabled ? (song.stemSet?._count.stems ?? 0) : 0,
         }))}

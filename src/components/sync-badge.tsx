@@ -1,21 +1,25 @@
 import Link from "next/link";
-import { ListMusic } from "lucide-react";
+import { Link2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-/** Kennzeichen an einer Aufnahme, zu der die Noten mitlaufen; fuehrt zur Notenseite. */
-export function SyncBadge({ href, scoreFilename }: { href?: string; scoreFilename: string }) {
+/** Gegenstuecke einer synchronisierten Datei und die Adresse der Notenseite. */
+export type SyncBadgeInfo = { names: string[]; href?: string };
+
+/** Kennzeichen an synchronisierten Aufnahmen und Notendateien; der Hinweis nennt, womit. */
+export function SyncBadge({ names, href }: SyncBadgeInfo) {
   const t = useTranslations("score.sync");
   const className =
     "inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-medium text-primary";
+  const title = t("badgeTitle", { names: names.join(", ") });
   const content = (
     <>
-      <ListMusic className="h-3.5 w-3.5" aria-hidden />
-      {t("synced")}
+      <Link2 className="h-3.5 w-3.5" aria-hidden />
+      <span aria-hidden>{t("badge")}</span>
+      <span className="sr-only">{title}</span>
     </>
   );
-  const title = t("syncedWith", { filename: scoreFilename });
   return href ? (
-    <Link href={href} title={title} className={`${className} hover:underline`}>
+    <Link href={href} title={title} className={`${className} hover:bg-primary/25`}>
       {content}
     </Link>
   ) : (
