@@ -334,6 +334,7 @@ Daraus folgt für die Umsetzung:
 - Der Browser lädt sie erst nach ausdrücklicher Zustimmung direkt vom Anbieter. Der Hinweis nennt Quelle, Größe, die ungeklärte Lizenz und dass der Anbieter die IP-Adresse erfährt. Die App schreibt nirgends „MIT“ an die Modelle.
 - Vor dem Laden bestätigt die Person: „Ich habe den Lizenzhinweis gelesen und lade das Modell selbst herunter.“ Ohne Bestätigung beginnt kein Download.
 - Das Modul ist standardmäßig aus, derselbe Hinweis erscheint beim Einschalten.
+- Zusätzlich gibt es je Modell einen Schalter für Server und Band, beide standardmäßig aus (nachträglich gewünscht, 31. Dezember 2026).
 - „Spuren hochladen“ funktioniert ganz ohne diese Modelle.
 
 **Aufbewahrung im Browser:**

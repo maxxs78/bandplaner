@@ -39,6 +39,10 @@ export default async function AdminPage() {
       initialQuotaGb={settings.bandStorageQuotaGb}
       quotaRange={{ min: MIN_BAND_STORAGE_QUOTA_GB, max: MAX_BAND_STORAGE_QUOTA_GB }}
       initialApp={{ pwaEnabled: settings.pwaEnabled, pushEnabled: settings.pushEnabled }}
+      initialModels={{
+        stemModel4Enabled: settings.stemModel4Enabled,
+        stemModel6Enabled: settings.stemModel6Enabled,
+      }}
       soundPack={soundPack}
       users={users.map((u) => ({
         id: u.id,

@@ -5,10 +5,10 @@ import { getTranslations } from "next-intl/server";
 import { StemSeparation } from "@/components/stems/stem-separation";
 import { requireMembership } from "@/lib/access";
 import { canDownloadStems, canManageStems } from "@/lib/band-permissions";
-import { getEnabledFeatures } from "@/lib/features";
 import { isPlayableAudio } from "@/lib/media";
 import { prisma } from "@/lib/prisma";
 import { practiceHref } from "@/lib/score/files";
+import { getBandStemModels } from "@/lib/stem-model-access";
 
 /** Trennt eine Audiodatei im Browser in Einzelspuren. */
 export default async function StemSeparationPage({
@@ -19,7 +19,8 @@ export default async function StemSeparationPage({
   const { bandId, songId, fileId } = await params;
   const { membership, perms } = await requireMembership(bandId);
   const songHref = `/bands/${bandId}/songs/${songId}`;
-  if (!getEnabledFeatures(membership.band).stems || !canManageStems(perms)) redirect(songHref);
+  const models = await getBandStemModels(membership.band);
+  if (models.length === 0 || !canManageStems(perms)) redirect(songHref);
 
   const file = await prisma.songFile.findFirst({
     where: { id: fileId, songId, song: { bandId }, visibility: "BAND" },
@@ -45,6 +46,7 @@ export default async function StemSeparationPage({
       </div>
       <StemSeparation
         key={file.id}
+        models={models}
         bandId={bandId}
         fileId={file.id}
         title={title}

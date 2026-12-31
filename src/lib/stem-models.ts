@@ -22,6 +22,34 @@ type StemModel = {
 export const STEM_MODEL_IDS = ["htdemucs", "htdemucs_6s"] as const;
 export type StemModelId = (typeof STEM_MODEL_IDS)[number];
 
+/** Schalter je Modell, gleichnamig in den Einstellungen von Server und Band. */
+export const STEM_MODEL_FIELDS = {
+  htdemucs: "stemModel4Enabled",
+  htdemucs_6s: "stemModel6Enabled",
+} as const satisfies Record<StemModelId, string>;
+export type StemModelFlags = Record<(typeof STEM_MODEL_FIELDS)[StemModelId], boolean>;
+
+export function enabledStemModels(flags: StemModelFlags): StemModelId[] {
+  return STEM_MODEL_IDS.filter((id) => flags[STEM_MODEL_FIELDS[id]]);
+}
+
+/** Feld im Formular, mit dem der Lizenzhinweis beim Einschalten bestaetigt wird. */
+export const confirmField = (field: keyof StemModelFlags) => `${field}Confirmed` as const;
+
+/** Wird ein Modell neu eingeschaltet, muss sein Lizenzhinweis bestaetigt sein. */
+export function licensesConfirmed(before: StemModelFlags, after: Partial<StemModelFlags>, formData: FormData) {
+  return Object.values(STEM_MODEL_FIELDS).every(
+    (field) => !after[field] || before[field] || formData.get(confirmField(field)) === "on"
+  );
+}
+
+export function stemModelFlagsFrom(formData: FormData): StemModelFlags {
+  return {
+    stemModel4Enabled: formData.get("stemModel4Enabled") === "on",
+    stemModel6Enabled: formData.get("stemModel6Enabled") === "on",
+  };
+}
+
 export const STEM_MODELS: Record<StemModelId, StemModel> = {
   htdemucs: {
     page: "https://huggingface.co/monteslu/htdemucs-web-onnx",

@@ -4,12 +4,14 @@ import { useActionState, useRef, useState, startTransition } from "react";
 import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SoundPackCard } from "@/components/admin/sound-pack-card";
+import { StemModelToggles } from "@/components/stems/stem-model-toggles";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FieldError, Input, Label } from "@/components/ui/input";
 import { ToggleRow } from "@/components/ui/toggle-row";
 import type { AdminFormState } from "@/app/(app)/admin/actions";
 import type { SoundPackStatus } from "@/lib/sound-pack";
+import type { StemModelFlags } from "@/lib/stem-models";
 
 type Policy = "ALL" | "SELECTED" | "ADMINS_ONLY";
 
@@ -48,6 +50,7 @@ export function ServerAdminForm({
   initialQuotaGb,
   quotaRange,
   initialApp,
+  initialModels,
   soundPack,
   users,
 }: {
@@ -56,21 +59,25 @@ export function ServerAdminForm({
   initialQuotaGb: number;
   quotaRange: { min: number; max: number };
   initialApp: AppSwitches;
+  initialModels: StemModelFlags;
   soundPack: SoundPackStatus;
   users: AdminUserRow[];
 }) {
   const t = useTranslations("admin");
+  const tModels = useTranslations("stems.modelSwitches");
 
   const [policy, setPolicy] = useState<Policy>(initialPolicy);
   // Als Text, damit das Feld beim Tippen auch leer sein darf.
   const [quotaGb, setQuotaGb] = useState(String(initialQuotaGb));
   const [app, setApp] = useState<AppSwitches>(initialApp);
+  const [models, setModels] = useState<StemModelFlags>(initialModels);
   const [permissions, setPermissions] = useState<Permissions>(() => toPermissions(users));
   // Zuletzt erfolgreich gespeicherter Stand - Grundlage fuer "ungespeicherte Aenderungen".
   const [saved, setSaved] = useState({
     policy: initialPolicy,
     quotaGb: String(initialQuotaGb),
     app: initialApp,
+    models: initialModels,
     permissions: toPermissions(users),
   });
   const submitted = useRef(saved);
@@ -89,6 +96,8 @@ export function ServerAdminForm({
     quotaGb !== saved.quotaGb ||
     app.pwaEnabled !== saved.app.pwaEnabled ||
     app.pushEnabled !== saved.app.pushEnabled ||
+    models.stemModel4Enabled !== saved.models.stemModel4Enabled ||
+    models.stemModel6Enabled !== saved.models.stemModel6Enabled ||
     users.some(
       (u) =>
         permissions[u.id]?.isServerAdmin !== saved.permissions[u.id]?.isServerAdmin ||
@@ -102,7 +111,7 @@ export function ServerAdminForm({
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    submitted.current = { policy, quotaGb, app, permissions };
+    submitted.current = { policy, quotaGb, app, models, permissions };
     startTransition(() => {
       formAction(formData);
     });
@@ -168,6 +177,14 @@ export function ServerAdminForm({
       </section>
 
       <SoundPackCard initial={soundPack} />
+
+      <section>
+        <h2 className="text-lg font-semibold text-foreground">{tModels("title")}</h2>
+        <p className="mt-1 text-sm text-muted">{tModels("serverHint")}</p>
+        <Card className="mt-4 space-y-3">
+          <StemModelToggles flags={models} saved={saved.models} onChange={setModels} />
+        </Card>
+      </section>
 
       <section>
         <h2 className="text-lg font-semibold text-foreground">{t("app.title")}</h2>

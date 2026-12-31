@@ -35,6 +35,7 @@ type Result = { model: StemModelId; song: AudioBuffer; tracks: SeparatedTrack[] 
 
 /** Trennseite: Modell waehlen, auf dem eigenen Geraet trennen, vorhoeren, fuer die Band speichern. */
 export function StemSeparation({
+  models,
   bandId,
   fileId,
   title,
@@ -43,6 +44,8 @@ export function StemSeparation({
   existing,
   canDownload,
 }: {
+  /** Fuer die Band freigegebene Modelle, mindestens eines. */
+  models: StemModelId[];
   bandId: string;
   fileId: string;
   title: string;
@@ -57,7 +60,7 @@ export function StemSeparation({
   const format = useFormatter();
   const [gpu, setGpu] = useState<GpuSupport | null>(null);
   const [stored, setStored] = useState<StemModelId[]>([]);
-  const [model, setModel] = useState<StemModelId>("htdemucs");
+  const [model, setModel] = useState<StemModelId>(models[0]);
   const [accepted, setAccepted] = useState(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,16 +71,19 @@ export function StemSeparation({
   useEffect(() => {
     let current = true;
     void checkGpu().then(async (support) => {
-      const models = typeof support === "object" ? await storedStemModels().catch(() => []) : [];
+      const inBrowser = typeof support === "object" ? await storedStemModels().catch(() => []) : [];
       if (!current) return;
-      setStored(models);
-      if (typeof support === "object" && !support.f16) setModel("htdemucs_6s");
+      setStored(inBrowser);
+      if (typeof support === "object" && !support.f16) {
+        setModel((id) => (STEM_MODELS[id].needsF16 ? (models.find((m) => !STEM_MODELS[m].needsF16) ?? id) : id));
+      }
       setGpu(support);
     });
     return () => {
       current = false;
       abortRef.current?.abort();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur einmal beim Oeffnen
   }, []);
 
   useEffect(() => {
@@ -170,7 +176,10 @@ export function StemSeparation({
   }
 
   const needsDownload = !stored.includes(model);
-  const usable = (id: StemModelId) => gpu.f16 || !STEM_MODELS[id].needsF16;
+  const supported = (id: StemModelId) => gpu.f16 || !STEM_MODELS[id].needsF16;
+  const usable = (id: StemModelId) => models.includes(id) && supported(id);
+  // Gesperrte Modelle nur, solange sie im Browser liegen: zum Loeschen.
+  const listed = STEM_MODEL_IDS.filter((id) => models.includes(id) || stored.includes(id));
 
   return (
     <Card className="space-y-4">
@@ -179,7 +188,7 @@ export function StemSeparation({
 
       <fieldset disabled={busy} className="space-y-2">
         <legend className="mb-1 text-sm font-medium text-foreground">{t("model")}</legend>
-        {STEM_MODEL_IDS.map((id) => (
+        {listed.map((id) => (
           <div key={id} className="flex items-start gap-3 rounded-lg border border-border p-3">
             <input
               type="radio"
@@ -198,9 +207,11 @@ export function StemSeparation({
               <span className="font-medium text-foreground">{t(`models.${id}.label`)}</span>
               <span className="block text-xs text-muted">{t(`models.${id}.description`)}</span>
               <span className="block text-xs text-muted">
-                {usable(id)
-                  ? t(stored.includes(id) ? "stored" : "notStored", { size: megabytes(modelSize(id)) })
-                  : t("needsF16")}
+                {!models.includes(id)
+                  ? t("notAllowed")
+                  : supported(id)
+                    ? t(stored.includes(id) ? "stored" : "notStored", { size: megabytes(modelSize(id)) })
+                    : t("needsF16")}
               </span>
             </label>
             {stored.includes(id) && (

@@ -11,6 +11,7 @@ import { LineupRolesForm } from "@/components/lineup-roles-form";
 import { MemberPermissionsForm } from "@/components/member-permissions-form";
 import { DEFAULT_GUEST_PERMISSIONS, parseMemberPermissions, type PermissionArea } from "@/lib/band-permissions";
 import { getEnabledFeatures } from "@/lib/features";
+import { getServerStemModels } from "@/lib/stem-model-access";
 import {
   updateBandFeaturesAction,
   updateBandSettingsAction,
@@ -54,6 +55,7 @@ export default async function BandSettingsPage({
     ...(features.equipment ? [] : (["equipment"] as const)),
     ...(features.locations ? [] : (["locations"] as const)),
   ];
+  const allowedStemModels = await getServerStemModels();
 
   return (
     <div className="mx-auto max-w-lg space-y-8">
@@ -62,7 +64,7 @@ export default async function BandSettingsPage({
         <p className="mt-1 text-sm text-muted">{t("hint")}</p>
         <Card className="mt-4">
           <FeatureTogglesForm
-            key={`${membership.band.equipmentEnabled}-${membership.band.packlistsEnabled}-${membership.band.financeEnabled}-${membership.band.financeSettlementMode}-${membership.band.communicationEnabled}-${membership.band.mediaPlayerEnabled}-${membership.band.keyDetectionEnabled}-${membership.band.stemsEnabled}-${membership.band.locationsEnabled}-${membership.band.rehearsalTrackingEnabled}-${membership.band.metronomeEnabled}-${membership.band.chatEnabled}-${membership.band.datePollsEnabled}`}
+            key={`${membership.band.equipmentEnabled}-${membership.band.packlistsEnabled}-${membership.band.financeEnabled}-${membership.band.financeSettlementMode}-${membership.band.communicationEnabled}-${membership.band.mediaPlayerEnabled}-${membership.band.keyDetectionEnabled}-${membership.band.stemsEnabled}-${membership.band.stemModel4Enabled}-${membership.band.stemModel6Enabled}-${allowedStemModels.join()}-${membership.band.locationsEnabled}-${membership.band.rehearsalTrackingEnabled}-${membership.band.metronomeEnabled}-${membership.band.chatEnabled}-${membership.band.datePollsEnabled}`}
             action={updateBandFeaturesAction.bind(null, bandId)}
             initialEquipmentEnabled={membership.band.equipmentEnabled}
             initialPacklistsEnabled={membership.band.packlistsEnabled}
@@ -72,6 +74,11 @@ export default async function BandSettingsPage({
             initialMediaPlayerEnabled={membership.band.mediaPlayerEnabled}
             initialKeyDetectionEnabled={membership.band.keyDetectionEnabled}
             initialStemsEnabled={membership.band.stemsEnabled}
+            initialStemModels={{
+              stemModel4Enabled: membership.band.stemModel4Enabled,
+              stemModel6Enabled: membership.band.stemModel6Enabled,
+            }}
+            allowedStemModels={allowedStemModels}
             initialLocationsEnabled={membership.band.locationsEnabled}
             initialRehearsalTrackingEnabled={membership.band.rehearsalTrackingEnabled}
             initialMetronomeEnabled={membership.band.metronomeEnabled}

@@ -2137,6 +2137,8 @@
         "FAILURE": "Échoué"
       },
       "settings": {
+        "stemModel4Enabled": "Modèle d'IA à quatre pistes",
+        "stemModel6Enabled": "Modèle d'IA à six pistes",
         "bandCreationPolicy": "Création de groupes",
         "bandStorageQuotaGb": "Espace de stockage par groupe",
         "pwaEnabled": "Installation comme application",
@@ -2349,6 +2351,22 @@
     }
   },
   "stems": {
+    "modelSwitches": {
+      "confirm": {
+        "htdemucs": "Je confirme : la licence de ce modèle est incertaine. Rien ne garantit qu'un usage commercial soit autorisé.",
+        "htdemucs_6s": "Je confirme : ce modèle n'est probablement pas sous licence pour un usage commercial. Il ne sera utilisé qu'à des fins non commerciales."
+      },
+      "confirmMissing": "Confirme la note de licence de chaque modèle que tu actives.",
+      "title": "Modèles d'IA à licence restreinte",
+      "serverHint": "Modèles servant à séparer les enregistrements en pistes. Les groupes ne peuvent utiliser, dans leurs réglages, que ce qui est activé ici. Les pistes téléversées ou déjà séparées ne sont pas concernées.",
+      "bandHint": "Ce que vous pouvez utiliser pour séparer des enregistrements. Sans modèle, vous pouvez toujours téléverser des pistes et vous entraîner avec.",
+      "license": {
+        "htdemucs": "Licence incertaine.",
+        "htdemucs_6s": "Licence incertaine, usage commercial probablement exclu. Cela peut aussi concerner les concerts payés."
+      },
+      "locked": "Non autorisé par l'admin du serveur.",
+      "source": "Source : {name}"
+    },
     "badge": "{count, plural, one {# piste séparée} other {# pistes séparées}}",
     "badgeOpen": "{count, plural, one {# piste séparée} other {# pistes séparées}} – ouvrir en mode entraînement",
     "roles": {
@@ -2396,6 +2414,7 @@
       "cancel": "Annuler"
     },
     "errors": {
+      "modelDisabled": "Ce modèle n'est plus autorisé pour votre groupe. Les pistes n'ont pas été enregistrées.",
       "noPermission": "Il te faut le droit « Séparer les pistes ».",
       "fileNotFound": "Le fichier audio est introuvable.",
       "privateFile": "Un fichier privé ne peut pas avoir de pistes séparées.",
@@ -2431,6 +2450,7 @@
       "failed": "L'enregistrement a échoué."
     },
     "separate": {
+      "notAllowed": "Non autorisé pour ce groupe.",
       "title": "Séparer en pistes",
       "checking": "Vérification de la carte graphique…",
       "insecure": "La séparation nécessite une connexion sécurisée (https). À cette adresse, le navigateur ne donne pas accès à la carte graphique.",

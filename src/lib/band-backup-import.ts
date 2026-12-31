@@ -305,6 +305,8 @@ async function createBandFromManifest(
       mediaPlayerEnabled: band.mediaPlayerEnabled,
       keyDetectionEnabled: band.keyDetectionEnabled,
       stemsEnabled: band.stemsEnabled ?? false,
+      stemModel4Enabled: band.stemModel4Enabled ?? false,
+      stemModel6Enabled: band.stemModel6Enabled ?? false,
       financeSettlementMode: band.financeSettlementMode as FinanceSettlementMode,
       defaultGuestAccessDays: band.defaultGuestAccessDays,
       publicFileLinksEnabled: band.publicFileLinksEnabled,

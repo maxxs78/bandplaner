@@ -178,6 +178,8 @@ export async function buildBandBackupArchive(
       mediaPlayerEnabled: band.mediaPlayerEnabled,
       keyDetectionEnabled: band.keyDetectionEnabled,
       stemsEnabled: band.stemsEnabled,
+      stemModel4Enabled: band.stemModel4Enabled,
+      stemModel6Enabled: band.stemModel6Enabled,
       financeSettlementMode: band.financeSettlementMode,
       defaultGuestAccessDays: band.defaultGuestAccessDays,
       publicFileLinksEnabled: band.publicFileLinksEnabled,

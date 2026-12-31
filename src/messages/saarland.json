@@ -2137,6 +2137,8 @@
         "FAILURE": "Schiefgang"
       },
       "settings": {
+        "stemModel4Enabled": "KI-Modell mit vier Spure",
+        "stemModel6Enabled": "KI-Modell mit sechs Spure",
         "bandCreationPolicy": "Bands aalege",
         "bandStorageQuotaGb": "Speicherplatz pro Band",
         "pwaEnabled": "Installation als App",
@@ -2349,6 +2351,22 @@
     }
   },
   "stems": {
+    "modelSwitches": {
+      "confirm": {
+        "htdemucs": "Ich bestätich: Die Lizenz vun dem Modell is nit klar. Ob mer's kommerziell benutze derf, is nit sicher.",
+        "htdemucs_6s": "Ich bestätich: Das Modell is wahrscheinlich nit fer kommerziell Nutzung lizenziert. Es werd nur nit kommerziell benutzt."
+      },
+      "confirmMissing": "Bestätich bitte de Lizenzhinweis zu jedem Modell, wo de aanschaltscht.",
+      "title": "KI-Modelle mit eingeschränkter Lizenz",
+      "serverHint": "Modelle, wo Uffnahme in einzelne Spure trenne. Nur was do aangeschalt is, kenne die Bands in ihre Einstellunge benutze. Hochgeladene unn schunn getrennte Spure sinn devun nit betroff.",
+      "bandHint": "Mit was ihr Uffnahme trenne derfe. Ohne Modell kennt ihr weiter Spure hochlade unn demit iebe.",
+      "license": {
+        "htdemucs": "Lizenz nit klar.",
+        "htdemucs_6s": "Lizenz nit klar, kommerziell Nutzung wahrscheinlich ausgeschloss. Das kann aach bezahlte Ufftritte betreffe."
+      },
+      "locked": "Vum Server-Admin nit freigebb.",
+      "source": "Quell: {name}"
+    },
     "badge": "{count, plural, one {# getrennti Spur} other {# getrennte Spure}}",
     "badgeOpen": "{count, plural, one {# getrennti Spur} other {# getrennte Spure}} – im Ibbungsmodus uffmache",
     "roles": {
@@ -2396,6 +2414,7 @@
       "cancel": "Abbreche"
     },
     "errors": {
+      "modelDisabled": "Das Modell is fer eier Band nimmeh freigebb. Die Spure sinn nit gespeichert wor.",
       "noPermission": "Dodefer fehlt dir es Recht „Spure trenne“.",
       "fileNotFound": "Die Audiodatei is nit gefunn worr.",
       "privateFile": "E privati Datei kann kä getrennte Spure hann.",
@@ -2431,6 +2450,7 @@
       "failed": "Es Speichere hat nit geklappt."
     },
     "separate": {
+      "notAllowed": "Fer die Band nit freigebb.",
       "title": "In Spure trenne",
       "checking": "Grafikkaart werd gepriift…",
       "insecure": "Trenne geht nur iwwer e sicheri Verbindung (https). Iwwer die Adress gebbt de Browser die Grafikkaart nit frei.",

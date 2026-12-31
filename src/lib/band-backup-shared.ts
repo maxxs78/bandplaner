@@ -57,6 +57,8 @@ export interface BackupBand {
   keyDetectionEnabled: boolean;
   /** Fehlt in aelteren Backups. */
   stemsEnabled?: boolean;
+  stemModel4Enabled?: boolean;
+  stemModel6Enabled?: boolean;
   financeSettlementMode: string;
   defaultGuestAccessDays: number | null;
   publicFileLinksEnabled: boolean;

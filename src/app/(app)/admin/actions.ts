@@ -13,6 +13,7 @@ import {
 import { logServerEvent } from "@/lib/server-log";
 import { describeSettingsChange } from "@/lib/server-log-events";
 import { ensureVapidKeys } from "@/lib/push";
+import { licensesConfirmed, stemModelFlagsFrom } from "@/lib/stem-models";
 import {
   deleteSoundPack,
   getSoundPackStatus,
@@ -25,7 +26,7 @@ export type AdminFormState = { error?: string; success?: string } | undefined;
 
 /**
  * Speichert alle Einstellungen des Admin-Bereichs auf einmal: die Regel fuer
- * die Band-Erstellung, der Speicherplatz je Band, die App-Schalter und die Berechtigungen aller Konten. Das Formular schickt
+ * die Band-Erstellung, der Speicherplatz je Band, die KI-Modelle, die App-Schalter und die Berechtigungen aller Konten. Das Formular schickt
  * je Konto ein `userId`-Feld sowie die Checkboxen `isServerAdmin:<id>` und
  * `canCreateBands:<id>` (nur gesetzt, wenn angehakt).
  */
@@ -77,9 +78,13 @@ export async function saveServerAdminSettingsAction(
   const app = {
     pwaEnabled: formData.get("pwaEnabled") === "on",
     pushEnabled: formData.get("pushEnabled") === "on",
+    ...stemModelFlagsFrom(formData),
   };
 
   const previousSettings = await getServerSettings();
+  if (!licensesConfirmed(previousSettings, app, formData)) {
+    return { error: (await getTranslations("stems.modelSwitches"))("confirmMissing") };
+  }
 
   await prisma.$transaction([
     prisma.serverSettings.upsert({

@@ -75,6 +75,8 @@ export const LOGGED_SETTINGS = [
   "pushEnabled",
   "updateCheckEnabled",
   "highSoundPack",
+  "stemModel4Enabled",
+  "stemModel6Enabled",
 ] as const;
 export type LoggedSetting = (typeof LOGGED_SETTINGS)[number];
 export type LoggedSettings = Partial<Record<LoggedSetting, string | boolean | number>>;

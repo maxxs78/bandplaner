@@ -5,8 +5,9 @@ import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/input";
-import { ModelLicenseNote } from "@/components/stems/model-license-note";
+import { StemModelToggles } from "@/components/stems/stem-model-toggles";
 import { ToggleRow } from "@/components/ui/toggle-row";
+import type { StemModelFlags, StemModelId } from "@/lib/stem-models";
 import type { FormState } from "@/app/(app)/bands/[bandId]/settings/actions";
 
 export function FeatureTogglesForm({
@@ -19,6 +20,8 @@ export function FeatureTogglesForm({
   initialMediaPlayerEnabled,
   initialKeyDetectionEnabled,
   initialStemsEnabled,
+  initialStemModels,
+  allowedStemModels,
   initialLocationsEnabled,
   initialRehearsalTrackingEnabled,
   initialMetronomeEnabled,
@@ -34,6 +37,9 @@ export function FeatureTogglesForm({
   initialMediaPlayerEnabled: boolean;
   initialKeyDetectionEnabled: boolean;
   initialStemsEnabled: boolean;
+  initialStemModels: StemModelFlags;
+  /** Vom Server-Admin freigegebene Modelle zum Trennen. */
+  allowedStemModels: StemModelId[];
   initialLocationsEnabled: boolean;
   initialRehearsalTrackingEnabled: boolean;
   initialMetronomeEnabled: boolean;
@@ -49,12 +55,14 @@ export function FeatureTogglesForm({
   const [mediaPlayerEnabled, setMediaPlayerEnabled] = useState(initialMediaPlayerEnabled);
   const [keyDetectionEnabled, setKeyDetectionEnabled] = useState(initialKeyDetectionEnabled);
   const [stemsEnabled, setStemsEnabled] = useState(initialStemsEnabled);
+  const [stemModels, setStemModels] = useState(initialStemModels);
   const [locationsEnabled, setLocationsEnabled] = useState(initialLocationsEnabled);
   const [rehearsalTrackingEnabled, setRehearsalTrackingEnabled] = useState(initialRehearsalTrackingEnabled);
   const [metronomeEnabled, setMetronomeEnabled] = useState(initialMetronomeEnabled);
   const [chatEnabled, setChatEnabled] = useState(initialChatEnabled);
   const [datePollsEnabled, setDatePollsEnabled] = useState(initialDatePollsEnabled);
   const t = useTranslations("bandSettings");
+  const tModels = useTranslations("stems.modelSwitches");
 
   const settlementModes = [
     {
@@ -156,9 +164,18 @@ export function FeatureTogglesForm({
             onChange={setStemsEnabled}
           />
           {stemsEnabled && (
-            <p className="px-3 text-xs text-muted">
-              <ModelLicenseNote />
-            </p>
+            <div className="ml-6 space-y-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">{tModels("title")}</p>
+                <p className="mt-0.5 text-xs text-muted">{tModels("bandHint")}</p>
+              </div>
+              <StemModelToggles
+                flags={stemModels}
+                saved={initialStemModels}
+                allowed={allowedStemModels}
+                onChange={setStemModels}
+              />
+            </div>
           )}
         </div>
       )}

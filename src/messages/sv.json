@@ -2137,6 +2137,8 @@
         "FAILURE": "Misslyckades"
       },
       "settings": {
+        "stemModel4Enabled": "AI-modell med fyra spår",
+        "stemModel6Enabled": "AI-modell med sex spår",
         "bandCreationPolicy": "Skapa band",
         "bandStorageQuotaGb": "Lagringsutrymme per band",
         "pwaEnabled": "Installation som app",
@@ -2349,6 +2351,22 @@
     }
   },
   "stems": {
+    "modelSwitches": {
+      "confirm": {
+        "htdemucs": "Jag bekräftar: Licensen för den här modellen är oklar. Det är inte säkert att den får användas kommersiellt.",
+        "htdemucs_6s": "Jag bekräftar: Den här modellen är troligen inte licensierad för kommersiell användning. Den används bara icke-kommersiellt."
+      },
+      "confirmMissing": "Bekräfta licensinformationen för varje modell du slår på.",
+      "title": "AI-modeller med begränsad licens",
+      "serverHint": "Modeller som delar upp inspelningar i spår. Band kan bara använda det som är påslaget här, i sina egna inställningar. Uppladdade och redan uppdelade spår påverkas inte.",
+      "bandHint": "Vad ni får använda för att dela upp inspelningar. Utan modell kan ni fortfarande ladda upp spår och öva med dem.",
+      "license": {
+        "htdemucs": "Oklar licens.",
+        "htdemucs_6s": "Oklar licens, kommersiell användning troligen utesluten. Det kan även gälla betalda spelningar."
+      },
+      "locked": "Inte tillåten av serveradministratören.",
+      "source": "Källa: {name}"
+    },
     "badge": "{count, plural, one {# separat spår} other {# separata spår}}",
     "badgeOpen": "{count, plural, one {# separat spår} other {# separata spår}} – öppna i övningsläget",
     "roles": {
@@ -2396,6 +2414,7 @@
       "cancel": "Avbryt"
     },
     "errors": {
+      "modelDisabled": "Modellen är inte längre tillåten för ert band. Spåren sparades inte.",
       "noPermission": "Du behöver behörigheten ”Separera spår” för detta.",
       "fileNotFound": "Ljudfilen hittades inte.",
       "privateFile": "En privat fil kan inte ha separata spår.",
@@ -2431,6 +2450,7 @@
       "failed": "Det gick inte att spara."
     },
     "separate": {
+      "notAllowed": "Inte tillåten för det här bandet.",
       "title": "Dela upp i spår",
       "checking": "Grafikkortet kontrolleras…",
       "insecure": "Uppdelning fungerar bara över en säker anslutning (https). På den här adressen släpper webbläsaren inte fram till grafikkortet.",

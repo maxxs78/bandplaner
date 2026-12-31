@@ -231,6 +231,11 @@ model Band {
   /// regeln - Unterfunktion des Medienplayers. Gespeicherte Spuren bleiben beim
   /// Abschalten erhalten.
   stemsEnabled          Boolean               @default(false)
+  /// KI-Modelle zum Trennen (vier bzw. sechs Spuren), deren Lizenz ungeklaert ist
+  /// oder kommerzielle Nutzung vermutlich ausschliesst. Greifen nur, wenn auch der
+  /// Server sie freigibt (ServerSettings), siehe src/lib/stem-model-access.ts.
+  stemModel4Enabled     Boolean               @default(false)
+  stemModel6Enabled     Boolean               @default(false)
   /// Abrechnungsmodus fuer das Finanzmodul: NO_BALANCE = kein Bandkonto, Zu-/Abfluesse
   /// muessen immer zu 100% auf Mitglieder verteilt werden (durchgesetzt in
   /// finance/actions.ts). BAND_BALANCE = die Band darf ein eigenes Kapital halten,
@@ -1416,6 +1421,9 @@ model ServerSettings {
   bandCreationPolicy BandCreationPolicy @default(ALL)
   /// Speicherplatz je Band in GB (Band- und Songdateien zusammen).
   bandStorageQuotaGb Int                @default(2)
+  /// KI-Modelle mit eingeschraenkter Lizenz, die Bands ueberhaupt einschalten duerfen.
+  stemModel4Enabled  Boolean            @default(false)
+  stemModel6Enabled  Boolean            @default(false)
   /// Update-Pruefung (Admin -> Updates): automatisch beim Oeffnen des
   /// Admin-Bereichs bei GitHub nach neuen Releases fragen (hoechstens alle 12 h).
   /// Es werden keine Daten uebertragen, nur die oeffentliche Release-Liste gelesen.

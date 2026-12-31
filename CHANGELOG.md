@@ -65,6 +65,10 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
   empty stems, download stems and mixes, then save them for the band. The AI model
   (Demucs, 126 or 285 MB) is not part of Bandplaner: after a license note, the browser
   loads it directly from Hugging Face, checks it against a fixed checksum and keeps it.
+- **AI models with restricted licenses** – the models for splitting recordings are off by
+  default. A server admin allows the four-stem and six-stem model separately, then each
+  band switches on what it wants to use. Both have to confirm the license note, for
+  example that commercial use is probably excluded. Uploading stems works without them.
 - **Drums instead of the click** – if a song has a score file with a drum track, the
   metronome on the song page and the stage display can play it: *drums with click where
   the drums pause*, *drums only* or *both*, with its own volume. It follows the song's

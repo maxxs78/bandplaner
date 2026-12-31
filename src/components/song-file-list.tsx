@@ -61,6 +61,7 @@ export function SongFileList({
   stems = null,
   stemsEnabled = false,
   canManageStems = false,
+  canSeparate = false,
 }: {
   bandId: string;
   songId: string;
@@ -79,6 +80,8 @@ export function SongFileList({
   stemsEnabled?: boolean;
   /** Recht "Spuren trennen" bei eingeschalteter Mehrspur. */
   canManageStems?: boolean;
+  /** Mindestens ein Modell zum Trennen ist freigegeben. */
+  canSeparate?: boolean;
 }) {
   const t = useTranslations("songs.fileList");
   const tUpload = useTranslations("songs.fileUpload");
@@ -222,7 +225,7 @@ export function SongFileList({
                 src={`/api/song-files/${file.id}`}
                 filename={file.filename}
                 practiceHref={practiceHref(bandId, songId, file.id)}
-                separateHref={canManageOwnStems ? `/bands/${bandId}/songs/${songId}/stems/${file.id}` : undefined}
+                separateHref={canManageOwnStems && canSeparate ? `/bands/${bandId}/songs/${songId}/stems/${file.id}` : undefined}
               />
             </div>
           )}

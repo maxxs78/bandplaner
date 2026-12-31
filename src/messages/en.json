@@ -2137,6 +2137,8 @@
         "FAILURE": "Failed"
       },
       "settings": {
+        "stemModel4Enabled": "AI model with four stems",
+        "stemModel6Enabled": "AI model with six stems",
         "bandCreationPolicy": "Creating bands",
         "bandStorageQuotaGb": "Storage per band",
         "pwaEnabled": "Installation as an app",
@@ -2349,6 +2351,22 @@
     }
   },
   "stems": {
+    "modelSwitches": {
+      "confirm": {
+        "htdemucs": "I confirm: the license of this model is unclear. There is no assurance that it may be used commercially.",
+        "htdemucs_6s": "I confirm: this model is probably not licensed for commercial use. It will only be used non-commercially."
+      },
+      "confirmMissing": "Please confirm the license note for each model you switch on.",
+      "title": "AI models with restricted licenses",
+      "serverHint": "Models for splitting recordings into stems. Bands can only use what is switched on here, in their own settings. Uploaded stems and stems that have already been separated are not affected.",
+      "bandHint": "What you may use to split recordings. Without a model you can still upload stems and practise with them.",
+      "license": {
+        "htdemucs": "License unclear.",
+        "htdemucs_6s": "License unclear, commercial use probably excluded. This may also apply to paid gigs."
+      },
+      "locked": "Not allowed by the server admin.",
+      "source": "Source: {name}"
+    },
     "badge": "{count, plural, one {# separate stem} other {# separate stems}}",
     "badgeOpen": "{count, plural, one {# separate stem} other {# separate stems}} – open in practice mode",
     "roles": {
@@ -2396,6 +2414,7 @@
       "cancel": "Cancel"
     },
     "errors": {
+      "modelDisabled": "This model is no longer allowed for your band. The stems were not saved.",
       "noPermission": "You need the “Separate stems” permission for this.",
       "fileNotFound": "The audio file was not found.",
       "privateFile": "A private file can't have separate stems.",
@@ -2431,6 +2450,7 @@
       "failed": "Saving failed."
     },
     "separate": {
+      "notAllowed": "Not allowed for this band.",
       "title": "Separate into stems",
       "checking": "Checking the graphics card…",
       "insecure": "Separating only works over a secure connection (https). At this address the browser does not allow access to the graphics card.",

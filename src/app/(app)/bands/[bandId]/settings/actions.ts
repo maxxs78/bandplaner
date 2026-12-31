@@ -14,6 +14,8 @@ import {
   type MemberPermissions,
   type PermissionLevel,
 } from "@/lib/band-permissions";
+import { getServerStemModels } from "@/lib/stem-model-access";
+import { licensesConfirmed, STEM_MODEL_FIELDS, stemModelFlagsFrom } from "@/lib/stem-models";
 import { toStemRole } from "@/lib/stem-roles";
 import { revalidatePath } from "next/cache";
 
@@ -55,9 +57,21 @@ export async function updateBandFeaturesAction(
     }
   }
 
+  // Nicht angezeigte oder vom Server gesperrte Schalter behalten ihren Wert.
+  const submittedModels = stemModelFlagsFrom(formData);
+  const stemModels = Object.fromEntries(
+    mediaPlayerEnabled && stemsEnabled
+      ? (await getServerStemModels()).map((id) => [STEM_MODEL_FIELDS[id], submittedModels[STEM_MODEL_FIELDS[id]]])
+      : []
+  );
+  if (!licensesConfirmed(membership.band, stemModels, formData)) {
+    return { error: (await getTranslations("stems.modelSwitches"))("confirmMissing") };
+  }
+
   await prisma.band.update({
     where: { id: bandId },
     data: {
+      ...stemModels,
       equipmentEnabled,
       packlistsEnabled,
       financeEnabled,

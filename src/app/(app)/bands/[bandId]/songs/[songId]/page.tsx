@@ -40,6 +40,7 @@ import { syncedRecordingNames, syncPartners, visibleSync } from "@/lib/score/syn
 import { canSeeSongFile } from "@/lib/song-file-access";
 import { parseCues } from "@/lib/setlist-cues";
 import { getEnabledFeatures } from "@/lib/features";
+import { getBandStemModels } from "@/lib/stem-model-access";
 import { filesWithEmbeddedAudio } from "@/lib/score/embedded-audio";
 import { getSongRehearsalHistory } from "@/lib/rehearsal-songs";
 import { equipmentVisibleInBand } from "@/lib/equipment-visibility";
@@ -107,6 +108,7 @@ export default async function SongDetailPage({
     filename: song.stemSet.songFile.filename,
     count: song.stemSet._count.stems,
   };
+  const stemModels = await getBandStemModels(membership.band);
   const showStems = features.stems && song.stemSet && canSeeSongFile(membership, song.stemSet.songFile) ? stems : null;
 
   const canDeleteSong = isAdmin && (song.status === "PROPOSED" || song.status === "ARCHIVED");
@@ -379,6 +381,7 @@ export default async function SongDetailPage({
             stems={stems}
             stemsEnabled={features.stems}
             canManageStems={features.stems && canManageStems(perms)}
+            canSeparate={stemModels.length > 0}
             canManageSong={canEditSong}
           />
         </div>
