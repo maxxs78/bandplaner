@@ -20,6 +20,7 @@ import {
 import { PracticeShell, type PracticeSong } from "@/components/practice/practice-shell";
 import { StemDownload } from "@/components/practice/stem-download";
 import { Waveform } from "@/components/practice/waveform";
+import { useWakeLock } from "@/components/use-wake-lock";
 import { playClick } from "@/lib/click";
 import { SOUNDTOUCH_DELAY_SEC } from "@/lib/score/pitch-shifter";
 import { countInBefore, gridTimeline, type BarGrid } from "@/lib/score/sync";
@@ -596,7 +597,8 @@ export function AudioPractice({
   const togglePlay = useCallback(async () => {
     const context = contextRef.current;
     if (!context || status !== "ready") return;
-    if (context.state === "suspended") await context.resume();
+    // Auch "interrupted" (z. B. nach Anruf oder ausgeschaltetem Display).
+    if (context.state !== "running") await context.resume();
 
     if (playing) {
       pauseAt(currentPosition());
@@ -615,6 +617,8 @@ export function AudioPractice({
     countInEnabled,
     startWithCountIn,
   ]);
+
+  useWakeLock(playing);
 
   // Metronom-Karte und Übungsmodus laufen nie gleichzeitig.
   useEffect(() => {

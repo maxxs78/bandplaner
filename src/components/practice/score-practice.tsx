@@ -20,8 +20,10 @@ import {
 import { PracticeShell, type PracticeSong } from "@/components/practice/practice-shell";
 import { RecordingList, type PracticeRecording } from "@/components/practice/recording-list";
 import { SyncEditor } from "@/components/practice/sync-editor";
+import { VideoFrame } from "@/components/practice/video-frame";
 import { Waveform } from "@/components/practice/waveform";
 import { Button } from "@/components/ui/button";
+import { useWakeLock } from "@/components/use-wake-lock";
 import { Label, Select } from "@/components/ui/input";
 import { createScoreEngine } from "@/lib/score/alphatab-engine";
 import { SOUND_PACKS } from "@/lib/score/alphatab-library";
@@ -198,6 +200,7 @@ export function ScorePractice({
   const [removing, startRemoving] = useTransition();
   const router = useRouter();
   const staircase = useStaircase();
+  useWakeLock(playing);
   // Wird aus der Wiedergabe heraus aufgerufen und braucht dann den aktuellen Stand.
   const passFinished = useRef(() => {});
   useEffect(() => {
@@ -481,6 +484,33 @@ export function ScorePractice({
   const currentTrack = info?.tracks[track];
   const pitchAvailable = source === "synth" || Boolean(engine?.canShiftAudio);
 
+  const timeline = (
+    <div className="flex items-center gap-3">
+      <span className="w-10 shrink-0 text-right text-xs tabular-nums">
+        {formatTime(position.timeMs)}
+      </span>
+      <input
+        type="range"
+        min={0}
+        max={position.endTick}
+        value={dragTick ?? position.tick}
+        disabled={!ready}
+        aria-label={t("position")}
+        aria-valuetext={`${formatTime(position.timeMs)} / ${formatTime(position.endMs)}`}
+        onChange={(e) => {
+          const tick = Number(e.target.value);
+          setDragTick(tick);
+          engine?.seek(tick);
+        }}
+        onPointerUp={() => setDragTick(null)}
+        onKeyUp={() => setDragTick(null)}
+        onBlur={() => setDragTick(null)}
+        className="min-w-0 flex-1 accent-primary"
+      />
+      <span className="w-10 shrink-0 text-xs tabular-nums">{formatTime(position.endMs)}</span>
+    </div>
+  );
+
   return (
     <PracticeShell
       song={song}
@@ -508,21 +538,33 @@ export function ScorePractice({
     >
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       {active && activeFile && (
-        <div className={clsx("shrink-0", activeFile.video ? "bg-black md:w-2/5 md:max-w-2xl" : "hidden", source === "synth" && "hidden")}>
-          {activeFile.video ? (
-            <video
-              key={`${active.id}-${active.take}`}
-              ref={setMedia}
-              src={activeFile.url}
-              preload="auto"
-              playsInline
-              aria-label={activeFile.filename}
-              className="mx-auto max-h-[30dvh] w-full object-contain md:h-full md:max-h-full"
-            />
-          ) : (
-            <audio key={`${active.id}-${active.take}`} ref={setMedia} src={activeFile.url} preload="auto" />
-          )}
-        </div>
+        activeFile.video ? (
+          <VideoFrame
+            playing={playing}
+            ready={ready}
+            canEnlarge={!syncing}
+            onPlayPause={() => engine?.playPause()}
+            timeline={timeline}
+            className={clsx("shrink-0 bg-black md:w-2/5 md:max-w-2xl", source === "synth" && "hidden")}
+          >
+            {(large) => (
+              <video
+                key={`${active.id}-${active.take}`}
+                ref={setMedia}
+                src={activeFile.url}
+                preload="auto"
+                playsInline
+                aria-label={activeFile.filename}
+                className={clsx(
+                  "object-contain",
+                  large ? "h-full w-full" : "mx-auto max-h-[30dvh] w-full md:h-full md:max-h-full"
+                )}
+              />
+            )}
+          </VideoFrame>
+        ) : (
+          <audio key={`${active.id}-${active.take}`} ref={setMedia} src={activeFile.url} preload="auto" className="hidden" />
+        )
       )}
       <div
         ref={scrollRef}
@@ -808,30 +850,7 @@ export function ScorePractice({
                   className="mb-1.5 h-14"
                 />
               )}
-              <div className="flex items-center gap-3">
-                <span className="w-10 shrink-0 text-right text-xs tabular-nums text-muted">
-                  {formatTime(position.timeMs)}
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={position.endTick}
-                  value={dragTick ?? position.tick}
-                  disabled={!ready}
-                  aria-label={t("position")}
-                  aria-valuetext={`${formatTime(position.timeMs)} / ${formatTime(position.endMs)}`}
-                  onChange={(e) => {
-                    const tick = Number(e.target.value);
-                    setDragTick(tick);
-                    engine?.seek(tick);
-                  }}
-                  onPointerUp={() => setDragTick(null)}
-                  onKeyUp={() => setDragTick(null)}
-                  onBlur={() => setDragTick(null)}
-                  className="min-w-0 flex-1 accent-primary"
-                />
-                <span className="w-10 shrink-0 text-xs tabular-nums text-muted">{formatTime(position.endMs)}</span>
-              </div>
+              <div className="text-muted">{timeline}</div>
             </>
           }
           ready={ready}

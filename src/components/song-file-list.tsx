@@ -1,6 +1,7 @@
 import { FileAudio, FileMusic, FileText, FileVideo, Lock, Metronome, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SongAudioPlayer } from "@/components/song-audio-player";
+import { SongVideoPlayer } from "@/components/song-video-player";
 import { ScoreAudioBadge } from "@/components/score-audio-badge";
 import { ScoreLink } from "@/components/score-link";
 import { StemBadge } from "@/components/stems/stem-badge";
@@ -213,14 +214,7 @@ export function SongFileList({
             )}
           </div>
           {playerEnabled && isVideo && (
-            <video
-              controls
-              playsInline
-              preload="metadata"
-              src={`/api/song-files/${file.id}`}
-              aria-label={file.filename}
-              className="mt-2 max-h-80 w-full rounded-md bg-black"
-            />
+            <SongVideoPlayer src={`/api/song-files/${file.id}`} filename={file.filename} />
           )}
           {showPlayer && (
             <div className="mt-2">

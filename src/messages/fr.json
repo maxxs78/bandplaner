@@ -266,6 +266,8 @@
     "voicesHint": "Les voix des annonces sur scène sont aussi téléchargées par le navigateur directement chez le fournisseur, après un appui."
   },
   "practice": {
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter le plein écran",
     "file": "Fichier",
     "waveform": "Forme d'onde : cliquer pour aller à cet endroit, faire glisser pour délimiter une boucle",
     "back": "Retour",

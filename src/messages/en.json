@@ -266,6 +266,8 @@
     "voicesHint": "The voices for the stage announcements are also downloaded by the browser directly from the provider, only after a tap."
   },
   "practice": {
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
     "file": "File",
     "waveform": "Waveform: click to jump there, drag to mark a loop",
     "back": "Back",

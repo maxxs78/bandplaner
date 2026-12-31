@@ -266,6 +266,8 @@
     "voicesHint": "Aach die Stimme fer die Ansaache uff de Bühn laad de Browser erscht noh em Tipp direkt vum Aanbieter."
   },
   "practice": {
+    "fullscreen": "Vollbild",
+    "exitFullscreen": "Vollbild zumache",
     "file": "Datei",
     "waveform": "Wellenform: Klick springt an die Stell, Ziehe markiert e Schleif",
     "back": "Zerick",

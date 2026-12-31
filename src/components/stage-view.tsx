@@ -28,6 +28,7 @@ import { StageLyrics } from "@/components/stage-lyrics";
 import { StageStrip } from "@/components/stage-strip";
 import { useAnnouncements } from "@/components/use-announcements";
 import { useStageScores } from "@/components/use-stage-scores";
+import { useWakeLock } from "@/components/use-wake-lock";
 import {
   LYRICS_AHEAD,
   LYRICS_BACK,
@@ -61,43 +62,6 @@ const NO_SONG = {
 };
 
 const noopSubscribe = () => () => {};
-
-/** Haelt das Display wach, solange die Seite sichtbar ist; false = nicht moeglich. */
-function useWakeLock() {
-  // Gibt es nur ueber HTTPS (und auf localhost). Beim Server-Rendern unbekannt
-  // -> als vorhanden annehmen, damit der Hinweis nicht kurz aufblitzt.
-  const supported = useSyncExternalStore(noopSubscribe, () => "wakeLock" in navigator, () => true);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    if (!supported) return;
-    let lock: WakeLockSentinel | null = null;
-    let active = true;
-    const request = async () => {
-      if (document.visibilityState !== "visible" || (lock && !lock.released)) return;
-      try {
-        const next = await navigator.wakeLock.request("screen");
-        if (!active) {
-          void next.release();
-          return;
-        }
-        lock = next;
-        setFailed(false);
-      } catch {
-        // z. B. Energiesparmodus. Wurde die Seite nur verdeckt, folgt beim
-        // naechsten Einblenden ein neuer Versuch.
-        if (active && document.visibilityState === "visible") setFailed(true);
-      }
-    };
-    void request();
-    document.addEventListener("visibilitychange", request);
-    return () => {
-      active = false;
-      document.removeEventListener("visibilitychange", request);
-      void lock?.release();
-    };
-  }, [supported]);
-  return supported && !failed;
-}
 
 export function StageView({ packet }: { packet: StagePacket }) {
   const t = useTranslations("stage");

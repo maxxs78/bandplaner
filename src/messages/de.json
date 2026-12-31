@@ -266,6 +266,8 @@
     "voicesHint": "Auch die Stimmen für die Ansagen auf der Bühne lädt der Browser erst nach einem Tipp direkt vom Anbieter."
   },
   "practice": {
+    "fullscreen": "Vollbild",
+    "exitFullscreen": "Vollbild beenden",
     "file": "Datei",
     "waveform": "Wellenform: Klick springt an die Stelle, Ziehen markiert eine Schleife",
     "back": "Zurück",

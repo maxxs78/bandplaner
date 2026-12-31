@@ -266,6 +266,8 @@
     "voicesHint": "Även rösterna för scenen laddas ner av webbläsaren direkt från leverantören, först efter ett tryck."
   },
   "practice": {
+    "fullscreen": "Helskärm",
+    "exitFullscreen": "Avsluta helskärm",
     "file": "Fil",
     "waveform": "Vågform: klicka för att hoppa dit, dra för att markera en loop",
     "back": "Tillbaka",
