@@ -247,6 +247,7 @@ export async function buildBandBackupArchive(
       id: s.id,
       title: s.title,
       key: s.key,
+      playedKey: s.playedKey,
       bpm: s.bpm,
       timeSignature: s.timeSignature,
       durationSec: s.durationSec,

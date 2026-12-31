@@ -138,6 +138,8 @@ export interface BackupSong {
   id: string;
   title: string;
   key: string | null;
+  /** Fehlt in aelteren Backups. */
+  playedKey?: string | null;
   bpm: number | null;
   timeSignature: string | null;
   durationSec: number | null;

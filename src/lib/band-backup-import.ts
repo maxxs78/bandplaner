@@ -449,6 +449,7 @@ async function createBandFromManifest(
         bandId,
         title: s.title,
         key: s.key,
+        playedKey: s.playedKey ?? null,
         bpm: s.bpm,
         timeSignature: s.timeSignature,
         durationSec: s.durationSec,
