@@ -7,8 +7,10 @@ dev.db-journal
 storage
 public/uploads/avatars/*
 public/uploads/bands/*
+public/uploads/songs/*
 !public/uploads/avatars/.gitkeep
 !public/uploads/bands/.gitkeep
+!public/uploads/songs/.gitkeep
 .env
 .env.local
 .env*.local
@@ -20,3 +22,9 @@ npm-debug.log*
 
 # GitHub-Pages-Landingpage - nicht Teil des App-Images
 /docs
+
+# Eigenstaendige Testseiten
+/guitarpro-test
+/lyrics-test
+/stage-test
+/stem-test

@@ -1,0 +1,65 @@
+name: Docker check
+
+# Builds the image (amd64, not pushed) and updates an installation of the latest
+# published version with it. Runs only when something changes that can break the
+# image or the update; CI itself builds without Docker.
+
+on:
+  push:
+    branches: ["feature/**"]
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docker-entrypoint.sh
+      - package-lock.json
+      - "prisma/**"
+      - "scripts/**"
+      - .github/workflows/docker-check.yml
+  workflow_dispatch:
+
+concurrency:
+  group: docker-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OLD: ghcr.io/maxxs78/bandplaner:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t bandplaner:check .
+
+      - name: Image size
+        run: docker image inspect bandplaner:check --format '{{.Size}}' | awk '{printf "%d MB unpacked\n", $1/1e6}' | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Start the published version, then update it
+        run: |
+          start() {
+            docker run -d --name app -p 3000:3000 \
+              -e DATABASE_URL=file:/data/production.db -e AUTH_SECRET=only-for-this-check \
+              -e NEXT_PUBLIC_APP_URL=http://localhost:3000 -e AUTH_TRUST_HOST=true \
+              -v data:/data -v storage:/app/storage -v uploads:/app/public/uploads "$1"
+            for _ in $(seq 60); do
+              curl -fsS -o /dev/null http://localhost:3000/register && return 0
+              sleep 2
+            done
+            docker logs app
+            return 1
+          }
+          start "$OLD"
+          docker exec app node -p "'before: ' + require('./package.json').version"
+          docker rm -f app
+          start bandplaner:check
+          docker exec app node -p "'after: ' + require('./package.json').version"
+          docker exec -u nextjs app npx prisma migrate status
+          docker logs app 2>&1 | tail -30
+          # Generated during installation, easily lost between the build stages
+          docker exec app sh -c 'ls public/audio-worklet public/vendor && test -n "$(ls public/audio-worklet)" && test -n "$(ls public/vendor)"'
+          for page in login docs/handbook/index.html; do curl -fsS -o /dev/null "http://localhost:3000/$page"; done
