@@ -127,8 +127,9 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 ### Security
 
 - Improved access checks for song files, song links and personal song notes.
-- `semver` updated to 7.8.6 and `minimatch` (used by `archiver`) to 11.0.27, which
-  fixes three moderate advisories. Both are only indirect dependencies.
+- `semver` updated to 7.8.6, `minimatch` to 11.0.31 and `js-yaml` to 4.3.3, which
+  fixes four moderate advisories and one high one. All are only indirect
+  dependencies; `js-yaml` is used by the development tools only.
 
 ## [1.7.1] – 2026-12-22
 
