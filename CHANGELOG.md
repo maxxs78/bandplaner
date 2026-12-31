@@ -3,13 +3,15 @@
 All notable changes to Bandplaner are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); dates are ISO 8601.
 
-From the release after 1.7.1 on, version numbers follow the pattern
+From 26.1.0 on, version numbers follow the pattern
 `YY.x.x`: the year, the feature release within that year (starting at 1) and the
 patch number (starting at 0), e.g. `26.2.1`. A new year or a new first number does
 not by itself mean breaking changes; those are listed explicitly. Versions up to
 1.7.1 use [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [26.1.0] – 2026-12-31
 
 ### Added
 
@@ -89,14 +91,19 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 - The song list and the top of the song page show at a glance whether a song has audio
   files, videos, score files and stems.
   Recordings embedded in a score file count as audio.
-
+- **Lyrics on stage** – if a score file contains lyrics, the stage display can show them
+  below the beat. The current line is highlighted; optionally the syllables already sung
+  are underlined or colored. Number of previous and upcoming lines and text size are
+  adjustable per device. Off by default.
 - **Sync recordings with the score** – audio and video files of a song can run together
   with its score, with a video shown next to the notes. Set the bars on a timeline with
   waveform, by dragging or by tapping along; several recordings can use the same score.
   Requires the right to edit songs, or your own private recording. Sync points are part
   of band backups and the personal data export. A *Sync.* mark on recordings and score
   files names the files they are synced with.
-- **Videos on songs** – MP4 and WebM up to 200 MB, played right on the song page.
+- **Videos on songs** – MP4 and WebM up to 200 MB, played right on the song page and in
+  full screen, also next to the notes.
+- Practice mode keeps the screen on while something is playing (over HTTPS).
 - The count-in of the metronome and the stage display can be one or two bars.
 - **Drag and drop** – files can be dropped onto a marked area wherever something is
   uploaded: band and song files, stems, pictures, covers and backups. Clicking the area
@@ -137,6 +144,8 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 - The storage limit per band is now also checked when uploading song files. Until
   now it only applied to files uploaded in the band's file area.
 - Deleting a song now also removes its files and cover image from the disk.
+- Band backups now contain the key a band actually plays a song in; it used to be lost
+  when a band was restored. Backups made with earlier versions do not contain it.
 
 ### Security
 
@@ -313,6 +322,7 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
   `nodemailer` peer range (^7 || ^8) made a plain `npm ci` fail, which
   broke the CI install step. Docker already installed with this flag.
 
+[26.1.0]: https://github.com/maxxs78/bandplaner/releases/tag/v26.1.0
 [1.7.1]: https://github.com/maxxs78/bandplaner/releases/tag/v1.7.1
 [1.7.0]: https://github.com/maxxs78/bandplaner/releases/tag/v1.7.0
 [1.6.0]: https://github.com/maxxs78/bandplaner/releases/tag/v1.6.0
