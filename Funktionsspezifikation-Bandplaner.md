@@ -1,6 +1,6 @@
 # Funktionsspezifikation: Band-Planer-Software
 
-Version 1.34 — Stand 30.12.2026
+Version 1.35 — Stand 31.12.2026
 
 *Änderungen gegenüber Version 1.0: um bereits in der Anwendung umgesetzte Funktionen ergänzt, die in Version 1.0 noch nicht beschrieben waren — u. a. Songvorschläge mit Abstimmung (3.3), personalisierte Setlist-Kennzeichnung inkl. Bühnen-Hinweis-Icons (3.4), öffentliche Datei-Freigabelinks (3.7), Equipment-Kategorisierung und Zuständigkeiten (3.9) sowie Bandprofil/Stammdaten (3.11, neu).*
 
@@ -69,6 +69,8 @@ Version 1.34 — Stand 30.12.2026
 *Änderungen gegenüber Version 1.32: Synchronisation eigener Aufnahmen mit den Noten (in Erprobung) und Noten aus einer Aufnahme erzeugen (mögliche Erweiterung) ergänzt (3.12).*
 
 *Änderungen gegenüber Version 1.33: Synchronisation eigener Audio- und Videoaufnahmen mit den Noten umgesetzt, Klick und Vorzähler des Übungsmodus folgen den Sync-Punkten, Klick-Versatz entfällt, Vorzähler auf der Bühne mit 1 oder 2 Takten (3.12); Videos am Song (3.3, 3.12).*
+
+*Änderungen gegenüber Version 1.34: Dateibereich der Band nimmt Dateien bis 200 MB an und zeigt den Fortschritt beim Hochladen (3.7); Kennzeichen für Audio, Noten und Spuren auch im Kopf der Songseite, Kennzeichen „Sync.“ an synchronisierten Aufnahmen und Notendateien (3.3, 3.12); Dateien lassen sich auf eine sichtbare Ablagefläche ziehen (3.7).*
 
 ## 1. Zweck und Zielgruppe
 
@@ -157,7 +159,7 @@ Leitprinzip: Ein ausgeschaltetes Modul verschwindet aus der Navigation, **lösch
 - Persönliche Notizen einzelner Mitglieder je Song (z. B. eigene Spielhinweise), getrennt von bandweiten Informationen. Diese persönliche Notiz kann zusätzlich eine kurze Bühnennotiz, eine Farbe sowie beliebig oft anwendbare Bühnen-Hinweis-Icons enthalten (vollständige Liste und Equipment-Verknüpfung siehe 3.4), die als Vorgabewert übernommen werden, sobald der Song einer Setlist hinzugefügt wird.
 - Optionaler, bandweit sichtbarer technischer Hinweis (für FOH/Licht/Technik) je Song, unabhängig von der persönlichen Notiz — erscheint im technischen Ablaufplan-Ausdruck der Setlist (siehe 3.4).
 - **Song-Dokumente je Song:**
-  - Die Songübersicht kennzeichnet Songs mit Audiodateien, Notendateien (Guitar Pro, MusicXML, Capella) und getrennten Spuren durch Icons. Notendateien mit eingebetteter Originalaufnahme erhalten das Audio- und das Noten-Icon (bei eingeschaltetem Medienplayer). Private Dateien anderer zählen dabei nicht, außer für Administrator:innen.
+  - Die Songübersicht und der Kopf der Songseite kennzeichnen Songs mit Audiodateien, Videos (MP4, WebM), Notendateien (Guitar Pro, MusicXML, Capella) und getrennten Spuren durch Icons. Notendateien mit eingebetteter Originalaufnahme erhalten das Audio- und das Noten-Icon (bei eingeschaltetem Medienplayer). Private Dateien anderer zählen dabei nicht, außer für Administrator:innen.
   - Audiodateien mit integriertem Player zur direkten Wiedergabe in der App (z. B. Referenzaufnahmen, Proberaum-Mitschnitte); geplante Erweiterungen des Players (Streaming-Wiedergabe, Übungsfunktionen) siehe Abschnitt 3.12.
   - Songtexte inklusive Online-Suche zum Auffinden von Texten sowie Speicherung/Export als PDF.
   - Tabulaturen/Noten inklusive Verwaltung gängiger Dateiformate (Guitar Pro, MusicXML, Capella) sowie klassischer Notenblätter/Leadsheets als PDF.
@@ -212,6 +214,8 @@ Leitprinzip: Ein ausgeschaltetes Modul verschwindet aus der Navigation, **lösch
 - Zentraler, bandbezogener Dateispeicher mit Kategorisierung (z. B. Noten, Verträge, Fotos, Aufnahmen, Sonstiges).
 - Unterscheidung zwischen bandintern sichtbaren und öffentlich freigegebenen Dateien. Öffentlich freigegebene Dateien erhalten einen eindeutigen, nicht erratbaren Freigabelink, über den sie ohne Login abrufbar sind; bandintern sichtbare Dateien bleiben ausschließlich angemeldeten Mitgliedern vorbehalten.
 - Verknüpfung von Dateien mit anderen Objekten (Songs, Termine, Veranstaltungsorte, Equipment) — auch mehrfach gleichzeitig, z. B. ein am Veranstaltungsort hinterlegter Technical Rider zusätzlich an einen konkreten Termin. Verknüpfungen lassen sich nachträglich über eine „Bestehende Datei verknüpfen"-Auswahl je Objekt ergänzen sowie einzeln wieder lösen, ohne die Datei selbst zu löschen.
+- Dateien bis 200 MB (PDF, Word, Excel, Text, Bilder, Audio, MP4- und WebM-Videos, ZIP), auch beim Hochladen an Terminen, Equipment und Orten.
+- Auswahl per Klick oder durch Ziehen auf eine sichtbare Ablagefläche, überall wo etwas hochgeladen wird (auch Songdateien, Spuren, Bilder und Backups). Unpassende Dateitypen werden dabei mit einem Hinweis abgelehnt.
 - Kontingentbasierter Speicherplatz pro Band mit Übersicht der aktuellen Auslastung. Gezählt werden Band- und Songdateien, die Höhe legt die Server-Administration fest (2.2). Wird sie unter den belegten Stand gesenkt, bleiben alle Dateien erhalten; nur neue Uploads werden abgelehnt.
 - *Geplante Erweiterung:* Ordnerstruktur für die Dateiverwaltung, damit sich Dateien in Ordnern ablegen und ordnen lassen. Vor der Umsetzung zu klären: Unterordner und Verschachtelungstiefe, Verhältnis zu den bestehenden Kategorien, Einordnung der an Songs hinterlegten Dateien, Verhalten beim Löschen nicht leerer Ordner, Rechte je Ordner sowie Aufnahme der Ordner in Band-Backup und -Restore.
 

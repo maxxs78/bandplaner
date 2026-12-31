@@ -86,16 +86,21 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
   then created on the device and also work without a connection.
 - If a song has several score files, *Use for metronome and stage* in the "⋯" menu picks
   the one to use; otherwise it is the newest one visible to the band.
-- The song list shows at a glance which songs have audio files, score files and stems.
+- The song list and the top of the song page show at a glance whether a song has audio
+  files, videos, score files and stems.
   Recordings embedded in a score file count as audio.
 
 - **Sync recordings with the score** – audio and video files of a song can run together
   with its score, with a video shown next to the notes. Set the bars on a timeline with
   waveform, by dragging or by tapping along; several recordings can use the same score.
   Requires the right to edit songs, or your own private recording. Sync points are part
-  of band backups and the personal data export.
+  of band backups and the personal data export. A *Sync.* mark on recordings and score
+  files names the files they are synced with.
 - **Videos on songs** – MP4 and WebM up to 200 MB, played right on the song page.
 - The count-in of the metronome and the stage display can be one or two bars.
+- **Drag and drop** – files can be dropped onto a marked area wherever something is
+  uploaded: band and song files, stems, pictures, covers and backups. Clicking the area
+  still opens the file dialog.
 
 ### Changed
 
@@ -116,6 +121,15 @@ not by itself mean breaking changes; those are listed explicitly. Versions up to
 
 ### Fixed
 
+- The band's file area really accepts files up to 200 MB now; uploads above about 30 MB
+  used to fail. This also applies to files on events, equipment and locations. The upload
+  shows its progress, and WebM videos are accepted.
+- Files of the file area are streamed when opened or downloaded, also through public
+  links, instead of being loaded into the server's memory. You can jump within videos.
+- The month view of the calendar also marks the first day of an absence if the server
+  runs in a time zone ahead of UTC, such as Central European Time.
+- *Copy link* next to public files is shown in the chosen language instead of always in
+  German.
 - Bar numbers in practice mode match the printed ones in pieces with a pickup bar.
 - With a changed pitch, the metronome and cursor of a score no longer run ahead of the
   recording by the audio delay of the device.

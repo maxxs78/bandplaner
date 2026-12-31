@@ -339,6 +339,7 @@ footer.end {
 <a class="side-link" href="#score"><span class="dot"></span>Practice with sheet music</a>
 <a class="side-link" href="#metronome"><span class="dot"></span>Metronome</a>
 <a class="side-link" href="#setlists"><span class="dot"></span>Setlists</a>
+<a class="side-link" href="#chat"><span class="dot"></span>Chat</a>
   </div>
 
 
@@ -426,9 +427,10 @@ footer.end {
   </figure>
   </div>
   <ul class="feature-list">
+    <li><span class="lbl">Action required</span> — <span class="d">events in the next 30 days you haven't answered, song proposals waiting for your vote and, if you may edit songs, songs without key or tempo. Click a line to go there; the card disappears once nothing is open.</span></li>
     <li><span class="lbl">Upcoming events</span> — <span class="d">the next five events for this band, colour-striped by type (rehearsal, gig, meeting, other), soonest first.</span></li>
     <li><span class="lbl">Band profile card</span> — <span class="d">genre, home city, a short bio, and quick links for contact e-mail, website and Spotify — edited from <a href="#band-settings">Band, members &amp; features</a>.</span></li>
-    <li><span class="lbl">At-a-glance stats</span> — <span class="d">member count, songs in the active repertoire, and number of saved setlists.</span></li>
+    <li><span class="lbl">At-a-glance stats</span> — <span class="d">number of upcoming events, members, songs (archived ones not counted) and saved setlists.</span></li>
   </ul>
   <p>Every screen shares the same header: the band switcher and gear icon (top right) jump to another band or its settings; your avatar, language picker, and light/dark toggle (top left of that cluster) apply to your account everywhere, not just this band. The info button opens this handbook, the source code and a list of the <strong>packages and licenses</strong> Bandplaner uses.</p>
   <div class="shots-block">
@@ -482,6 +484,9 @@ footer.end {
   </div>
   <p>Every event page opens with your own <strong>Yes / Maybe / No</strong> button and a live list of who else has answered. Below that: setlists, packing lists and files can each be linked straight to this event (created fresh or picked from an existing one), and <strong>Share via WhatsApp</strong> drops a ready-made message with date, time and location into your chat app. If replies are missing, anyone who may edit the event can press <strong>Remind now</strong> (at most every 12 hours). Reminders need the Communication module and e-mail or push.</p>
 
+  <h3>Songs for the rehearsal</h3>
+  <p>With the <strong>Rehearsal tracking</strong> module on, a rehearsal page has a <strong>Songs practiced</strong> card. The songs of linked setlists appear there by themselves; add others from the library. Each song you add can carry a short note on its progress. The song page then lists all these rehearsals under <strong>Practiced at</strong>.</p>
+
   <h3>Event detail: a gig</h3>
   <div class="shots-block">
     <figure class="shot shot-wide">
@@ -496,6 +501,21 @@ footer.end {
     <li><span class="lbl">Settlement status</span> — <span class="d">once the Finance module is on, shows whether this gig's fee has been fully allocated to members yet.</span></li>
   </ul>
   <div class="callout tip"><b>Tip:</b> switching an existing event's type to Gig reveals these fields without losing anything you already entered — nothing is deleted when you switch back, either.</div>
+
+  <h3 id="date-polls">Date polls</h3>
+  <p>No date yet? With the <strong>Date polls</strong> module on, press <strong>Date polls</strong> in the calendar, then <strong>New poll</strong>, and propose 2 to 20 dates with title, type and location. Everyone who may create events can start a poll; the whole band votes, guests included. A dot on the Calendar tab shows that your answer is missing.</p>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/36-date-poll.png" alt="A date poll with three proposed dates: your own Yes, Maybe and No buttons at the top, and below them a table with everyone's answers and the best proposal highlighted" loading="lazy" />
+    <figcaption>A date poll — your answers and everyone's results</figcaption>
+  </figure>
+  </div>
+  <ul class="feature-list">
+    <li><span class="lbl">Voting</span> — <span class="d">answer <strong>Yes</strong>, <strong>Maybe</strong> or <strong>No</strong> for each proposal. Answers are saved immediately and can be changed until the poll is closed.</span></li>
+    <li><span class="lbl">Results</span> — <span class="d">a yes counts double, a maybe once; the best proposal is highlighted. Members with a logged absence on that date are marked.</span></li>
+    <li><span class="lbl">Set this date</span> — <span class="d">turns the proposal into an event with all members invited. The answers carry over as availability. Whoever may edit the poll can do this: with <em>Contribute</em> your own polls, with <em>Edit</em> all of them (see <a href="#permissions">permissions</a>).</span></li>
+    <li><span class="lbl">Close without event</span> — <span class="d">ends the poll without a result; it can be reopened. The proposed dates themselves can't be changed after the start.</span></li>
+  </ul>
 </section>
 
 <section class="mod" id="availability">
@@ -592,7 +612,13 @@ footer.end {
     <li><span class="lbl">Detect key</span> — <span class="d">an optional one-click estimate of the track's musical key, with a nudge to adopt it into the song's shared metadata if it differs from what's stored. It's an approximation (major/minor relatives are hard to tell apart automatically) and never changes song data on its own.</span></li>
   </ul>
   <h3>Multitrack</h3>
-  <p>If the audio file has separate stems, Practice Mode opens in <strong>Multitrack</strong>, with one row per stem. The icon with layers and a number marks such songs in the library, on the song page and next to the file. Two more icons in the library mark songs with audio files and with score files (Guitar Pro, MusicXML, Capella). A score file with an embedded recording shows both.</p>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/41-practice-multitrack.png" alt="Practice Mode in Multitrack with volume slider, Mute and Solo for guitar, bass, piano and drums; the own guitar stem starts quieter" loading="lazy" />
+    <figcaption>Multitrack — one row per stem, your own stem starts quieter</figcaption>
+  </figure>
+  </div>
+  <p>If the audio file has separate stems, Practice Mode opens in <strong>Multitrack</strong>, with one row per stem. The icon with layers and a number marks such songs in the library, on the song page and next to the file. Three more icons, in the library and at the top of the song page, mark songs with audio files, with videos and with score files (Guitar Pro, MusicXML, Capella). A score file with an embedded recording shows both.</p>
   <ul class="feature-list">
     <li><span class="lbl">Volume, Mute, Solo</span> — <span class="d">per stem. Tempo, key, loop, metronome and count-in apply to all stems together. <strong>Single track</strong> switches to the original file until you leave the page.</span></li>
     <li><span class="lbl">Your own stem</span> — <span class="d">starts quieter if an administrator has assigned a stem to your lineup role. Choose normal, quieter or muted in <a href="#profile">your profile</a>. Without a guitar or piano stem, the stem <em>Other</em> is used for those instruments.</span></li>
@@ -601,12 +627,24 @@ footer.end {
     <li><span class="lbl">Download</span> — <span class="d">all stems, or the mix as currently set (for example without guitar), as MP3 or WAV. In Chrome and Edge on a computer you can pick a folder; the files go into a subfolder called <em>Stems</em>. Tempo and key changes are not included. Requires the <em>Download stems</em> permission.</span></li>
     <li><span class="lbl">Phones and tablets</span> — <span class="d">devices with little memory load the stems in mono. If even that is too much, the original file plays and a note explains why.</span></li>
   </ul>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/39-stems.png" alt="Separate into stems page with the choice between four and six stems, the license note about the AI model and the button to download the model and separate" loading="lazy" />
+    <figcaption>Separate into stems — choose the number of stems and read the license note first</figcaption>
+  </figure>
+  </div>
   <div class="callout">Practice Mode belongs to the media player module; the key detector and Multitrack have their own toggles below it in band settings (Multitrack is off by default). Practice Mode for audio files requires HTTPS.</div>
 </section>
 
 <section class="mod" id="score">
   <div class="mod-head"><h2>Practice with sheet music</h2><span class="feature-flag">Optional module — Media player</span></div>
   <p class="mod-intro">Shows and plays sheet music and tabs right in the browser. Supported are Guitar Pro (.gp, .gp3, .gp4, .gp5, .gpx), MusicXML (.musicxml, .mxl, .xml) and Capella (.capx). Upload the file on the song page, then choose <strong>Open score</strong> next to it. The button also appears in setlists (expand a song) and on the Files page. Clicking the filename still downloads the file.</p>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/42-score.png" alt="Score of the song Open Road with notes and tabs for the guitar track, the current beat marked, and playback controls below" loading="lazy" />
+    <figcaption>Notes and tabs with the current beat marked during playback</figcaption>
+  </figure>
+  </div>
   <ul class="feature-list">
     <li><span class="lbl">Track</span> — <span class="d">pick the instrument at the top right. Drums and vocals are always shown as notes.</span></li>
     <li><span class="lbl">Playback</span> — <span class="d">play and pause with the button or the space bar; the current beat is marked in the score. Click a note to jump to it.</span></li>
@@ -615,13 +653,28 @@ footer.end {
     <li><span class="lbl">Settings</span> — <span class="d">notes, tabs or both, size, pages or one continuous line, and the sound pack. These are remembered on your device. Saved sections, the tempo staircase and volume, mute and solo for each track are there too.</span></li>
     <li><span class="lbl">Original recording</span> — <span class="d">files that contain a recording are marked with an <strong>Audio</strong> icon in the file lists. In the control bar, switch between <strong>Original</strong>, <strong>Both</strong> and <strong>MIDI</strong>. Track volumes can be changed with MIDI or Both. Under <strong>Settings</strong> you can also show the waveform of the recording: click to jump, drag to mark a loop. In dark mode the score is light on dark; <strong>Show the sheet music on a light background</strong> there turns this off. To play a separate audio or video file with the score, see <a href="#sync">Sync a recording with the score</a>.</span></li>
   </ul>
+  <div class="shots-block">
+    <div class="shot-pair"><figure class="shot">
+    <img src="img/42b-score-settings.png" alt="Settings of the score view with view, size, layout, sound pack, recordings, saved sections, tempo staircase and track volumes" loading="lazy" />
+    <figcaption>Settings below the score</figcaption>
+  </figure><figure class="shot">
+    <img src="img/42c-score-dark.png" alt="The same score in dark mode, light notes on a dark background" loading="lazy" />
+    <figcaption>The score in dark mode</figcaption>
+  </figure></div>
+  </div>
   <h3 id="sync">Sync a recording with the score</h3>
   <p>Audio and video files of a song can run together with its score: the cursor follows the recording, a video appears next to the notes, and click and count-in become available, in Practice Mode too. Start with <strong>Sync with score</strong> in the "⋯" menu of the recording, or under <strong>Settings → Recordings</strong> in the score view.</p>
-  <ul class="feat">
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/43-score-sync.png" alt="Sync editor: the score with numbered bars on top, below it the waveform of the recording with the same bar numbers, a Tap button and buttons to shift all marks" loading="lazy" />
+    <figcaption>Syncing a recording — bar marks on the waveform belong to the bars in the score</figcaption>
+  </figure>
+  </div>
+  <ul class="feature-list">
     <li><span class="lbl">Timeline</span> — <span class="d">the app estimates where the first bar and the end are. Drag the bar marks to the matching spot on the waveform; bars in between move along. Click a bar number in the score to jump there, double-click to set or remove a sync point. Each pass of a repeat has its own points.</span></li>
     <li><span class="lbl">Tapping</span> — <span class="d">or play the recording and press <strong>Tap</strong> (key T) on every first beat. Arrow keys fine-tune the selected mark by 10 ms, with Shift by 100 ms; undo works as usual.</span></li>
     <li><span class="lbl">Tempo</span> — <span class="d"><strong>Follow every sync point</strong> suits recordings with a varying tempo, <strong>Steady tempo</strong> those played to a click. Turn on the metronome or the MIDI sounds to check the result.</span></li>
-    <li><span class="lbl">Saving</span> — <span class="d">nothing changes for others until you press <strong>Save</strong>. Several recordings can be synced with one score, but each recording with only one score. Separated stems use the points of their audio file.</span></li>
+    <li><span class="lbl">Saving</span> — <span class="d">nothing changes for others until you press <strong>Save</strong>. Several recordings can be synced with one score, but each recording with only one score. Synced recordings and score files carry a <strong>Sync.</strong> mark in the file lists; hover over it to see what they are synced with, click it to open both together. Separated stems use the points of their audio file.</span></li>
     <li><span class="lbl">Who may do it</span> — <span class="d">everyone who may edit songs, and you for your own private recordings. Everyone who can see both files can play them together. Deleting the score also deletes the sync points; the app names the affected recordings first.</span></li>
     <li><span class="lbl">Limits</span> — <span class="d">very large files are shown without a waveform, on phones and tablets from 40 MB; tapping still works. Whether a video plays with sound depends on the browser; MP4 with AAC audio works almost everywhere.</span></li>
   </ul>
@@ -631,6 +684,12 @@ footer.end {
 <section class="mod" id="metronome">
   <div class="mod-head"><h2>Metronome</h2><span class="feature-flag">Optional module — Metronome</span></div>
   <p class="mod-intro">A standalone metronome on every song page. It works without an audio file and uses the tempo and time signature stored with the song. If no time signature is stored, it says so and counts in 4/4.</p>
+  <div class="shots-block">
+    <figure class="shot">
+    <img src="img/40-metronome.png" alt="Metronome card on a song page with start button, tempo, tap tempo, four beats, subdivision, Keep time with, stage metronome and the sound and volume settings" loading="lazy" style="max-width:560px" />
+    <figcaption>The metronome on a song page</figcaption>
+  </figure>
+  </div>
   <ul class="feature-list">
     <li><span class="lbl">Tempo</span> — <span class="d">20 to 400 BPM with minus and plus, by typing a number, at half or double tempo, or with <strong>Tap tempo</strong>. A change takes effect from the next beat.</span></li>
     <li><span class="lbl">Accents</span> — <span class="d">tap a beat to switch it between accented, normal and muted — for example to hear only beats 2 and 4.</span></li>
@@ -648,6 +707,15 @@ footer.end {
   </ul>
   <h3>Stage display</h3>
   <p>Open it with <strong>Stage metronome</strong>: from the setlist overview, a setlist, the setlists of an event or a song page. Opened from a setlist, the songs follow in setlist order. It shows the current beat as large as the screen allows, plus title, key, time signature, tempo, your personal note and the next entry.</p>
+  <div class="shots-block">
+    <div class="shot-pair"><figure class="shot">
+    <img src="img/44-stage.png" alt="Stage display on a dark background with the song title, tempo and a very large beat number" loading="lazy" />
+    <figcaption>Stage display — readable from a distance</figcaption>
+  </figure><figure class="shot">
+    <img src="img/45-stage-score.png" alt="Stage display with My part switched on: title and beat at the top, moving notes and tabs of the guitar below, plus the section and bar number" loading="lazy" />
+    <figcaption>With “My part” — notes and tabs move along</figcaption>
+  </figure></div>
+  </div>
   <ul class="feature-list">
     <li><span class="lbl">Changing songs</span> — <span class="d">use the arrows, or tap the counter (for example 3 / 14) to jump from the list. The click always stops; the next song starts when you press start.</span></li>
     <li><span class="lbl">Keyboard and foot pedal</span> — <span class="d">Page Down/→ next, Page Up/← back, Space or Enter start/stop, ↑/↓ tempo, R back to beat one. For pedals with two switches, Page Up can be set to start/stop. The pedal must act as a keyboard.</span></li>
@@ -657,6 +725,12 @@ footer.end {
     <li><span class="lbl">Announce song section</span> — <span class="d">a voice says the name of the next section in German or English, then counts down the last three bars, for example “Chorus in”, “3”, “2”, “1”. The sections are the markers in the score file; a section that is repeated with repeat signs is announced only once; if a section is short, the countdown is shorter. Choose a male or female voice for each language. The first time you use a voice, tap <strong>Download voice</strong>: your browser loads 63 MB from Hugging Face plus about 35 MB from your server. Do this before the gig, best on Wi-Fi. The announcements are then stored on your device.</span></li>
     <li><span class="lbl">Without a connection</span> — <span class="d">once loaded, including the score files of the setlist, the page keeps working as long as it stays open. Changes made by others appear only after <strong>Reload</strong> in the settings.</span></li>
   </ul>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/44b-stage-settings.png" alt="Settings of the stage display: keep time with, my part, announce song section, sound, count-in, volumes, foot pedal, light display and flash" loading="lazy" />
+    <figcaption>Stage display settings — they apply to this device only</figcaption>
+  </figure>
+  </div>
   <div class="callout">The screen is kept awake automatically only over HTTPS. Otherwise a note asks you to extend the screen lock time on your device.</div>
   <div class="callout">Starting the metronome pauses a playing audio file and vice versa. Embedded YouTube and Spotify players have to be paused by hand. Keep the screen on while using it: the click is not guaranteed on a locked phone.</div>
 </section>
@@ -687,6 +761,26 @@ footer.end {
     <li><span class="lbl">Share, Print, Technical Sheet</span> — <span class="d">a WhatsApp-ready summary, a big-print stage view personalised with your own colours and cues, and a separate crew-facing technical sheet.</span></li>
   </ul>
   <div class="callout tip"><b>Snapshots:</b> once an event tied to a setlist is in the past, the running order is frozen the moment you next edit it — so a setlist you keep reusing never silently rewrites what actually happened at last month's gig.</div>
+</section>
+
+<section class="mod" id="chat">
+  <div class="mod-head"><h2>Chat</h2><span class="feature-flag">Optional module — Chat</span></div>
+  <p class="mod-intro">One group chat per band, plus private messages between two members. Everything stays inside the band and on your own server.</p>
+  <div class="shots-block">
+    <div class="shot-pair"><figure class="shot">
+    <img src="img/37-chat.png" alt="Group chat of the band with messages from several members and the list of members for direct messages on the right" loading="lazy" />
+    <figcaption>The group chat</figcaption>
+  </figure><figure class="shot">
+    <img src="img/37-direct.png" alt="Private conversation between two members" loading="lazy" />
+    <figcaption>A direct message</figcaption>
+  </figure></div>
+  </div>
+  <ul class="feature-list">
+    <li><span class="lbl">Group chat</span> — <span class="d">everyone in the band reads and writes here, guests included.</span></li>
+    <li><span class="lbl">Direct messages</span> — <span class="d">pick a person on the right. Only the two of you see the conversation in the app. If you share several bands, each band has its own conversation.</span></li>
+    <li><span class="lbl">Unread messages</span> — <span class="d">a dot on the <strong>Chat</strong> tab. New messages appear by themselves after a few seconds; there are no e-mail or push notifications for the chat.</span></li>
+  </ul>
+  <div class="callout">Chat messages, including direct messages, are part of the band backup. Whoever may download it can find them in the file.</div>
 </section>
 
 <section class="mod" id="locations">
@@ -753,6 +847,8 @@ footer.end {
     <li><span class="lbl">Storage meter</span> — <span class="d">a simple used-of-total bar so nobody's surprised by a full quota mid-upload. Files uploaded on songs count too. The limit is set by the server admin.</span></li>
     <li><span class="lbl">Edit &amp; delete</span> — <span class="d">the <strong>⋯</strong> menu at the end of a row holds Edit, Remove link and Delete. It works the same way in the file lists of songs, events, equipment and locations.</span></li>
     <li><span class="lbl">Category &amp; visibility</span> — <span class="d">file into Sheet music, Contracts, Photos, Recordings, Video or Other; mark each file <em>Band-internal</em> (members only) or share it via a login-free public link.</span></li>
+    <li><span class="lbl">Drag and drop</span> — <span class="d">drag a file from your computer onto the dashed area, or click the area to choose one. While you drag, it lights up. Then press <strong>Upload</strong>. This works wherever something is uploaded, including song files, stems and backups; pictures and covers are saved as soon as you drop them.</span></li>
+    <li><span class="lbl">Size &amp; types</span> — <span class="d">up to 200 MB per file: PDF, Word, Excel, text, images, audio, video (MP4, WebM) and ZIP.</span></li>
     <li><span class="lbl">Linking</span> — <span class="d">optionally tie a file to a song, event, equipment item or location at upload time — or leave it unlinked in the general pool.</span></li>
     <li><span class="lbl">One library, many sources</span> — <span class="d">files uploaded on a song, event or equipment page automatically show up here too, so this list is always the complete picture.</span></li>
     <li><span class="lbl">Search &amp; group</span> — <span class="d">by filename or by the song/event/equipment it's linked to.</span></li>
@@ -918,6 +1014,12 @@ footer.end {
 
   <h3>Logs</h3>
   <p>A read-only record of sign-ins and other important events on the server, newest first.</p>
+  <div class="shots-block">
+    <figure class="shot shot-wide">
+    <img src="img/38-admin-logs.png" alt="Logs tab with filters for type and result, a search field and a list of sign-ins, a backup, a granted right and a changed password" loading="lazy" />
+    <figcaption>Logs — sign-ins and important events</figcaption>
+  </figure>
+  </div>
   <ul class="feature-list">
     <li><span class="lbl">What is recorded</span> — <span class="d">successful and failed sign-ins, account lockouts, password changes and resets, registrations and account deletions, changes to server admins and server settings, deleted and restored bands, and creating, uploading, downloading, deleting and restoring backups. Each entry shows the time, the result, the account concerned and who triggered it, as far as known. Sign-in attempts also show the name that was entered and the IP address, even if no such account exists.</span></li>
     <li><span class="lbl">Finding entries</span> — <span class="d">filter by type and result, or search for a name, email address, IP address, band or backup. Click an IP address or a sign-in name to see all entries with it — handy for spotting an attack with many names or addresses. Identical failures within 10 minutes are combined into one entry with a counter; after 100 new failure entries per hour, further attempts are only counted.</span></li>
@@ -941,7 +1043,7 @@ footer.end {
 </section>
 
     <footer class="end">
-      Every screenshot in this handbook was captured directly from a running Bandplaner instance. Screens vary slightly depending on which optional modules your band administrator has enabled and your own role — see <a href="#getting-started">Roles, at a glance</a>.
+      Every screenshot in this handbook was captured directly from a running Bandplaner instance. People, dates and amounts are made up. The song “Open Road” with its score and recording was made for this handbook; the other songs are invented or traditional. Screens vary slightly depending on which optional modules your band administrator has enabled and your own role — see <a href="#getting-started">Roles, at a glance</a>.
     </footer>
   </main>
 </div>
