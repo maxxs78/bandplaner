@@ -8,6 +8,8 @@
 
 Basiert auf Next.js und SQLite, paketiert als einzelner Docker-Container. Oberfläche auf Deutsch, Englisch, Französisch, Schwedisch und Saarländisch.
 
+[![Video ansehen: Bandplaner in 85 Sekunden](docs/img/video.jpg)](https://youtu.be/x3-Z0RRBkj4)
+
 ## Über die App
 
 Ein Benutzerkonto kann Mitglied in mehreren Bands sein und zwischen diesen wechseln. Innerhalb jeder Band gilt ein Rollenmodell: **Administrator:in** (volle Rechte inkl. Mitglieder- und Rollenverwaltung), **Mitglied** sowie **Gast/Aushilfe** mit zeitlich befristetem Zugriff (`Zugriff bis`-Datum). Was Mitglieder und Gäste in den einzelnen Bereichen ändern dürfen, legen Band-Admins in einer **Rechte-Matrix** fest (siehe unten). Neue Mitglieder und Gäste werden per Einladungslink hinzugefügt. Die freie Selbstregistrierung ist standardmäßig deaktiviert – nur das erste Konto und eingeladene Personen können sich registrieren; für offene Registrierung `REGISTRATION_ENABLED=true` setzen (siehe [INSTALLATION.de.md](INSTALLATION.de.md)).

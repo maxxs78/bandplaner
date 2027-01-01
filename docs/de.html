@@ -33,6 +33,19 @@
   "softwareVersion": "26.1.0"
 }
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  "name": "Bandplaner in 85 Sekunden",
+  "description": "Übungsmodus, mitlaufende Noten und Tabs, Stems und Bühnenmetronom des Bandplaners, einer kostenlosen, selbst gehosteten App für Bands.",
+  "thumbnailUrl": "https://maxxs78.github.io/bandplaner/img/video.jpg",
+  "uploadDate": "2027-01-01",
+  "duration": "PT1M25S",
+  "inLanguage": "en",
+  "embedUrl": "https://www.youtube-nocookie.com/embed/x3-Z0RRBkj4"
+}
+</script>
 <style>
   :root{
     --paper:#f6f3ec;
@@ -121,6 +134,9 @@
   .song p b{color:var(--ink);font-weight:600}
   .shot{margin-top:20px;border:2px solid var(--ink);background:var(--raised);line-height:0}
   .shot img{width:100%;height:auto;display:block}
+  .video{margin-top:40px}
+  .video a:focus-visible{outline:4px solid var(--marker);outline-offset:3px;display:block}
+  .video iframe{width:100%;aspect-ratio:16/9;height:auto;display:block;border:0}
   .shot figcaption{
     font-family:"Space Mono",monospace;font-size:12px;color:var(--ink-soft);
     padding:8px 12px;border-top:1px solid var(--rule);line-height:1.4;text-align:left;
@@ -177,6 +193,13 @@
     </div>
     <p class="run-cmd">Keine Cloud, kein Abo. <b>docker compose up -d</b> und in rund einer Minute läuft es.</p>
   </header>
+
+  <figure class="shot video">
+    <a href="https://youtu.be/x3-Z0RRBkj4" data-video="x3-Z0RRBkj4" data-title="Bandplaner in 85 Sekunden">
+      <img src="img/video.jpg" alt="Video ansehen: Bandplaner in 85 Sekunden" width="1280" height="720">
+    </a>
+    <figcaption>Bandplaner in 85 Sekunden (englisch) — Übungsmodus, mitlaufende Tabs, Stems und Bühnenmetronom. Läuft über YouTube und lädt erst nach dem Klick.</figcaption>
+  </figure>
 
   <p class="set-label">Set für heute Abend</p>
 
@@ -300,6 +323,22 @@ docker compose up -d</pre>
 
 </div>
 <script>
+  // YouTube wird erst nach dem Klick geladen; ohne JavaScript bleibt der normale Link.
+  (function(){
+    var a=document.querySelector('[data-video]');
+    a.addEventListener('click',function(e){
+      if(e.ctrlKey||e.metaKey||e.shiftKey)return;
+      e.preventDefault();
+      var f=document.createElement('iframe');
+      f.src='https://www.youtube-nocookie.com/embed/'+a.dataset.video+'?autoplay=1&rel=0';
+      f.title=a.dataset.title;
+      f.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
+      f.referrerPolicy='strict-origin-when-cross-origin';
+      f.allowFullscreen=true;
+      a.replaceWith(f);
+      f.focus();
+    });
+  })();
   (function(){
     var els=[].slice.call(document.querySelectorAll('.reveal'));
     var show=function(e){e.classList.add('in')};

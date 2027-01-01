@@ -8,6 +8,8 @@
 
 Built with Next.js and SQLite, packaged as a single Docker container. Interface in English, German, French, Swedish and a Saarland dialect.
 
+[![Watch the video: Bandplaner in 85 seconds](docs/img/video.jpg)](https://youtu.be/x3-Z0RRBkj4)
+
 ## About the app
 
 A user account can be a member of several bands and switch between them. Within each band there is a role model: **Administrator** (full rights including member and role management), **Member**, and **Guest/Substitute** with time-limited access (an "access until" date). What members and guests may change in each area is decided by band admins in a **permission matrix** (see below). New members and guests are added via an invitation link. Open self-registration is disabled by default — only the first account and invited people can register; set `REGISTRATION_ENABLED=true` for open registration (see [INSTALLATION.md](INSTALLATION.md)).
