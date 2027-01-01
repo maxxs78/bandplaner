@@ -152,7 +152,7 @@ Für Pedale mit nur zwei Tasten gibt es in den Einstellungen die Belegung „vor
 
 ## 9. Spätere Stufen
 
-- **Stufe 3, offline:** installierbare Web-App. Setlists werden vor dem Auftritt aufs Gerät geladen. Zunächst nur lesend, damit keine Konflikte beim Abgleich entstehen. Dafür sind HTTPS und eine Lösung für abgelaufene Gastzugänge nötig.
+- **Stufe 3, offline:** installierbare Web-App. Setlists werden vor dem Auftritt aufs Gerät geladen. Zunächst nur lesend, damit keine Konflikte beim Abgleich entstehen. Dafür sind HTTPS und eine Lösung für abgelaufene Gastzugänge nötig. Ausführlich in der Funktionsspezifikation, Abschnitt 3.12, „Offline-Modus für den Gig“.
 - **Stufe 4, native App:** nur, wenn der Klick bei gesperrtem Display gebraucht wird. Damit das möglich bleibt, liefert der Server die Bühnendaten schon in Stufe 2 als ein in sich geschlossenes Datenpaket mit Versionsnummer.
 
 ## 10. Offene Entscheidungen
